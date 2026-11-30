@@ -12,13 +12,15 @@ import { ANALYTICS_CONFIG } from "@/config/analytics";
 import { format, lang, t } from "@/i18n";
 import { site } from "virtual:site";
 import { embedProvider, siteEmbedUrls } from "@/site/embeds";
+import { legalName } from "@/site/legal";
 
 const p = t.pages.privacy;
 const { business } = site;
 // Providers of the site's embeds (maps, booking, video).
 const embedProviders = [...new Set(siteEmbedUrls(site).map((url) => embedProvider(url)?.label ?? ""))].filter(Boolean);
-const name = business.name ?? site.meta.name;
-const address = [business.address?.street, [business.address?.postalCode, business.address?.city].filter(Boolean).join(" ")]
+// v3.15: the controller as the law knows it (the legal name, its tax number).
+const name = legalName(business, site.meta.name);
+const address = [business.address?.street, [business.address?.postalCode, business.address?.city].filter(Boolean).join(" "), business.legal?.taxId && `NIP ${business.legal.taxId}`]
   .filter(Boolean)
   .join(", ");
 // Only a real change of the policy should move the date: set meta.privacyUpdated.

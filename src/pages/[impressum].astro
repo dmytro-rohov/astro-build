@@ -1,0 +1,73 @@
+---
+/**
+ * v3.15: the Impressum of a German site (§ 5 DDG): who runs it, how to reach them, the register and the tax number,
+ * from site.business and its legal data (src/site/legal.ts). Only a German site with legal data has the page (and
+ * not when one of its own pages already is /impressum); the footer links it. The words are German: the page exists
+ * only on German sites.
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/layouts/Section.astro";
+import Container from "@/components/layouts/Container.astro";
+import Stack from "@/components/layouts/Stack.astro";
+import Link from "@/components/ui/Link.astro";
+import { hasImpressum, IMPRESSUM_PATH, legalName } from "@/site/legal";
+import { site } from "virtual:site";
+
+export function getStaticPaths() {
+  const taken = site.pages.some((page) => page.slug === IMPRESSUM_PATH);
+  return hasImpressum(site) && !taken ? [{ params: { impressum: IMPRESSUM_PATH.slice(1) } }] : [];
+}
+
+const { business } = site;
+const legal = business.legal ?? {};
+const name = legalName(business, site.meta.name);
+const street = business.address?.street;
+const place = [business.address?.postalCode, business.address?.city].filter(Boolean).join(" ");
+const country = business.address?.country === "PL" ? "Polen" : business.address?.country;
+---
+
+<BaseLayout title={`Impressum | ${site.meta.name}`} description={`Impressum von ${name}: Anbieter, Kontakt und Registerangaben.`}>
+  <Section>
+    <Container size="md">
+      <Stack space="xl" class="privacy">
+        <h1>Impressum</h1>
+
+        <Stack space="sm">
+          <h2>Angaben gemäß § 5 DDG</h2>
+          <p>
+            {name}
+            {street && <><br />{street}</>}
+            {place && <><br />{place}</>}
+            {country && <><br />{country}</>}
+          </p>
+          {legal.representative && <p>Vertreten durch: {legal.representative}</p>}
+        </Stack>
+
+        {(business.phone || business.email) && (
+          <Stack space="sm">
+            <h2>Kontakt</h2>
+            {business.phone && <p>Telefon: <Link href={`tel:${business.phone.replace(/[^\d+]/g, "")}`}>{business.phone}</Link></p>}
+            {business.email && <p>E-Mail: <Link href={`mailto:${business.email}`}>{business.email}</Link></p>}
+          </Stack>
+        )}
+
+        {(legal.register || legal.krs || legal.regon || legal.capital) && (
+          <Stack space="sm">
+            <h2>Registereintrag</h2>
+            {legal.register && <p>Registergericht: {legal.register}</p>}
+            {legal.krs && <p>KRS-Nummer: {legal.krs}</p>}
+            {legal.regon && <p>REGON: {legal.regon}</p>}
+            {legal.capital && <p>Stammkapital: {legal.capital}</p>}
+          </Stack>
+        )}
+
+        {legal.taxId && (
+          <Stack space="sm">
+            <h2>{/^[A-Z]{2}/.test(legal.taxId) ? "Umsatzsteuer-ID" : "Steuernummer (NIP)"}</h2>
+            <p>{legal.taxId}</p>
+          </Stack>
+        )}
+      </Stack>
+    </Container>
+  </Section>
+</BaseLayout>

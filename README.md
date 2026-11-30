@@ -145,6 +145,11 @@ site still gets a report with the readable issues.
   is its own word (e.g. "O mnie" on a personal site). The footer's default link group follows the menu.
 - `business.type` is one of the schema.org types listed in `BUSINESS_TYPES`
   (`src/site/schema/site.ts`, also in `catalog.json`); `meta.url` is an origin without a path.
+- `business.legal` (since 3.15) holds the registration data an online seller must show: `name` (full legal
+  name), `representative`, `taxId` (NIP or VAT ID), `regon`, `krs`, `register`, `capital`. The footer shows
+  one line under the copyright ("Brzytwa Jan Kowalski · NIP … · REGON … · KRS …"), the privacy page names the
+  controller by it, the structured data get `legalName`, `taxID` and `vatID`, and a German site (`lang: "de"`)
+  gets an `/impressum` page linked from the footer.
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
 
@@ -1295,8 +1300,12 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 
 ## Version
 
-Current version: **v3.14** (`3.14.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.15** (`3.15.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.15.0: the business's registration data (`business.legal`: legal name, representative, NIP or VAT ID,
+REGON, KRS, register, capital) under the footer's copyright, in the privacy page and in the structured data;
+a German site with them gets an Impressum page (`/impressum`, § 5 DDG). Sites without them are unchanged.
 
 v3.14.2: the console note is two small badges on one line ("Mytko Factory", "❤️ with love") over the text
 and the hint; the box-drawing wordmark stays only in the page source comment (in the console Chrome split it into
