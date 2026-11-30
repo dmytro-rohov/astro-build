@@ -158,6 +158,10 @@ export function ownerNodes({ site, siteUrl, logo, image, portrait }: OwnerOption
     priceRange: kind.local ? business.priceRange : undefined,
     hasMap: kind.place ? mapsUrl(business.sameAs) : undefined,
     sameAs: business.sameAs,
+    // v3.15: the registration data (src/site/legal.ts); a VAT ID is a tax number with its country code.
+    legalName: business.legal?.name,
+    taxID: business.legal?.taxId,
+    vatID: business.legal?.taxId && /^[A-Z]{2}/.test(business.legal.taxId) ? business.legal.taxId : undefined,
     founder: personal ? { "@id": schemaIds.person(siteUrl) } : undefined,
   });
 

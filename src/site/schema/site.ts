@@ -256,6 +256,28 @@ export const BusinessSchema = z.strictObject({
   ),
   priceRange: field(text(40).optional(), { label: "Przedział cen", fieldType: "text", description: 'e.g. "$$" or "100-300 PLN".' }),
   sameAs: field(z.array(HttpsUrl).max(10).default([]), { label: "Profile w sieci", fieldType: "list", description: "Facebook, Instagram, Google Maps… (https)." }),
+  // v3.15: who stands behind the site (src/site/legal.ts): the footer's line, the privacy page's controller, the
+  // structured data and, on a German site, the Impressum page. The Polish registers keep their names (NIP, REGON, KRS).
+  legal: field(
+    z
+      .strictObject({
+        name: text(160).optional(),
+        representative: text(120).optional(),
+        taxId: z.string().regex(/^(?:[A-Z]{2} ?)?[0-9A-Z][0-9A-Z -]{4,18}$/, 'A tax or VAT number, e.g. "1234567890" or "PL1234567890".').optional(),
+        regon: z.string().regex(/^\d{9}(?:\d{5})?$/, "REGON: 9 or 14 digits.").optional(),
+        krs: z.string().regex(/^\d{10}$/, "KRS: 10 digits.").optional(),
+        register: text(160).optional(),
+        capital: text(60).optional(),
+      })
+      .optional(),
+    {
+      label: "Dane rejestrowe",
+      fieldType: "text",
+      description:
+        'v3.15: the registration data an online seller must show: name = full legal name ("Brzytwa Jan Kowalski", "Brzytwa sp. z o.o."), ' +
+        "representative = owner or board (Impressum), taxId = NIP or VAT ID, regon, krs, register = the court or register, capital = share capital (companies).",
+    },
+  ),
 });
 
 /** v3.12: a page's or a post's own title for search results and sharing. */

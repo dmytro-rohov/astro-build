@@ -15,6 +15,7 @@ import { format, t } from "@/i18n";
 import type { FooterLinkGroup, SocialLink } from "@/layouts/footer/types";
 import { site } from "virtual:site";
 import { layoutComponents } from "virtual:layout-components";
+import { hasImpressum, IMPRESSUM_PATH, legalLine } from "@/site/legal";
 
 export type { FooterLink, FooterLinkGroup, SocialLink } from "@/layouts/footer/types";
 
@@ -59,6 +60,9 @@ const tone = props.tone && props.tone !== "auto" ? props.tone : variant === "rou
 
 // The newer layouts keep the privacy link in the bottom row, so the link groups leave it out.
 const privacyHref = "/privacy";
+// v3.15: the business's registration data under the copyright, the Impressum of a German site next to the privacy link.
+const legal = legalLine(site.business);
+const impressum = hasImpressum(site);
 const legalInBottom = !["columns", "simple", "centered"].includes(variant);
 const linkGroups = legalInBottom
   ? groups.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== privacyHref) })).filter((group) => group.links.length > 0)
@@ -92,12 +96,21 @@ const linkGroups = legalInBottom
           {copyright}
         </p>
 
+        {legal && <p class="site-footer__legal-id">{legal}</p>}
+
         {legalInBottom && (
           <nav class="site-footer__legal" aria-label={t.footer.legal}>
             <Link href={privacyHref} variant="muted" class="site-footer__link">{t.footer.privacyPolicy}</Link>
+            {impressum && <Link href={IMPRESSUM_PATH} variant="muted" class="site-footer__link">Impressum</Link>}
             {ANALYTICS_CONFIG.enabled && (
               <button type="button" class="site-footer__cookie-settings" data-cookie-settings>{t.footer.cookieSettings}</button>
             )}
+          </nav>
+        )}
+
+        {impressum && !legalInBottom && (
+          <nav class="site-footer__legal" aria-label={t.footer.legal}>
+            <Link href={IMPRESSUM_PATH} variant="muted" class="site-footer__link">Impressum</Link>
           </nav>
         )}
 

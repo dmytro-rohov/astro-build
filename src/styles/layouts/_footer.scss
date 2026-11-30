@@ -210,6 +210,13 @@
     line-height: var(--line-height-normal);
   }
 
+  .site-footer__legal-id {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-normal);
+  }
+
   // v3.7: "Powered by [mark] Mytko Factory", the last, quietest item of the bottom row.
   .factory-credit {
     display: inline-flex;
