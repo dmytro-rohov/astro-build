@@ -15,7 +15,7 @@ import { site, noindex as siteNoindex } from "virtual:site";
 import { getImage } from "astro:assets";
 import { getAsset } from "@/site/assets";
 import { ogImageOf } from "@/site/og";
-import { FACTORY_URL, GENERATOR, WORDMARK, sourceComment } from "@/site/signature";
+import { FACTORY_URL, GENERATOR, sourceComment } from "@/site/signature";
 import { verificationTags } from "@/site/seo";
 import {
   breadcrumbSchema,
@@ -236,12 +236,13 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
     <span
       hidden
       data-signature
-      data-art={WORDMARK}
       data-text={format(t.signature.console, { url: FACTORY_URL })}
       data-hint={t.signature.consoleHint}
     ></span>
     {EditorBridge && <EditorBridge origin={editorOrigin} />}
     <script>
+      import { consoleSignature } from "@/site/signature";
+
       // The sticky header's real height: the hero fills the rest of the first screen (--header-offset)
       // and the phone menu opens right under the header.
       // A constructed style sheet, not a style="" attribute: inline styles are blocked by the CSP.
@@ -252,17 +253,13 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
       setOffset();
       window.addEventListener("resize", setOffset, { passive: true });
 
-      // v3.7 easter egg for the curious who open the console (src/site/signature.ts): the wordmark,
-      // who built the site and the way to the next secret, /humans.txt — in the site's language.
+      // v3.7 easter egg for the curious who open the console (src/site/signature.ts): v3.14.2 two small
+      // badges, "Mytko Factory" and "with love", who built the site and the way to the next secret,
+      // /humans.txt, in the site's language.
       const signature = document.querySelector<HTMLElement>("[data-signature]");
       if (signature) {
-        const { art = "", text = "", hint = "" } = signature.dataset;
-        console.info(
-          `%c${art}%c\n\n${text}\n%c${hint.replace("{url}", new URL("/humans.txt", location.href).href)}`,
-          "display:inline-block;padding:10px 14px;border-radius:8px;background:#0b110d;color:#c6f04f;font-family:ui-monospace,monospace;line-height:1.2",
-          "color:inherit;font-weight:600",
-          "color:#8a9a7a;font-style:italic",
-        );
+        const { text = "", hint = "" } = signature.dataset;
+        console.info(...consoleSignature(text, hint.replace("{url}", new URL("/humans.txt", location.href).href)));
       }
     </script>
   </body>
