@@ -1286,7 +1286,7 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 | Where | What |
 |---|---|
 | page source | a comment under the viewport meta: "mytko factory" in box-drawing letters, who built the site, a hint to open the console (no `--` inside, whatever the site name) |
-| browser console | the wordmark on a dark card, a link to factory.mytko.dev and the way to `/humans.txt` |
+| browser console | v3.14.2: two small badges on one line, "Mytko Factory" and "❤️ with love" (`consoleSignature`), then who built the site with a link to factory.mytko.dev and the way to `/humans.txt` |
 | `/humans.txt` | the site owner, Mytko Website Factory and the studio, language, last build date, technology; ends with the hint to the footer mark (`<link rel="author">` points to it) |
 | `<meta name="generator">` | `Mytko Website Factory`, the only generator tag (v3.12: no versions, no Astro tag) |
 | footer | "Powered by [mark] Mytko Factory" at the end of the bottom row; the link goes to factory.mytko.dev (`rel="noopener nofollow"`: a footer link on every client site must not look like a link scheme). The mark is a button that opens a native popover (no script) with a few words about how the site was made. |
@@ -1295,8 +1295,12 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 
 ## Version
 
-Current version: **v3.14** (`3.14.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.14** (`3.14.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.14.2: the console note is two small badges on one line ("Mytko Factory", "❤️ with love") over the text
+and the hint; the box-drawing wordmark stays only in the page source comment (in the console Chrome split it into
+three big cards, the letters apart), and the hidden `data-signature` element has no `data-art` any more.
 
 v3.14: entrance animations (`theme.motion`: `subtle` by default, `lively` or `none`;
 [Entrance animations](#entrance-animations-thememotion-since-314)). The CSS minifier gets its
