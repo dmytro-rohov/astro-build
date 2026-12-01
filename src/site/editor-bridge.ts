@@ -4,6 +4,8 @@
  * bridge"). It imports only pure modules: it is bundled into the bridge script.
  * v3.11: the site's button styles (theme.buttons) in the editor: a click on a button reports its
  * kind, the editor highlights a kind and shows a style live, before it is saved and built.
+ * v3.17: a click on a photo of a section reports its asset id (the editor offers another photo), a
+ * double click on a section's text asks the editor for that section's texts.
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
@@ -12,6 +14,16 @@ import {
 
 /** A section of the current page as the editor panel lists it. */
 export type BridgeSection = { id: string; type: string; variant: string; title: string | null };
+
+/**
+ * v3.17: a photo of a section clicked: its asset id ("img-3"; null when two ids of assets.json share the
+ * picture's file), the path of the file the browser shows (its currentSrc) and its alt text ("" for a
+ * decorative one).
+ */
+export type ImageMessage = { type: "factory:image"; section: string; asset: string | null; src: string; alt: string };
+
+/** v3.17: a section's text double-clicked: the editor opens that section's texts. */
+export type TextMessage = { type: "factory:text"; section: string };
 
 /** Messages from the editor; anything else is ignored. */
 export type EditorMessage =
@@ -102,6 +114,62 @@ export function parseButtonStyles(value: unknown): ButtonStyles | undefined {
 export function buttonKindOf(element: Element | null | undefined): ButtonKind | undefined {
   const button = element?.closest(".button");
   return BUTTON_KINDS.find((kind) => button?.classList.contains(`button--${kind}`));
+}
+
+/**
+ * v3.17: the asset id each image file of the site is marked with in an editor preview (data-asset): ""
+ * for a file two ids share, where the picture alone cannot tell which one was clicked.
+ */
+export function assetIdsByFile(assets: Record<string, { file: string }>): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const [id, { file }] of Object.entries(assets)) ids.set(file, ids.has(file) ? "" : id);
+  return ids;
+}
+
+/** v3.17: the path of an image's URL (its currentSrc, absolute or not), "" for anything but http(s). */
+export function imagePath(src: string, base: string): string {
+  const url = src && URL.canParse(src, base) ? new URL(src, base) : undefined;
+  return url && ["http:", "https:"].includes(url.protocol) ? url.pathname : "";
+}
+
+/** v3.17: the message for a photo clicked in a section (asset: its data-asset; "" or none is null). */
+export function imageMessage(section: string, image: { asset?: string; src: string; alt: string }, base: string): ImageMessage {
+  return { type: "factory:image", section, asset: image.asset || null, src: imagePath(image.src, base), alt: image.alt };
+}
+
+/** v3.17: the message for a section's text double-clicked. */
+export function textMessage(section: string): TextMessage {
+  return { type: "factory:text", section };
+}
+
+// v3.17: what may lie over a photo and keeps its own click: a form field, a site button, another picture.
+const OWN_CLICK = "input, select, textarea, option, .button, img, svg, video, audio, iframe, canvas, object, embed";
+// The controls of the page's widgets (menus, sliders, the before/after line, an FAQ question): they keep
+// their clicks too, but their own text is still the section's text.
+const CONTROLS = "button, summary, label, [role=button], [role=slider], [role=tab], [role=checkbox], [role=switch]";
+
+const TEXT_NODE = 3;
+const ownText = (element: Element) => [...element.childNodes].some((node) => node.nodeType === TEXT_NODE && /\S/.test(node.nodeValue ?? ""));
+const covers = (element: Element, x: number, y: number) =>
+  [...element.getClientRects()].some((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+
+/**
+ * v3.17: what the visitor points at in a section, from the elements under the pointer, the topmost first
+ * (document.elementsFromPoint): a photo the bridge reports (img[data-asset]), also under an overlay or a
+ * card's stretched link; text (an element with text of its own, where the point is on its own box, not on
+ * a pseudo element such as a stretched link's); undefined for a field, a control, another picture or
+ * anything outside the section.
+ */
+export function pointedAt(stack: Element[], section: Element, x: number, y: number): { photo: HTMLImageElement } | { text: Element } | undefined {
+  for (const element of stack) {
+    if (element === section || !section.contains(element)) return undefined;
+    if (element.matches("img[data-asset]")) return { photo: element as HTMLImageElement };
+    if (element.matches(OWN_CLICK)) return undefined;
+    if (ownText(element) && covers(element, x, y)) return { text: element };
+    if (element.matches(CONTROLS)) return undefined;
+  }
+
+  return undefined;
 }
 
 /** A message from the editor, or undefined when it is not one the bridge knows. */

@@ -27,4 +27,19 @@
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
+
+  // v3.17: the photo under the pointer, which a click lets the editor change: one box over the page,
+  // placed by the bridge (a photo may lie under an overlay or a card's link), and a hand for a pointer.
+  .editor-photo-outline {
+    position: fixed;
+    z-index: 2147483647;
+    pointer-events: none;
+    outline: 2px dashed var(--color-focus-ring);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--color-background-primary) 45%, transparent);
+  }
+
+  [data-editor-photo] main * {
+    cursor: pointer !important;
+  }
 }

@@ -1255,14 +1255,35 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:button-style", styles }` | v3.11: a `theme.buttons` value shown live, without a rebuild: checked value by value (anything else dropped) and set as the same custom properties the build makes, with the same rule for parts with their own palette; `styles: null` goes back to the built style |
 | preview → editor | `{ type: "factory:button-style-applied" }` | after every style message |
 | editor → preview | `{ type: "factory:focus-buttons", kind }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it |
+| preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
+| preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
-then).
+then), `["buttons", "images", "text"]` since 3.17.
+
+**Photos and texts (v3.17).** In a preview build every photo of the site that `Img.astro` draws (the
+section photos, gallery items, post covers, team and testimonial portraits, raster partner logos) carries
+its asset id, `<img data-asset="img-3">`, found from the image itself (`assetIdOf` in `src/site/assets.ts`:
+the file's id in `assets.json`), so the call sites stay as they are. Production builds have no `data-asset`
+(byte-identical HTML). Not marked: SVG images (logos drawn as `<img>`), the header logo, icons and the
+lightbox. Only photos inside a section are reported (not the footer's band photo).
+
+The bridge looks at everything under the pointer (`document.elementsFromPoint`), so a photo is found also
+under an overlay (the cover hero) or under a card's stretched link, but not under text, a form field, a site
+button or a widget's control (slider arrows, the before/after line), which keep their clicks. On hover the
+photo gets a dashed outline (one box over the page, clipped like the photo) and a hand pointer.
+
+The editor maps a click to the photo by `asset`. It is `null` only when two ids of `assets.json` share one
+file (the picture cannot tell which one was clicked). The built file name names the source file too:
+`/_astro/<source file name without its extension>.<hash>_<hash>.<format>`, e.g. `img-3-ab12cd34` for
+`img-3-ab12cd34.webp`, whose id `assets.json` gives. `factory:text` names only the section: the texts are not
+marked field by field.
 
 In the editor, links do not leave the page: a click on a link to another page, `tel:`, `mailto:` or
 a new tab only selects its section (the panel is the place to edit; header and footer links do
 nothing). Links within the page, buttons, forms and widgets (menu, sliders, lightbox, FAQ) work as
-usual. Opened on its own, outside a frame, a preview build behaves like a normal site.
+usual, except that a click on a photo only reports it (v3.17: a gallery's lightbox does not open).
+Opened on its own, outside a frame, a preview build behaves like a normal site.
 v3.14: in the editor the bridge sets `html[data-editor]`, and every block shows as it is, without
 entrance animations.
 
@@ -1353,8 +1374,15 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 
 ## Version
 
-Current version: **v3.16** (`3.16.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.17** (`3.17.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.17.0: the editor bridge reports photos and texts. In a preview build for the factory editor
+(`PREVIEW_EDITOR_ORIGIN`) a click on a photo of a section posts `factory:image` with the photo's asset id
+(the photos carry `data-asset` in these builds only), its file's path and alt text, and outlines the photo on
+hover; a double click on a section's text posts `factory:text` with the section's id; `factory:ready` lists
+the features `images` and `text` ([Editor Preview Bridge](#editor-preview-bridge)). Production builds are
+unchanged. No site.json change.
 
 v3.16.0: the privacy page follows the site: the data its own form asks for (or that it has no form), messages
 kept in the site owner's mailbox, and the optional `privacy` block: its processors, server logs only when the

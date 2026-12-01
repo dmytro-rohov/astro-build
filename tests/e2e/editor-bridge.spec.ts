@@ -151,7 +151,7 @@ test.describe("editor bridge", () => {
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
-    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons"]);
+    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text"]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
     await cta.click();
@@ -185,6 +185,58 @@ test.describe("editor bridge", () => {
     await expect.poll(shown).not.toBe("#123456");
   });
 
+  test("photos (v3.17): a click selects the section and reports the photo's asset id, nothing else happens", async ({ page, baseURL }) => {
+    await preview.locator("[data-consent-reject]").click();
+    const photo = preview.locator("main > [data-section-type] img[data-asset]:not([alt=''])").first();
+    const photoSection = await photo.evaluate((element) => element.closest("[data-section-type]")!.id);
+    await photo.click();
+    // A post's cover: under its card's link (stretched over the card), decorative.
+    const cover = preview.locator("main > [data-section-type] .post-card img[data-asset]").first();
+    const coverSection = await cover.evaluate((element) => element.closest("[data-section-type]")!.id);
+    await cover.click({ force: true });
+
+    const builtPhoto = expect.stringMatching(/^\/_astro\/hero\.[\w-]+\.webp$/);
+    await expect.poll(async () => (await received(page, "factory:image")).map((message) => message.data)).toEqual([
+      { type: "factory:image", section: photoSection, asset: "hero", src: builtPhoto, alt: await photo.getAttribute("alt") },
+      { type: "factory:image", section: coverSection, asset: "hero", src: builtPhoto, alt: "" },
+    ]);
+    // The section is selected too, and the card's link is not followed.
+    expect((await received(page, "factory:select")).map((message) => message.data.id)).toEqual([photoSection, coverSection]);
+    expect(preview.url()).toBe(`${baseURL}/`);
+    expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
+
+    // An outline over the photo under the pointer (also the one under the card's link), none elsewhere.
+    const outline = preview.locator(".editor-photo-outline");
+    await photo.hover();
+    await expect(outline).toBeVisible();
+    await expect(preview.locator("html")).toHaveAttribute("data-editor-photo");
+    await preview.locator("h1").hover();
+    await expect(outline).toBeHidden();
+    await cover.hover({ force: true });
+    await expect(outline).toBeVisible();
+    // Over the part of the photo that shows: the card's frame clips it (and its zoom on hover).
+    const [frame, shown] = await Promise.all([preview.locator(".post-card__media").first().boundingBox(), outline.boundingBox()]);
+    for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(frame![side] - shown![side]), side).toBeLessThan(1);
+  });
+
+  test("texts (v3.17): a double click on a section's text asks for its texts, not on a photo or a button", async ({ page }) => {
+    await preview.locator("[data-consent-reject]").click();
+    await preview.locator("main img[data-asset]").first().dblclick();
+    await preview.locator("main a.button--primary").first().dblclick();
+    const heading = preview.locator(`#${sections[1].id} h2`).first();
+    await heading.dblclick();
+    // A card's text under its stretched link.
+    const excerpt = preview.locator("main .post-card__excerpt").first();
+    const excerptSection = await excerpt.evaluate((element) => element.closest("[data-section-type]")!.id);
+    await excerpt.dblclick({ force: true });
+
+    await expect.poll(async () => (await received(page, "factory:text")).map((message) => message.data)).toEqual([
+      { type: "factory:text", section: sections[1].id },
+      { type: "factory:text", section: excerptSection },
+    ]);
+    expect(await preview.evaluate(() => getSelection()?.toString()), "no word selected").toBe("");
+  });
+
   test("messages from another origin are ignored", async ({ page }) => {
     const ids = sections.map((section) => section.id);
     const intruder = page.frame({ url: intruderUrl })!;
@@ -216,6 +268,8 @@ test.describe("without an editor origin", () => {
   test("the build has no bridge code", async ({ page, request }) => {
     await page.goto("/");
     await expect(page.locator("[data-editor-origin]")).toHaveCount(0);
+    // v3.17: the photos carry no asset ids.
+    await expect(page.locator("[data-asset]")).toHaveCount(0);
 
     const files = await page.locator('script[src], link[rel="stylesheet"]').evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("src") ?? element.getAttribute("href")!),
@@ -223,7 +277,7 @@ test.describe("without an editor origin", () => {
     const sources = [await page.content(), ...(await Promise.all(files.map(async (file) => (await request.get(file)).text())))];
 
     for (const source of sources) {
-      expect(source).not.toMatch(/factory:ready|is-editor-focus/);
+      expect(source).not.toMatch(/factory:ready|factory:image|is-editor-focus|editor-photo-outline/);
     }
   });
 });
