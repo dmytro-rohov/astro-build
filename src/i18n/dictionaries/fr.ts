@@ -118,6 +118,7 @@ export default {
     factStyles: "Uniquement les styles et scripts des sections utilisées sur ce site",
     link: "Découvrir Mytko Website Factory",
     close: "Fermer",
+    report: "Signaler un contenu",
     humans: {
       team: "ÉQUIPE",
       owner: "Propriétaire du site",

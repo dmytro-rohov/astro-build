@@ -20,6 +20,8 @@ declare module "virtual:site" {
   export const siteDir: string;
   /** v3.12: SITE_NOINDEX build: no page may be indexed (src/config/indexing.ts). */
   export const noindex: boolean;
+  /** v3.18: the origin the build is given (SITE_URL, else meta.url), "" when it falls back to localhost. */
+  export const siteUrl: string;
 }
 
 declare module "virtual:site/analytics" {

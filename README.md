@@ -1369,13 +1369,28 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 | `/humans.txt` | the site owner, Mytko Website Factory and the studio, language, last build date, technology; ends with the hint to the footer mark (`<link rel="author">` points to it) |
 | `<meta name="generator">` | `Mytko Website Factory`, the only generator tag (v3.12: no versions, no Astro tag) |
 | footer | "Powered by [mark] Mytko Factory" at the end of the bottom row; the link goes to factory.mytko.dev (`rel="noopener nofollow"`: a footer link on every client site must not look like a link scheme). The mark is a button that opens a native popover (no script) with a few words about how the site was made. |
+| footer, v3.18 | "Report content" (`signature.report`: "Zgłoś treść", "Inhalt melden", "Повідомити про вміст"…) right after the lockup: a link to the Factory's form for reporting illegal content on the site (EU Digital Services Act, notice and action), `https://factory.mytko.dev/zglos-tresc?site=<host>`. In a new tab, `rel="nofollow noopener"` for the same reason as the Factory link; as small as "Powered by" and in its color, underlined, the engine's focus ring; on a narrow phone it goes under the lockup. |
+
+The signature and the report link have no switch: the footer draws them on every page of every site the engine
+builds (`FactoryCredit.astro`), also in a preview build for the editor, where a click on them does nothing, like on
+every footer link ([Editor Preview Bridge](#editor-preview-bridge)). v3.18: `<host>` is the host of the URL the build
+is given, the one of the canonical links: `SITE_URL`, else `meta.url` (`?site=kowalski.pl`, a preview host for a
+preview build). A build with neither (its canonical links fall back to `http://localhost:4321`) links to the form
+without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the components as `siteUrl` of
+`virtual:site`).
 
 ---
 
 ## Version
 
-Current version: **v3.17** (`3.17.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.18** (`3.18.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.18.0: a "Report content" link next to the footer signature, in the site's language ("Zgłoś treść" on a Polish
+site), to the Factory's form for reporting illegal content (EU Digital Services Act, notice and action):
+`https://factory.mytko.dev/zglos-tresc?site=<host>`, with the host of the URL the build is given (`SITE_URL`, else
+`meta.url`), without the query when there is none ([Factory Signature](#factory-signature)). Every site gets it on
+its next build; site.json does not change.
 
 v3.17.0: the editor bridge reports photos and texts. In a preview build for the factory editor
 (`PREVIEW_EDITOR_ORIGIN`) a click on a photo of a section posts `factory:image` with the photo's asset id

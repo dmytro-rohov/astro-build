@@ -118,6 +118,7 @@ export default {
     factStyles: "Jen styly a skripty sekcí, které tento web používá",
     link: "Poznejte Mytko Website Factory",
     close: "Zavřít",
+    report: "Nahlásit obsah",
     humans: {
       team: "TÝM",
       owner: "Majitel webu",

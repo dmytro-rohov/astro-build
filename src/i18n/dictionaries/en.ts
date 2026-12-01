@@ -166,6 +166,8 @@ export const en = {
     factStyles: "Only the styles and scripts of the sections this site uses",
     link: "Discover Mytko Website Factory",
     close: "Close",
+    /** v3.18: the link next to the footer signature to the Factory's form for reporting illegal content (EU DSA). */
+    report: "Report content",
     humans: {
       team: "TEAM",
       owner: "Website owner",

@@ -4,15 +4,21 @@
  * the same in every language; v3.12 the words before it come from the dictionary (signature.poweredBy). The small mark is the last of the easter eggs (src/site/signature.ts):
  * it opens a native popover, no script, with a few words, in the site's language, about how the
  * site was made (v3.12 without the engine version). Both links say they open a new tab (NewTab). Browsers without the Popover API just show the mark.
+ * v3.18: right after it, a small "Report content" link (signature.report) to the Factory's form for reporting illegal
+ * content (EU Digital Services Act, notice and action) with the site's host, when the build knows its URL; on every
+ * site that carries the signature, nofollow like the Factory link.
  */
+import { siteUrl } from "virtual:site";
 import { siteConfig } from "@/config/site";
 import { format, t } from "@/i18n";
 import NewTab from "@/components/ui/NewTab.astro";
-import { FACTORY_URL } from "@/site/signature";
+import { FACTORY_URL, reportUrl } from "@/site/signature";
 
 const id = "factory-signature";
 const s = t.signature;
 const facts = [s.factStatic, s.factStyles];
+// v3.18: "?site=<host>" from the URL the build is given (SITE_URL, else meta.url), no query without one.
+const reportHref = reportUrl(siteUrl);
 ---
 
 <div class="factory-credit">
@@ -30,6 +36,7 @@ const facts = [s.factStatic, s.factStyles];
     <strong>Mytko</strong>
     <span>Factory</span><NewTab />
   </a>
+  <a class="factory-credit__report" href={reportHref} target="_blank" rel="nofollow noopener">{s.report}<NewTab /></a>
 
   <div id={id} class="factory-signature" popover role="dialog" aria-labelledby={`${id}-title`}>
     <div class="factory-signature__head">
