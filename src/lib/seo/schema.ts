@@ -6,6 +6,7 @@ import { site } from "virtual:site";
 import { siteConfig } from "@/config/site";
 import { lang } from "@/i18n";
 import { compact, ownerId, ownerName, ownerNodes, schemaIds, type OwnerOptions } from "@/site/structured-data";
+import { aiStructuredDataOf } from "@/site/privacy";
 
 type JsonLdNode = Record<string, unknown>;
 
@@ -39,6 +40,7 @@ export function ownerSchema(options: Omit<OwnerOptions, "site">): JsonLdNode[] {
   return ownerNodes({ site, ...options });
 }
 
+/** The site; v3.16 with the AI marking of an AI-assisted site (digitalSourceType, src/site/privacy.ts). */
 export function websiteSchema(siteUrl: URL | string): JsonLdNode {
   return compact({
     "@type": "WebSite",
@@ -48,6 +50,7 @@ export function websiteSchema(siteUrl: URL | string): JsonLdNode {
     description: siteConfig.description,
     inLanguage: lang,
     publisher: { "@id": ownerId(site, siteUrl) },
+    ...aiStructuredDataOf(site),
   });
 }
 
