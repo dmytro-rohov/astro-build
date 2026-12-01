@@ -150,6 +150,10 @@ site still gets a report with the readable issues.
   one line under the copyright ("Brzytwa Jan Kowalski · NIP … · REGON … · KRS …"), the privacy page names the
   controller by it, the structured data get `legalName`, `taxID` and `vatID`, and a German site (`lang: "de"`)
   gets an `/impressum` page linked from the footer.
+- `privacy` (since 3.16, optional) holds what the privacy page cannot know from the rest of site.json:
+  `processors` (who processes the data for the site), `serverLogDays` (only when the hosting keeps server
+  logs with IP addresses) and `aiAssisted` (the site was made with AI, marked as such on every page).
+  See [Privacy page and AI marking](#privacy-page-and-ai-marking).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
 
@@ -546,7 +550,8 @@ the FAQ widget adds a separate `FAQPage` block:
     `meta.logo` as a PNG of at least 112 px (`/icons/logo.png`), else an uploaded `meta.icon`,
     none for a monogram; `image` is the sharing photo (the hero photo or `meta.seo.image`, not
     the text card)
-- `WebSite` and `WebPage` (with language)
+- `WebSite` and `WebPage` (with language); v3.16: on an AI-assisted site (`privacy.aiAssisted`) the
+  `WebSite` node has `digitalSourceType` ([Privacy page and AI marking](#privacy-page-and-ai-marking))
 - `BreadcrumbList` — automatic Home › page on subpages; override with
   `<BaseLayout breadcrumbs={[...]}>` or turn off with `breadcrumbs={false}`
 - `FAQPage` — added by the `FAQ` widget (`structuredData={false}` to turn off)
@@ -600,6 +605,54 @@ With analytics enabled:
   is stored); while it shows, focused elements scroll above it (`scroll-padding-bottom` and
   room under the footer); it never gets taller than the screen (it scrolls, compact on phones);
   after a choice focus returns to the control it was opened from.
+
+---
+
+## Privacy page and AI marking
+
+`/privacy` (`src/pages/privacy.astro`, texts in every dictionary under `pages.privacy`) is built from the
+site's data; the build report flags it for legal review before launch. v3.16 (`src/site/privacy.ts`):
+
+- **What the site collects** follows the real form: the labels of `contact.form.fields`, else the default
+  form's (name, e-mail, subject, message, from the dictionary), as a list. A site whose form is off
+  (`contact.form.enabled: false`) or that has no `contact` section says it has no form.
+- **Messages** from the form go to the site owner's mailbox and are kept there for as long as needed,
+  then up to 12 months.
+- **Server logs** are mentioned only with `privacy.serverLogDays`: the hosting's technical data (IP
+  address, date and time) in the data section, and "kept for up to N days" (the days in the language's own
+  plural forms) in the retention section. Without it the page says nothing about server logs.
+- **Processors** (`privacy.processors`) are listed in their own section, each as "name: purpose, location".
+- **AI** (`privacy.aiAssisted: true`): a note before the date ("The texts and layout of this website were
+  prepared with the help of artificial intelligence in Mytko Factory.", in the site's language).
+- **The date** is `meta.privacyUpdated` (the Factory sets it when it publishes); without it the build
+  date, when the text was made from the site's data, so it is never older than the text's last change.
+
+```json
+"privacy": {
+  "processors": [
+    { "name": "Mytko Factory (Dmytro Rohov)", "purpose": "hosting i obsługa formularza" },
+    { "name": "OVHcloud", "purpose": "serwery", "location": "UE" },
+    { "name": "Resend", "purpose": "wysyłka wiadomości", "location": "USA, DPF/SCC" }
+  ],
+  "serverLogDays": 14,
+  "aiAssisted": true
+}
+```
+
+`processors`: at most 10, each `name` (120 characters), `purpose` (160) and an optional `location` (80: where
+the data are processed and, outside the EEA, the transfer safeguard), written in the site's language.
+`serverLogDays`: a whole number from 1 to 365. Every key is optional, and so is the block.
+
+**Machine-readable AI marking** (EU AI Act art. 50(2)): an AI-assisted site marks every page, also in a
+`SITE_NOINDEX` build:
+
+- in the head, next to the generator tag: `<meta name="ai-generated" content="text; Mytko Factory">`, what was
+  made with AI (`text`: the texts and their layout), then `; ` and the system;
+- in the JSON-LD `@graph`, on the `WebSite` node (every page has it, while `WebPage` is left out of noindex
+  pages such as `/privacy`): `"digitalSourceType": "https://schema.org/CompositeWithTrainedAlgorithmicMediaDigitalSource"`.
+  `digitalSourceType` is schema.org's property of any `CreativeWork` for the IPTC digital source type; the
+  *composite with trained algorithmic media* code says the content mixes AI output (the texts, the layout)
+  with the owner's own (business data, photos, edits).
 
 ---
 
@@ -1300,8 +1353,15 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 
 ## Version
 
-Current version: **v3.15** (`3.15.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.16** (`3.16.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.16.0: the privacy page follows the site: the data its own form asks for (or that it has no form), messages
+kept in the site owner's mailbox, and the optional `privacy` block: its processors, server logs only when the
+hosting keeps them (`serverLogDays`; the fixed 30-day sentence is gone) and, with `aiAssisted`, a note that the
+site was made with AI plus its machine-readable marking (`<meta name="ai-generated">`, `digitalSourceType` on the
+`WebSite` node; [Privacy page and AI marking](#privacy-page-and-ai-marking)). Sites without the block keep
+working; they lose the server log sentences. Sites that set it should ask for `"engine": "^3.16.0"`.
 
 v3.15.0: the business's registration data (`business.legal`: legal name, representative, NIP or VAT ID,
 REGON, KRS, register, capital) under the footer's copyright, in the privacy page and in the structured data;

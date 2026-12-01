@@ -124,6 +124,37 @@ const ContactFormSchema = z
     }
   });
 
+/**
+ * v3.16: what the privacy page says about the site's own processing (src/site/privacy.ts): who processes the data for
+ * the controller, how long the hosting keeps server logs, and whether the site was made with AI (then marked as such in
+ * every page's head and structured data, EU AI Act art. 50(2)). Without it the page names no processors, says nothing
+ * about server logs and has no AI note.
+ */
+const ProcessorSchema = z.strictObject({
+  name: text(120).describe('Who processes the data, e.g. "OVHcloud" or "Mytko Factory (Dmytro Rohov)".'),
+  purpose: text(160).describe('What they do for the site, in the site\'s language, e.g. "serwery" or "wysyłka wiadomości".'),
+  location: text(80).optional().describe('Where the data are processed and, outside the EEA, the transfer safeguard, e.g. "UE" or "USA, DPF/SCC".'),
+});
+
+export const PrivacySchema = z.strictObject({
+  processors: z
+    .array(ProcessorSchema)
+    .max(10)
+    .optional()
+    .describe('Processors listed on the privacy page in this order, each as "name: purpose, location".'),
+  serverLogDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(365)
+    .optional()
+    .describe("Days the hosting keeps server logs with IP addresses. Without it the privacy page says nothing about server logs (a host that keeps none)."),
+  aiAssisted: z
+    .boolean()
+    .optional()
+    .describe('true: the texts and layout were made with AI. The privacy page says so, every page gets <meta name="ai-generated"> and the structured data a digitalSourceType.'),
+});
+
 /** Section types whose title is optional and has no fallback. */
 const OPTIONAL_TITLE_TYPES = ["stats", "logo-cloud", "embed"] as const;
 
@@ -466,6 +497,8 @@ const SiteBase = z
         }),
       ])
       .default({ mode: "local" }),
+    // v3.16: the privacy page's processors, server logs and the AI marking (src/site/privacy.ts).
+    privacy: PrivacySchema.optional(),
     layout: z.strictObject({
       navbar: layoutTypes.navbar.schema,
       footer: layoutTypes.footer.schema,

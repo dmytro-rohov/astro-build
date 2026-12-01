@@ -2,6 +2,8 @@
 /**
  * Privacy policy generated from business data and the language dictionary.
  * It is a TEMPLATE: the build report flags it for legal review before launch.
+ * v3.16: the data the site's own form asks for (or that it has none), its processors, server logs only when the site
+ * keeps them, and a note when it was made with AI (site.privacy, src/site/privacy.ts).
  */
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Section from "@/components/layouts/Section.astro";
@@ -13,6 +15,7 @@ import { format, lang, t } from "@/i18n";
 import { site } from "virtual:site";
 import { embedProvider, siteEmbedUrls } from "@/site/embeds";
 import { legalName } from "@/site/legal";
+import { daysIn, formDataLabels, processorDetails } from "@/site/privacy";
 
 const p = t.pages.privacy;
 const { business } = site;
@@ -23,7 +26,16 @@ const name = legalName(business, site.meta.name);
 const address = [business.address?.street, [business.address?.postalCode, business.address?.city].filter(Boolean).join(" "), business.legal?.taxId && `NIP ${business.legal.taxId}`]
   .filter(Boolean)
   .join(", ");
-// Only a real change of the policy should move the date: set meta.privacyUpdated.
+// v3.16: what the form asks (none without a form), who processes the data, server logs only when the site keeps them.
+const formData = formDataLabels(site, t.contactForm);
+const processors = site.privacy?.processors ?? [];
+const logDays = site.privacy?.serverLogDays;
+const retention = [formData.length ? p.retentionText : p.retentionNoFormText, logDays && format(p.serverLogsRetentionText, { days: daysIn(lang, logDays) })]
+  .filter(Boolean)
+  .join(" ");
+// Only a real change of the policy should move the date: set meta.privacyUpdated (the Factory sets it when it
+// publishes). Without it the build date: the text is made from the site's data then, so it is never older than
+// the text's last change (an older date could hide a change).
 const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
   site.meta.privacyUpdated ? new Date(`${site.meta.privacyUpdated}T12:00:00`) : new Date(),
 );
@@ -47,7 +59,17 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
 
         <Stack space="sm">
           <h2>{p.dataHeading}</h2>
-          <p>{p.dataText}</p>
+          {formData.length ? (
+            <>
+              <p>{p.formDataText}</p>
+              <ul class="privacy__list">
+                {formData.map((label) => <li>{label}</li>)}
+              </ul>
+            </>
+          ) : (
+            <p>{p.noFormText}</p>
+          )}
+          {logDays && <p>{p.serverLogsText}</p>}
         </Stack>
 
         <Stack space="sm">
@@ -55,9 +77,21 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
           <p>{p.purposeText}</p>
         </Stack>
 
+        {processors.length > 0 && (
+          <Stack space="sm">
+            <h2>{p.processorsHeading}</h2>
+            <p>{p.processorsText}</p>
+            <ul class="privacy__list">
+              {processors.map((processor) => (
+                <li><strong>{processor.name}</strong>: {processorDetails(processor)}</li>
+              ))}
+            </ul>
+          </Stack>
+        )}
+
         <Stack space="sm">
           <h2>{p.retentionHeading}</h2>
-          <p>{p.retentionText}</p>
+          <p>{retention}</p>
         </Stack>
 
         <Stack space="sm">
@@ -81,6 +115,8 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
           )}
           {embedProviders.length > 0 && <p>{format(p.embedsText, { providers: embedProviders.join(", ") })}</p>}
         </Stack>
+
+        {site.privacy?.aiAssisted && <p class="privacy__ai">{p.aiText}</p>}
 
         <p class="privacy__updated">{format(p.updated, { date: updated })}</p>
       </Stack>

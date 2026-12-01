@@ -17,6 +17,7 @@ import { getAsset } from "@/site/assets";
 import { ogImageOf } from "@/site/og";
 import { FACTORY_URL, GENERATOR, sourceComment } from "@/site/signature";
 import { verificationTags } from "@/site/seo";
+import { aiMetaOf } from "@/site/privacy";
 import {
   breadcrumbSchema,
   ownerSchema,
@@ -139,6 +140,9 @@ const structuredData = schemaGraph([
   ...extraNodes,
 ]);
 
+// v3.16: an AI-assisted site says so in every page's head (EU AI Act art. 50(2), src/site/privacy.ts).
+const aiMeta = aiMetaOf(site);
+
 const { colorScheme, motion } = siteConfig;
 const dataTheme = colorScheme === "auto" ? undefined : colorScheme;
 const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
@@ -154,6 +158,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
     <meta name="generator" content={GENERATOR} />
+    {aiMeta && <meta name={aiMeta.name} content={aiMeta.content} />}
     {/* v3.12: the webmaster tools' site verification; none in a SITE_NOINDEX build. */}
     {!siteNoindex && verificationTags(site.meta.verification).map(([name, content]) => <meta name={name} content={content} />)}
     {author && <meta name="author" content={author} />}
