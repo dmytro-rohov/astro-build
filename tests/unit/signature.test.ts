@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availableLanguages, getDictionary } from "../../src/i18n/dictionaries";
-import { CONSOLE_STYLES, FACTORY_URL, GENERATOR, WORDMARK, commentSafe, consoleSignature, humansTxt, sourceComment } from "../../src/site/signature";
+import { CONSOLE_STYLES, FACTORY_URL, GENERATOR, REPORT_URL, WORDMARK, commentSafe, consoleSignature, humansTxt, reportUrl, sourceComment } from "../../src/site/signature";
 
 const site = { name: "Studio Ania", url: "https://studio-ania.pl/", lang: "pl", updated: "2026-11-18" };
 
@@ -63,6 +63,43 @@ describe("factory signature", () => {
     expect(getDictionary("en").signature.poweredBy).toBe("Powered by");
     expect(getDictionary("pl").signature.poweredBy).toBe("Stworzone w");
     expect(new Set(availableLanguages.map((lang) => getDictionary(lang).signature.poweredBy)).size).toBeGreaterThan(8);
+  });
+});
+
+describe("report content link (v3.18, EU DSA notice and action)", () => {
+  it("goes to the Factory's report form", () => {
+    expect(REPORT_URL).toBe("https://factory.mytko.dev/zglos-tresc");
+  });
+
+  it("names the site by the host of the URL the build is given", () => {
+    expect(reportUrl("https://studio-ania.pl")).toBe("https://factory.mytko.dev/zglos-tresc?site=studio-ania.pl");
+    expect(reportUrl("https://www.Studio-Ania.pl/")).toBe("https://factory.mytko.dev/zglos-tresc?site=www.studio-ania.pl");
+    expect(reportUrl("https://anna.live.factory.mytko.dev")).toBe("https://factory.mytko.dev/zglos-tresc?site=anna.live.factory.mytko.dev");
+    // A port stays (a local build), escaped; an internationalized name as the browser sends it (punycode).
+    expect(reportUrl("http://localhost:4330")).toBe("https://factory.mytko.dev/zglos-tresc?site=localhost%3A4330");
+    expect(reportUrl("https://żabka.pl")).toBe("https://factory.mytko.dev/zglos-tresc?site=xn--abka-99a.pl");
+  });
+
+  it("has no query when the build knows no URL", () => {
+    expect(reportUrl("")).toBe(REPORT_URL);
+    expect(reportUrl(undefined)).toBe(REPORT_URL);
+    expect(reportUrl("not a url")).toBe(REPORT_URL);
+    expect(reportUrl("mailto:jan@example.com")).toBe(REPORT_URL);
+  });
+
+  it('says "Report content" in every language, as short as the signature\'s own words', () => {
+    expect(getDictionary("pl").signature.report).toBe("Zgłoś treść");
+    expect(getDictionary("en").signature.report).toBe("Report content");
+    expect(getDictionary("de").signature.report).toBe("Inhalt melden");
+    expect(getDictionary("uk").signature.report).toBe("Повідомити про вміст");
+
+    for (const lang of availableLanguages) {
+      const text = getDictionary(lang).signature.report;
+      expect(text.trim().length, lang).toBeGreaterThan(0);
+      expect(text.length, lang).toBeLessThanOrEqual(24);
+    }
+
+    expect(new Set(availableLanguages.map((lang) => getDictionary(lang).signature.report)).size).toBe(availableLanguages.length);
   });
 });
 

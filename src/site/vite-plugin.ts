@@ -1,7 +1,8 @@
 /**
  * Vite plugin that exposes the validated site to the build:
- * - "virtual:site"                → { site, assets, siteDir, noindex } (server/build code; v3.12 noindex:
- *   the build is a SITE_NOINDEX one, src/config/indexing.ts)
+ * - "virtual:site"                → { site, assets, siteDir, noindex, siteUrl } (server/build code; v3.12 noindex:
+ *   the build is a SITE_NOINDEX one, src/config/indexing.ts; v3.18 siteUrl: the origin the build is given,
+ *   SITE_URL or meta.url, "" without one)
  * - "virtual:site/analytics"      → { gaId } only, safe to import in browser scripts
  * - "virtual:section-components"  → { sectionComponents } for the variants the site uses
  *   (its components bring their styles, so unused variants add no CSS)
@@ -87,7 +88,7 @@ function layoutComponentsModule(site: Site): string {
   ].join("\n");
 }
 
-export function siteVitePlugin(siteDir: string, options: { gaId: string; editorOrigin: string; noindex: boolean }): Plugin {
+export function siteVitePlugin(siteDir: string, options: { gaId: string; editorOrigin: string; noindex: boolean; siteUrl: string }): Plugin {
   const resolved = (id: string) => `\0${id}`;
 
   return {
@@ -143,6 +144,7 @@ export function siteVitePlugin(siteDir: string, options: { gaId: string; editorO
         `export const assets = ${JSON.stringify(assets)};`,
         `export const siteDir = ${JSON.stringify(siteDir)};`,
         `export const noindex = ${JSON.stringify(options.noindex)};`,
+        `export const siteUrl = ${JSON.stringify(options.siteUrl)};`,
       ].join("\n");
     },
   };

@@ -2,12 +2,36 @@
  * v3.7: the Factory signature — small easter eggs every site carries: a comment with ASCII art in
  * the page source, a note in the browser console, /humans.txt and the secret mark in the footer.
  * Each one points to the next. The texts come from the site's dictionary (`t.signature`), so they
- * are in the site's language; the "mytko factory" lockup itself is a brand name.
+ * are in the site's language; the "mytko factory" lockup itself is a brand name. v3.18: next to the
+ * footer mark, the link to the Factory's report form (REPORT_URL).
  */
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export const FACTORY_URL = "https://factory.mytko.dev";
 export const STUDIO_URL = "https://mytko.dev";
+
+/**
+ * v3.18: the Factory's form for reporting illegal content on a site it built (EU Digital Services Act, notice and
+ * action, art. 16), linked next to the footer signature.
+ */
+export const REPORT_URL = `${FACTORY_URL}/zglos-tresc`;
+
+/**
+ * The report form's link for a site: `?site=<host>` with the host of the URL the build is given (SITE_URL, else
+ * meta.url; "virtual:site" siteUrl), so the form knows which site is meant. Without a URL the link has no query.
+ */
+export function reportUrl(siteUrl?: string): string {
+  let host = "";
+
+  try {
+    const url = new URL(siteUrl ?? "");
+    if (url.protocol === "https:" || url.protocol === "http:") host = url.host;
+  } catch {
+    // No URL, or not one: the link without the query.
+  }
+
+  return host ? `${REPORT_URL}?site=${encodeURIComponent(host)}` : REPORT_URL;
+}
 
 /**
  * "mytko factory" in box-drawing letters (toilet, font "future"): only in the page source comment, read in a

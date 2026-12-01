@@ -114,6 +114,36 @@ test("factory signature: source comment, generator, humans.txt and the secret fo
   await expect(card).toBeHidden();
 });
 
+// v3.18: next to the signature, the link to the Factory's form for reporting illegal content (EU DSA notice and action).
+test("factory signature: the report content link names the site, opens a new tab and fits a 320 px phone", async ({ page }) => {
+  await page.goto("/");
+  const report = page.locator("footer .factory-credit .factory-credit__report");
+  await expect(report).toHaveCount(1);
+  // The demo site is in English; the build's SITE_URL is the test server's own URL (playwright.config), so the
+  // link names its host: https://factory.mytko.dev/zglos-tresc?site=localhost%3A4330.
+  await expect(report).toHaveAccessibleName("Report content (opens in a new tab)");
+  await expect(report).toHaveAttribute("href", `https://factory.mytko.dev/zglos-tresc?site=${encodeURIComponent(new URL(page.url()).host)}`);
+  await expect(report).toHaveAttribute("target", "_blank");
+  await expect(report).toHaveAttribute("rel", "nofollow noopener");
+
+  // Right after the "Mytko Factory" lockup in the tab order, with the engine's focus ring.
+  await page.locator(".factory-credit__name").focus();
+  await page.keyboard.press("Tab");
+  await expect(report).toBeFocused();
+  expect(await report.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
+
+  // On the engine's own pages too.
+  await page.goto("/privacy");
+  await expect(page.locator("footer .factory-credit__report")).toHaveAttribute("href", /\/zglos-tresc\?site=/);
+
+  // A 320 px phone: the link stays on the screen and the page does not scroll sideways.
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  const box = await page.locator("footer .factory-credit__report").boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 320).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("blog: posts list with category buttons, post page with BlogPosting and the menu link, RSS feed", async ({ page, request }) => {
   await page.goto("/blog");
   const buttons = page.locator("[data-posts-category]");

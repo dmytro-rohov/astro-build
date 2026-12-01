@@ -118,6 +118,7 @@ export default {
     factStyles: "Yalnızca bu sitenin kullandığı bölümlerin stilleri ve betikleri",
     link: "Mytko Website Factory'yi keşfedin",
     close: "Kapat",
+    report: "İçeriği bildir",
     humans: {
       team: "EKİP",
       owner: "Site sahibi",

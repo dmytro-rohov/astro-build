@@ -53,6 +53,9 @@ for (const post of blog?.posts ?? []) {
 }
 
 const siteUrl = new URL(env.SITE_URL || siteData.meta.url || "http://localhost:4321");
+// v3.18: the URL the build is given (SITE_URL, else meta.url), "" when it falls back to localhost: the footer's
+// report link names the site by its host only when the build knows it (src/site/signature.ts reportUrl).
+const givenSiteUrl = env.SITE_URL || siteData.meta.url ? siteUrl.origin : "";
 
 // v3.12: <lastmod> where the site knows when a page changed (src/site/sitemap.ts).
 const lastmod = sitemapDates(siteData);
@@ -130,7 +133,7 @@ export default defineConfig({
   adapter: isLocalContact ? node({ mode: "standalone" }) : undefined,
 
   vite: {
-    plugins: [siteVitePlugin(siteDir, { gaId, editorOrigin, noindex })],
+    plugins: [siteVitePlugin(siteDir, { gaId, editorOrigin, noindex, siteUrl: givenSiteUrl })],
     // v3.14: the CSS minifier gets the browsers written out (src/site/css-target.ts), or it folds
     // animation-timeline into the animation shorthand and browsers drop the whole declaration.
     build: { cssTarget: CSS_TARGET },

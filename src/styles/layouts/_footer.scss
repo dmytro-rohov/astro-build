@@ -217,9 +217,11 @@
     line-height: var(--line-height-normal);
   }
 
-  // v3.7: "Powered by [mark] Mytko Factory", the last, quietest item of the bottom row.
+  // v3.7: "Powered by [mark] Mytko Factory", the last, quietest item of the bottom row. v3.18: it wraps, so the
+  // report link goes under the lockup on a narrow phone instead of out of the screen.
   .factory-credit {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--spacing-xs);
     color: var(--color-text-muted);
@@ -238,6 +240,7 @@
   .factory-credit__name {
     display: inline-flex;
     flex-direction: column;
+    margin-inline-end: var(--spacing-sm);
     color: inherit;
     line-height: 1.05;
     text-decoration: none;
@@ -258,6 +261,23 @@
 
   .factory-credit__name:hover strong {
     color: var(--color-action-primary);
+  }
+
+  // v3.18: "Report content" (EU DSA notice and action) right after the lockup: the size and color of "Powered by",
+  // underlined like the footer's other quiet links. On one line: the new-tab note's negative margin would
+  // otherwise leave it a pixel short and break the words. The room before it is the lockup's margin, so on a
+  // line of its own it starts flush.
+  .factory-credit__report {
+    color: inherit;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.2em;
+    transition: color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  .factory-credit__report:hover {
+    color: var(--color-text-primary);
   }
 
   // The secret behind the mark: a small card in the corner, in the Factory's own colors on every site.

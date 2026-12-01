@@ -1,8 +1,9 @@
 /**
  * Tests for ANY site built from site.json (SITE_DIR): every page loads with one
  * h1 and valid JSON-LD, nothing overflows at phone/tablet/desktop widths, axe
- * passes. Used for the generated catalog (every variant with min/max content,
- * scripts/site/test-catalog.sh) and the fixture sites (scripts/site/test-fixtures.sh).
+ * passes, v3.18 the footer's report content link names the site. Used for the
+ * generated catalog (every variant with min/max content, scripts/site/test-catalog.sh)
+ * and the fixture sites (scripts/site/test-fixtures.sh).
  * Runs only when SITE_SMOKE=1.
  */
 import fs from "node:fs";
@@ -23,6 +24,17 @@ const pages: { slug: string }[] = [
 test.describe(`site ${path.basename(siteDir)}`, () => {
   test.skip(!enabled, "set SITE_SMOKE=1 with SITE_DIR pointing at a site directory");
   test.use({ viewport: { width: 1440, height: 900 } });
+
+  // v3.18: in every footer layout, the report content link (EU DSA notice and action) next to the signature names
+  // the site by the host of the URL the build is given (playwright.config: SITE_URL).
+  test("footer: the report content link next to the signature names the site", async ({ page }) => {
+    await page.goto("/");
+    const report = page.locator("footer .factory-credit .factory-credit__report");
+    await expect(report).toHaveCount(1);
+    await expect(report).toBeVisible();
+    await expect(report).toHaveAttribute("href", `https://factory.mytko.dev/zglos-tresc?site=${encodeURIComponent(new URL(page.url()).host)}`);
+    await expect(report).toHaveAttribute("rel", "nofollow noopener");
+  });
 
   for (const { slug } of pages) {
     test(`${slug}: loads with one h1, valid JSON-LD and unique ids`, async ({ page }) => {

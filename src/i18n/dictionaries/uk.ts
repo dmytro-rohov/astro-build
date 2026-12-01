@@ -148,6 +148,7 @@ export default {
     factStyles: "Лише стилі та скрипти секцій, які використовує цей сайт",
     link: "Дізнатися більше про Mytko Website Factory",
     close: "Закрити",
+    report: "Повідомити про вміст",
     humans: {
       team: "КОМАНДА",
       owner: "Власник сайту",
