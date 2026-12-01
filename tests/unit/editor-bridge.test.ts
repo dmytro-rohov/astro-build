@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { parseButtonStyles, parseEditorMessage, previewEditorOrigin, sectionOrder } from "../../src/site/editor-bridge";
+import {
+  assetIdsByFile, imageMessage, imagePath, parseButtonStyles, parseEditorMessage, previewEditorOrigin, sectionOrder, textMessage,
+} from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -35,7 +37,8 @@ describe("parseEditorMessage", () => {
   });
 
   test("anything else is ignored", () => {
-    for (const data of [null, "factory:layout", 42, {}, { type: "factory:ready" }, { type: "factory:select", id: "faq" }]) {
+    const fromPreview = [{ type: "factory:select", id: "faq" }, { type: "factory:image", section: "hero", asset: "img-1", src: "/a.webp", alt: "" }, { type: "factory:text", section: "faq" }];
+    for (const data of [null, "factory:layout", 42, {}, { type: "factory:ready" }, ...fromPreview]) {
       expect(parseEditorMessage(data)).toBeUndefined();
     }
   });
@@ -54,6 +57,44 @@ describe("previewEditorOrigin", () => {
     for (const value of ["factory.mytko.dev", "*", "javascript:alert(1)", "file:///tmp"]) {
       expect(() => previewEditorOrigin(value), value).toThrow(/PREVIEW_EDITOR_ORIGIN/);
     }
+  });
+});
+
+describe("v3.17 photos and texts", () => {
+  const base = "https://preview-1006.factory.mytko.dev/oferta";
+
+  test("each file's asset id; a file two ids share has none", () => {
+    const ids = assetIdsByFile({
+      "img-1": { file: "img-1-ab12cd34.webp" },
+      "img-3": { file: "img-3.jpg" },
+      logo: { file: "logo.svg" },
+      hero: { file: "shared.jpg" },
+      about: { file: "shared.jpg" },
+    });
+    expect(Object.fromEntries(ids)).toEqual({ "img-1-ab12cd34.webp": "img-1", "img-3.jpg": "img-3", "logo.svg": "logo", "shared.jpg": "" });
+    expect(assetIdsByFile({}).size).toBe(0);
+  });
+
+  test("the path of the file the browser shows", () => {
+    expect(imagePath("https://preview-1006.factory.mytko.dev/_astro/img-3.DrhLoewG_Z1KcIap.webp", base)).toBe("/_astro/img-3.DrhLoewG_Z1KcIap.webp");
+    expect(imagePath("/_astro/hero.DrhLoewG_UR8Sp.webp", base)).toBe("/_astro/hero.DrhLoewG_UR8Sp.webp");
+    expect(imagePath("https://cdn.example.com/x/a%20b.webp?w=3#f", base)).toBe("/x/a%20b.webp");
+    expect(imagePath("data:image/png;base64,AAAA", base)).toBe("");
+    expect(imagePath("", base)).toBe("");
+  });
+
+  test("a photo: section, asset id (null when unknown), path, alt", () => {
+    expect(imageMessage("hero", { asset: "img-3", src: `${base.replace("/oferta", "")}/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`, alt: "Sala" }, base)).toEqual({
+      type: "factory:image", section: "hero", asset: "img-3", src: "/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp", alt: "Sala",
+    });
+    expect(imageMessage("latest-posts", { asset: "", src: "/_astro/shared.A_B.webp", alt: "" }, base)).toEqual({
+      type: "factory:image", section: "latest-posts", asset: null, src: "/_astro/shared.A_B.webp", alt: "",
+    });
+    expect(imageMessage("gallery", { src: "/_astro/x.A_B.webp", alt: "x" }, base).asset).toBeNull();
+  });
+
+  test("a text: the section only", () => {
+    expect(textMessage("faq")).toEqual({ type: "factory:text", section: "faq" });
   });
 });
 

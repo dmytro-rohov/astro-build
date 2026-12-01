@@ -5,7 +5,9 @@
  * lists its sections, follows the panel (section order and visibility without a reload, the section
  * in focus) and reports clicks on sections. v3.11: a click on a button reports its kind (and does
  * nothing else), the editor highlights a kind and shows a button style live (theme.buttons, the same
- * custom properties the build makes). Messages go to the editor's origin only, and only the
+ * custom properties the build makes). v3.17: a click on a photo of a section reports its asset id (the
+ * photos carry data-asset in these builds, Img.astro) and outlines it on hover; a double click on a
+ * section's text asks for that section's texts. Messages go to the editor's origin only, and only the
  * editor (the parent window, its origin) is listened to. Opened outside a frame, the page works as
  * usual. Protocol: README "Editor Preview Bridge".
  */
@@ -30,12 +32,62 @@ const ownPalette: ButtonPalette = { background: { primary: background.primary, m
 <span hidden data-editor-origin={origin} data-button-palette={site.theme.allowLowContrastButtons ? undefined : JSON.stringify(ownPalette)}></span>
 
 <script>
-  import { buttonKindOf, parseEditorMessage, sectionOrder, type BridgeSection } from "@/site/editor-bridge";
+  import { buttonKindOf, imageMessage, parseEditorMessage, pointedAt, sectionOrder, textMessage, type BridgeSection } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
 
   const FOCUS = "is-editor-focus";
+  const SECTION = "main > [data-section-type]";
   // The page's sections (SectionShell) in their current order.
-  const sections = () => [...document.querySelectorAll<HTMLElement>("main > [data-section-type]")];
+  const sections = () => [...document.querySelectorAll<HTMLElement>(SECTION)];
+
+  /** v3.17: the section and what in it is under the pointer (a photo, text), if anything. */
+  function pointed(x: number, y: number) {
+    const stack = document.elementsFromPoint(x, y);
+    const section = stack[0]?.closest<HTMLElement>(SECTION);
+    const found = section ? pointedAt(stack, section, x, y) : undefined;
+    return section && found ? { section, ...found } : undefined;
+  }
+
+  /**
+   * v3.17: the photo under the pointer outlined (and the pointer a hand): one box over the page, as a
+   * photo may lie under an overlay (a cover hero) or a card's link. Within the parts that clip it.
+   */
+  function hoverOutline() {
+    const box = document.createElement("div");
+    box.className = "editor-photo-outline";
+    box.hidden = true;
+    document.body.append(box);
+    let frame = 0;
+
+    const show = (photo?: HTMLImageElement, section?: HTMLElement) => {
+      box.hidden = !photo;
+      if (photo) document.documentElement.dataset.editorPhoto = "";
+      else delete document.documentElement.dataset.editorPhoto;
+      if (!photo || !section) return;
+
+      let { left, top, right, bottom } = photo.getBoundingClientRect();
+      for (let parent = photo.parentElement; parent && parent !== section.parentElement; parent = parent.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(parent);
+        if (overflowX === "visible" && overflowY === "visible") continue;
+        const clip = parent.getBoundingClientRect();
+        [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+      }
+      Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${Math.max(0, right - left)}px`, height: `${Math.max(0, bottom - top)}px` });
+    };
+
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const { clientX, clientY } = event;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const found = pointed(clientX, clientY);
+        show(found && "photo" in found ? found.photo : undefined, found?.section);
+      });
+    }, { passive: true });
+    // Out of the frame or scrolled: hidden until the pointer moves again.
+    document.addEventListener("pointerout", (event) => { if (!event.relatedTarget) show(); });
+    document.addEventListener("scroll", () => show(), { passive: true, capture: true });
+  }
 
   // The parts of the page with their own palette (design-system/utils/cssVars.ts): there a kind's
   // colors stay only where they would not vanish, as in the build.
@@ -110,8 +162,8 @@ const ownPalette: ButtonPalette = { background: { primary: background.primary, m
     post({
       type: "factory:ready",
       page: location.pathname,
-      // v3.11: what this engine's bridge can do beyond sections.
-      features: ["buttons"],
+      // v3.11: what this engine's bridge can do beyond sections. v3.17: photos and texts.
+      features: ["buttons", "images", "text"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -152,7 +204,8 @@ const ownPalette: ButtonPalette = { background: { primary: background.primary, m
     // Links do not leave the page (other pages, tel:, mailto:, new tabs): the panel is the place to
     // edit. Links within the page, buttons, forms and widgets work as usual; any click inside a
     // section selects it. v3.11: a button the site styles (a kind of theme.buttons) does nothing on a
-    // click, not even its form or its frame: its kind is highlighted and reported instead.
+    // click, not even its form or its frame: its kind is highlighted and reported instead. v3.17: a click
+    // on a photo selects its section and reports the photo, and nothing else happens (no link, no lightbox).
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : undefined;
       const kind = buttonKindOf(target);
@@ -160,7 +213,7 @@ const ownPalette: ButtonPalette = { background: { primary: background.primary, m
         event.preventDefault();
         event.stopPropagation();
         highlightButtons(kind);
-        post({ type: "factory:button", kind, section: target?.closest<HTMLElement>("main > [data-section-type]")?.id ?? null });
+        post({ type: "factory:button", kind, section: target?.closest<HTMLElement>(SECTION)?.id ?? null });
         return;
       }
 
@@ -168,9 +221,34 @@ const ownPalette: ButtonPalette = { background: { primary: background.primary, m
       const withinPage = link instanceof HTMLAnchorElement && link.hash && link.origin === location.origin && link.pathname === location.pathname && !link.target;
       if (link && !withinPage) event.preventDefault();
 
-      const section = target?.closest<HTMLElement>("main > [data-section-type]");
+      const section = target?.closest<HTMLElement>(SECTION);
       if (section) post({ type: "factory:select", id: section.id });
+
+      // A click of a pointer (not a key on a link): what lies under it.
+      const found = event.detail > 0 ? pointed(event.clientX, event.clientY) : undefined;
+      if (found && "photo" in found) {
+        event.preventDefault();
+        event.stopPropagation();
+        const { photo } = found;
+        post(imageMessage(found.section.id, { asset: photo.dataset.asset, src: photo.currentSrc || photo.src, alt: photo.alt }, location.href));
+      }
     }, { capture: true });
+
+    // v3.17: a double click on a section's text (not on a button the site styles, a field or a photo) asks
+    // the editor for that section's texts; the word under the pointer is not selected.
+    const textAt = (event: MouseEvent) => {
+      const found = buttonKindOf(event.target instanceof Element ? event.target : undefined) ? undefined : pointed(event.clientX, event.clientY);
+      return found && "text" in found ? found.section : undefined;
+    };
+    document.addEventListener("mousedown", (event) => {
+      if (event.detail > 1 && textAt(event)) event.preventDefault();
+    });
+    document.addEventListener("dblclick", (event) => {
+      const section = textAt(event);
+      if (section) post(textMessage(section.id));
+    });
+
+    hoverOutline();
   }
 
   const origin = document.querySelector("[data-editor-origin]")?.getAttribute("data-editor-origin");
