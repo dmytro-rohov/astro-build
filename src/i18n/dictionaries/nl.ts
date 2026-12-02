@@ -325,4 +325,9 @@ export default {
     status: "Foto {number} van {count}",
     item: "{title}: foto {number} van {count}",
   },
+  editorPanel: {
+    open: "Website bewerken",
+    close: "Bewerkpaneel sluiten",
+    panel: "Bewerkpaneel van Mytko Factory",
+  },
 } satisfies Dictionary;

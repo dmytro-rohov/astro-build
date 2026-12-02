@@ -3,6 +3,8 @@
  * uses are allowed — Google Analytics when analytics is configured, the form
  * service in remote contact mode, the providers of the site's embeds (embed
  * sections, contact and hours-location maps; frames are blocked otherwise). Used by astro.config.mjs.
+ * v3.19: a preview build for the factory editor (editorOrigin) may also frame the editor: its panel beside the
+ * preview opened in its own tab (EditorBridge.astro). Production builds never get it.
  */
 import { embedProvider, siteEmbedUrls } from "./embeds";
 import type { Site } from "./schema/site";
@@ -28,9 +30,9 @@ export function embedOrigins(site: Pick<Site, "pages"> & Partial<Pick<Site, "blo
   return [...new Set(urls.map((url) => embedProvider(url)?.origin).filter((origin): origin is string => Boolean(origin)))].sort();
 }
 
-export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog">>, gaId: string): SiteCsp {
+export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog">>, gaId: string, editorOrigin = ""): SiteCsp {
   const analytics = Boolean(gaId);
-  const frames = embedOrigins(site);
+  const frames = [...embedOrigins(site), ...(editorOrigin ? [editorOrigin] : [])];
   const formOrigin = site.contact.mode === "remote" ? new URL(site.contact.endpoint).origin : undefined;
 
   const list = (...values: (string | false | undefined)[]) => values.filter(Boolean).join(" ");

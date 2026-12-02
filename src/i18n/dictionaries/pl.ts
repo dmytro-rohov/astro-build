@@ -326,4 +326,9 @@ export default {
       description: "Skontaktuj się z nami przez formularz kontaktowy.",
     },
   },
+  editorPanel: {
+    open: "Edytuj stronę",
+    close: "Zamknij panel edycji",
+    panel: "Panel edycji Mytko Factory",
+  },
 } satisfies Dictionary;

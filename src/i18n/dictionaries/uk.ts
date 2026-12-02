@@ -326,4 +326,9 @@ export default {
       description: "Зв’яжіться з нами через контактну форму.",
     },
   },
+  editorPanel: {
+    open: "Редагувати сайт",
+    close: "Закрити панель редагування",
+    panel: "Панель редагування Mytko Factory",
+  },
 } satisfies Dictionary;

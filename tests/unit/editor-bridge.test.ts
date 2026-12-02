@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
-  assetIdsByFile, imageMessage, imagePath, parseButtonStyles, parseEditorMessage, previewEditorOrigin, sectionOrder, textMessage,
+  assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
+  previewLabel, sectionOrder, textMessage,
 } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
@@ -127,5 +128,38 @@ describe("v3.11 button styles", () => {
     expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "ghost" })).toEqual({ type: "factory:focus-buttons", kind: "ghost" });
     expect(parseEditorMessage({ type: "factory:focus-buttons", kind: null })).toEqual({ type: "factory:focus-buttons", kind: null });
     expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "danger" })).toBeUndefined();
+  });
+});
+
+describe("v3.19 the preview in its own tab", () => {
+  test("the panel's messages: hello, reload and close, nothing else on them", () => {
+    for (const type of ["factory:hello", "factory:reload", "factory:close"] as const) {
+      expect(parseEditorMessage({ type, extra: "<b>" })).toEqual({ type });
+    }
+    expect(parseEditorMessage({ type: "factory:open" })).toBeUndefined();
+  });
+
+  test("access: a boolean answer only", () => {
+    expect(parseAccessMessage({ type: "factory:access", edit: true })).toEqual({ type: "factory:access", edit: true });
+    expect(parseAccessMessage({ type: "factory:access", edit: false })).toEqual({ type: "factory:access", edit: false });
+    for (const data of [null, "factory:access", { type: "factory:access" }, { type: "factory:access", edit: "yes" }, { type: "factory:ready", edit: true }]) {
+      expect(parseAccessMessage(data)).toBeUndefined();
+    }
+  });
+
+  test("the preview's label: the first label of a host under a domain, nothing for localhost or an IP address", () => {
+    expect(previewLabel("20261123-gogzfa-a.preview.factory.mytko.dev")).toBe("20261123-gogzfa-a");
+    expect(previewLabel("Bulka.Preview.Factory.Mytko.Dev")).toBe("bulka");
+    expect(previewLabel("x.preview.localhost")).toBe("x");
+    for (const host of ["localhost", "example.com", "127.0.0.1", "-bad.preview.factory.mytko.dev", "a_b.preview.factory.mytko.dev", ""]) {
+      expect(previewLabel(host)).toBe("");
+    }
+  });
+
+  test("the editor's pages for a preview", () => {
+    expect(editorPanelUrls("https://factory.mytko.dev", "20261123-gogzfa-a")).toEqual({
+      panel: "https://factory.mytko.dev/edycja/20261123-gogzfa-a",
+      access: "https://factory.mytko.dev/edycja/20261123-gogzfa-a/dostep",
+    });
   });
 });

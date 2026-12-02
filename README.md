@@ -1257,6 +1257,10 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:focus-buttons", kind }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it |
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
+| editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
+| editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
+| editor → preview | `{ type: "factory:close" }` | v3.19, in a tab: the panel's own close button |
+| editor → preview | `{ type: "factory:access", edit }` | v3.19, in a tab: the answer of the editor's `/edycja/<label>/dostep` page in a hidden frame; `edit: true` only for the order's owner, signed in |
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
 then), `["buttons", "images", "text"]` since 3.17.
@@ -1283,9 +1287,32 @@ In the editor, links do not leave the page: a click on a link to another page, `
 a new tab only selects its section (the panel is the place to edit; header and footer links do
 nothing). Links within the page, buttons, forms and widgets (menu, sliders, lightbox, FAQ) work as
 usual, except that a click on a photo only reports it (v3.17: a gallery's lightbox does not open).
-Opened on its own, outside a frame, a preview build behaves like a normal site.
+Opened on its own, outside a frame, a preview build behaves like a normal site (v3.19: for anyone but
+its owner, see below).
 v3.14: in the editor the bridge sets `html[data-editor]`, and every block shows as it is, without
 entrance animations.
+
+**The preview in its own tab (v3.19).** The editor's "open in a new tab" shows the preview on its own. The
+bridge then asks the editor whether this visitor may edit it: a hidden frame of
+`<editor origin>/edycja/<label>/dostep`, where `<label>` is the first label of the preview's host
+(`20261123-gogzfa-a` of `20261123-gogzfa-a.preview.factory.mytko.dev`; `previewLabel` in
+`src/site/editor-bridge.ts`, none for `localhost` or an IP address). The editor answers `factory:access` to
+that host's origin only, `edit: true` only for the order's owner, signed in; no answer within 15 s, or
+`false`: nothing happens and the page stays a normal site.
+
+For the owner a round button sits in the bottom right corner (above a cookie banner while it shows), in the
+Factory's own colors on every site. It slides in, from the right, the editor's panel: a frame of
+`<editor origin>/edycja/<label>` (loaded on the first opening), `clamp(24rem, 32vw, 34rem)` wide, the whole
+screen on phones (below 48rem, where the panel closes with its own button). Open, the button closes it, as
+does Escape. While the panel is open the page behaves as in the editor's frame (`html[data-editor]`, clicks
+select sections, photos and texts are reported, links do not leave the page) and the panel drives it with the
+same messages; the panel is the child frame here, so it starts with `factory:hello`. Closed, the page is a
+normal site again (no section in focus, no buttons highlighted). After a change that needs a build the panel
+sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
+
+A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
+`cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The
+names of the button and the panel are `editorPanel.open`, `.close` and `.panel` in the site's dictionary.
 
 ---
 

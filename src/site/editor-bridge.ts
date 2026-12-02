@@ -6,6 +6,10 @@
  * kind, the editor highlights a kind and shows a style live, before it is saved and built.
  * v3.17: a click on a photo of a section reports its asset id (the editor offers another photo), a
  * double click on a section's text asks the editor for that section's texts.
+ * v3.19: the preview opened in its own tab: for its owner a round button slides in the editor's panel (a frame of
+ * the editor's page) and the page talks to that frame the same way; the editor's page says whether the visitor may
+ * edit (factory:access) and asks for the page's sections (factory:hello), to load the page again (factory:reload) or
+ * to close the panel (factory:close).
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
@@ -32,7 +36,16 @@ export type EditorMessage =
   /** v3.11: a button style shown live (null: back to the built one). */
   | { type: "factory:button-style"; styles: ButtonStyles | null }
   /** v3.11: the buttons of a kind highlighted (null: none). */
-  | { type: "factory:focus-buttons"; kind: ButtonKind | null };
+  | { type: "factory:focus-buttons"; kind: ButtonKind | null }
+  /** v3.19, the panel beside a page in its own tab: the page's factory:ready again (the panel loads after the page). */
+  | { type: "factory:hello" }
+  /** v3.19: the site was built again: the page loads again, the panel open. */
+  | { type: "factory:reload" }
+  /** v3.19: the panel's own close button. */
+  | { type: "factory:close" };
+
+/** v3.19: the editor's answer whether this visitor may edit the preview (its owner, signed in). */
+export type AccessMessage = { type: "factory:access"; edit: boolean };
 
 /** Origin of PREVIEW_EDITOR_ORIGIN ("" when not set); throws for anything but an http(s) URL. */
 export function previewEditorOrigin(value: string | undefined): string {
@@ -194,5 +207,32 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     return { type: "factory:focus-buttons", kind: message.kind };
   }
 
+  if (message.type === "factory:hello" || message.type === "factory:reload" || message.type === "factory:close") {
+    return { type: message.type };
+  }
+
   return undefined;
+}
+
+/** v3.19: the editor's factory:access answer, undefined for anything else. */
+export function parseAccessMessage(data: unknown): AccessMessage | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const message = data as Record<string, unknown>;
+  return message.type === "factory:access" && typeof message.edit === "boolean" ? { type: "factory:access", edit: message.edit } : undefined;
+}
+
+/**
+ * v3.19: the preview's name in the editor's addresses, the first label of its host ("20261123-gogzfa-a" of
+ * 20261123-gogzfa-a.preview.factory.mytko.dev); "" for a host without one (localhost, an IP address), which gets no
+ * button.
+ */
+export function previewLabel(hostname: string): string {
+  const [label = "", ...rest] = hostname.toLowerCase().split(".");
+  if (rest.length < 2 || /^\d+$/.test(rest[rest.length - 1] ?? "")) return "";
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label) ? label : "";
+}
+
+/** v3.19: the editor's pages for a preview: its panel and the check whether the visitor may edit it. */
+export function editorPanelUrls(origin: string, label: string): { panel: string; access: string } {
+  return { panel: `${origin}/edycja/${label}`, access: `${origin}/edycja/${label}/dostep` };
 }

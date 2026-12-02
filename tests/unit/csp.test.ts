@@ -49,3 +49,10 @@ test("the contact map is framed only in the map variant", () => {
   expect(embedOrigins(site("map"))).toEqual(["https://www.openstreetmap.org"]);
   expect(cspForSite(site("form-split"), "").directives).toContain("frame-src 'none'");
 });
+
+test("v3.19: a preview build for the editor may frame the editor (its panel beside the preview in a tab)", () => {
+  expect(cspForSite(local, "", "https://factory.mytko.dev").directives).toContain("frame-src https://factory.mytko.dev");
+  const video = { ...local, pages: [{ sections: [{ type: "embed", content: { url: "https://www.youtube.com/embed/abc123" } }] }] } as never;
+  expect(cspForSite(video, "", "https://factory.mytko.dev").directives).toContain("frame-src https://www.youtube-nocookie.com https://factory.mytko.dev");
+  expect(cspForSite(local, "").directives).toContain("frame-src 'none'");
+});
