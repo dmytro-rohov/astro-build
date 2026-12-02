@@ -42,4 +42,130 @@
   [data-editor-photo] main * {
     cursor: pointer !important;
   }
+
+  // v3.19: the preview in its own tab, for its owner: a round button in the corner slides in the editor's panel (a
+  // frame of the editor's page) from the right. In the Factory's own colors on every site, over everything of the site.
+  :root {
+    --factory-edit-width: clamp(24rem, 32vw, 34rem);
+  }
+
+  .factory-edit-launcher {
+    position: fixed;
+    z-index: 2147483646;
+    inset-inline-end: 1.25rem;
+    bottom: calc(1.25rem + var(--factory-edit-lift, 0px) + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0;
+    padding: 0;
+    border: 2px solid #0b110d;
+    border-radius: 50%;
+    background: #b7e34d;
+    color: #142006;
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%), 0 0 0 4px rgb(183 227 77 / 22%);
+    cursor: pointer;
+    transition: transform 0.2s ease, inset-inline-end 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+
+    &:hover {
+      transform: scale(1.06);
+    }
+
+    &:focus-visible {
+      outline: 3px solid #79bf55;
+      outline-offset: 3px;
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .factory-edit-launcher__close {
+      display: none;
+    }
+
+    // Open: the button closes the panel, beside it.
+    &[aria-expanded="true"] {
+      inset-inline-end: calc(var(--factory-edit-width) + 1rem);
+      border-color: #2f3e31;
+      background: #111813;
+      color: #edf4ee;
+
+      .factory-edit-launcher__open {
+        display: none;
+      }
+
+      .factory-edit-launcher__close {
+        display: block;
+      }
+    }
+  }
+
+  .factory-edit-panel {
+    position: fixed;
+    z-index: 2147483645;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--factory-edit-width);
+    max-width: 100vw;
+    border-inline-start: 1px solid #22302a;
+    background: #0b110d;
+    box-shadow: -1.5rem 0 3rem rgb(0 0 0 / 35%);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s;
+
+    [dir="rtl"] & {
+      transform: translateX(-100%);
+    }
+
+    &.is-open {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+    }
+
+    // Opened again right after the page loaded again (the site was built again): no sliding in.
+    &.is-instant {
+      transition: none;
+    }
+  }
+
+  .factory-edit-panel__frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  // Phones: the panel takes the whole screen and closes with its own button.
+  @media (width < 48rem) {
+    :root {
+      --factory-edit-width: 100vw;
+    }
+
+    // Hidden while open, back in its corner when the panel closes (it does not fly across the screen).
+    .factory-edit-launcher {
+      transition-property: transform, background-color;
+    }
+
+    .factory-edit-launcher[aria-expanded="true"] {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .factory-edit-launcher,
+    .factory-edit-panel,
+    .factory-edit-panel.is-open {
+      transition: none;
+    }
+  }
 }

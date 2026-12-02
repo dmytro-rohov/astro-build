@@ -346,6 +346,12 @@ export const en = {
       description: "Get in touch using the contact form.",
     },
   },
+  /** v3.19: the preview in its own tab, for its owner: the round button and the editor's panel it slides in. */
+  editorPanel: {
+    open: "Edit the site",
+    close: "Close the editing panel",
+    panel: "Mytko Factory editing panel",
+  },
 };
 
 export default en;

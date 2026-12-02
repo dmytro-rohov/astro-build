@@ -62,8 +62,6 @@ const lastmod = sitemapDates(siteData);
 
 // Analytics: site.json analytics.gaId; PUBLIC_GA_MEASUREMENT_ID overrides it (test builds).
 const gaId = env.PUBLIC_GA_MEASUREMENT_ID || siteData.analytics.gaId || "";
-const csp = cspForSite(siteData, gaId);
-
 // v3.6: PREVIEW_EDITOR_ORIGIN (e.g. https://factory.mytko.dev) makes a preview build for the
 // factory editor, with the editor bridge (src/components/EditorBridge.astro). Never set in production.
 let editorOrigin;
@@ -74,6 +72,9 @@ try {
   console.error(`\n✖ ${error instanceof Error ? error.message : error}\n`);
   process.exit(1);
 }
+
+// v3.19: a preview build may frame the editor (its panel beside the preview in its own tab).
+const csp = cspForSite(siteData, gaId, editorOrigin);
 
 // v3.12: SITE_NOINDEX=1 builds a site for no search engine (the factory's previews): noindex on every
 // page, no canonical, no sitemap (src/config/indexing.ts).

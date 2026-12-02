@@ -325,4 +325,9 @@ export default {
     status: "Fotografie {number} z {count}",
     item: "{title}: fotografie {number} z {count}",
   },
+  editorPanel: {
+    open: "Upravit web",
+    close: "Zavřít panel úprav",
+    panel: "Panel úprav Mytko Factory",
+  },
 } satisfies Dictionary;
