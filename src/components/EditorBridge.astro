@@ -40,7 +40,7 @@ const texts = JSON.stringify(t.editorPanel);
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, sectionOrder, textMessage,
+    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, sectionOrder, suggestionAction, textMessage,
     type BridgeSection,
   } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
@@ -238,6 +238,16 @@ const texts = JSON.stringify(t.editorPanel);
       const target = event.target instanceof Element ? event.target : undefined;
       // v3.19: the round button and the panel (a tab) are not the site.
       if (target?.closest(".factory-edit-launcher, .factory-edit-panel")) return;
+      // v3.19.1: a suggestion box's link ("add" its section, "dismiss" it) asks the editor for that, not for its style.
+      const suggestion = target?.closest<HTMLElement>('main > [data-section-type="suggestion"]');
+      const suggestionLink = suggestion ? target?.closest<HTMLAnchorElement>("a[href]") : null;
+      const action = suggestionLink ? suggestionAction(suggestionLink.href) : undefined;
+      if (suggestion && action) {
+        event.preventDefault();
+        event.stopPropagation();
+        post({ type: "factory:suggestion", section: suggestion.id, action });
+        return;
+      }
       const kind = buttonKindOf(target);
       if (kind) {
         event.preventDefault();

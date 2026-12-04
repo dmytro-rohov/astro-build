@@ -44,6 +44,12 @@ export type EditorMessage =
   /** v3.19: the panel's own close button. */
   | { type: "factory:close" };
 
+/**
+ * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
+ * button style its link wears.
+ */
+export type SuggestionMessage = { type: "factory:suggestion"; section: string; action: "add" | "dismiss" };
+
 /** v3.19: the editor's answer whether this visitor may edit the preview (its owner, signed in). */
 export type AccessMessage = { type: "factory:access"; edit: boolean };
 
@@ -211,6 +217,18 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     return { type: message.type };
   }
 
+  return undefined;
+}
+
+/**
+ * v3.19.1: what a suggestion box's link asks for: its address carries ?dismiss=<slot> (the box away) or ?section=<slot>
+ * (its form); undefined for any other link.
+ */
+export function suggestionAction(href: string): "add" | "dismiss" | undefined {
+  const url = URL.canParse(href) ? new URL(href) : undefined;
+  if (!url) return undefined;
+  if (url.searchParams.has("dismiss")) return "dismiss";
+  if (url.searchParams.has("section")) return "add";
   return undefined;
 }
 

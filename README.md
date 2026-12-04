@@ -1257,6 +1257,7 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:focus-buttons", kind }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it |
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
+| preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
 | editor → preview | `{ type: "factory:close" }` | v3.19, in a tab: the panel's own close button |
@@ -1309,6 +1310,8 @@ select sections, photos and texts are reported, links do not leave the page) and
 same messages; the panel is the child frame here, so it starts with `factory:hello`. Closed, the page is a
 normal site again (no section in focus, no buttons highlighted). After a change that needs a build the panel
 sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
+
+v3.19.1: the photo outline (`.editor-photo-outline`) stays under the panel and its button.
 
 A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
 `cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The
