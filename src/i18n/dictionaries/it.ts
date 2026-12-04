@@ -329,5 +329,8 @@ export default {
     open: "Modifica il sito",
     close: "Chiudi il pannello di modifica",
     panel: "Pannello di modifica Mytko Factory",
+    attach: "Riportare il pannello di modifica nella pagina",
+    save: "Salva",
+    cancel: "Annulla",
   },
 } satisfies Dictionary;

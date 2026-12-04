@@ -26,8 +26,17 @@ export type BridgeSection = { id: string; type: string; variant: string; title: 
  */
 export type ImageMessage = { type: "factory:image"; section: string; asset: string | null; src: string; alt: string };
 
-/** v3.17: a section's text double-clicked: the editor opens that section's texts. */
-export type TextMessage = { type: "factory:text"; section: string };
+/** v3.17: a section's text double-clicked: the editor opens that section's texts (v3.21: at that field, when known). */
+export type TextMessage = { type: "factory:text"; section: string; field?: string };
+
+/**
+ * v3.21: a text of a section the editor lets the client change in place: its path in the section's content, its kind
+ * (one line, several, or richtext-lite, which only the editor's dialog changes), its words and its limit.
+ */
+export type EditableText = { path: string; kind: "text" | "textarea" | "rich"; value: string; max?: number };
+
+/** v3.21: a text changed in place: the section, the field's path and the new words. */
+export type TextEditMessage = { type: "factory:text-edit"; section: string; path: string; value: string };
 
 /** Messages from the editor; anything else is ignored. */
 export type EditorMessage =
@@ -42,7 +51,13 @@ export type EditorMessage =
   /** v3.19: the site was built again: the page loads again, the panel open. */
   | { type: "factory:reload" }
   /** v3.19: the panel's own close button. */
-  | { type: "factory:close" };
+  | { type: "factory:close" }
+  /** v3.20: the panel went to a window of its own (the frame stays as its relay): the page stays in the editor's hands. */
+  | { type: "factory:detach" }
+  /** v3.20: the panel is back in the page. */
+  | { type: "factory:attach" }
+  /** v3.21: the texts of the page's sections the client may change in place (the editor's, by section id). */
+  | { type: "factory:texts"; sections: Record<string, EditableText[]> };
 
 /**
  * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
@@ -157,8 +172,47 @@ export function imageMessage(section: string, image: { asset?: string; src: stri
 }
 
 /** v3.17: the message for a section's text double-clicked. */
-export function textMessage(section: string): TextMessage {
-  return { type: "factory:text", section };
+export function textMessage(section: string, field?: string): TextMessage {
+  return field ? { type: "factory:text", section, field } : { type: "factory:text", section };
+}
+
+const TEXT_KINDS = ["text", "textarea", "rich"] as const;
+
+/**
+ * v3.21: the words a text shows on the page: richtext-lite's links and emphasis dropped (rich), white space as one
+ * space, Unicode composed.
+ */
+export function shownText(value: string, kind?: EditableText["kind"]): string {
+  const plain = kind === "rich"
+    ? value.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1")
+    : value;
+  return plain.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+/** v3.21: the field of a section an element shows (its words as shown, compared with each field's), if any. */
+export function textFieldOf(shown: string, fields: EditableText[]): EditableText | undefined {
+  const words = shownText(shown);
+  if (!words) return undefined;
+  return fields.find((field) => shownText(field.value, field.kind) === words);
+}
+
+/** v3.21: the editor's texts, checked field by field (anything else dropped). */
+function editableTexts(value: unknown): Record<string, EditableText[]> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const sections: Record<string, EditableText[]> = {};
+  for (const [id, list] of Object.entries(value as Record<string, unknown>).slice(0, 200)) {
+    if (!Array.isArray(list) || !id || id.length > 200) continue;
+    sections[id] = list.slice(0, 200).flatMap((entry): EditableText[] => {
+      if (typeof entry !== "object" || entry === null) return [];
+      const field = entry as Record<string, unknown>;
+      if (typeof field.path !== "string" || !field.path || field.path.length > 200) return [];
+      if (typeof field.value !== "string" || field.value.length > 5000) return [];
+      if (!TEXT_KINDS.includes(field.kind as EditableText["kind"])) return [];
+      const max = typeof field.max === "number" && Number.isInteger(field.max) && field.max > 0 ? field.max : undefined;
+      return [{ path: field.path, kind: field.kind as EditableText["kind"], value: field.value, ...(max ? { max } : {}) }];
+    });
+  }
+  return sections;
 }
 
 // v3.17: what may lie over a photo and keeps its own click: a form field, a site button, another picture.
@@ -213,8 +267,13 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     return { type: "factory:focus-buttons", kind: message.kind };
   }
 
-  if (message.type === "factory:hello" || message.type === "factory:reload" || message.type === "factory:close") {
-    return { type: message.type };
+  if (message.type === "factory:texts") {
+    const sections = editableTexts(message.sections);
+    return sections ? { type: "factory:texts", sections } : undefined;
+  }
+
+  if (["factory:hello", "factory:reload", "factory:close", "factory:detach", "factory:attach"].includes(message.type as string)) {
+    return { type: message.type as "factory:hello" | "factory:reload" | "factory:close" | "factory:detach" | "factory:attach" };
   }
 
   return undefined;

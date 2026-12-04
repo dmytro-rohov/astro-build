@@ -1258,9 +1258,13 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
 | preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
+| editor → preview | `{ type: "factory:texts", sections: { [id]: [{ path, kind, value, max }] } }` | v3.21: the texts of the page's sections the client may change in place (`kind`: `text`, `textarea`, `rich`), checked field by field |
+| preview → editor | `{ type: "factory:text-edit", section, path, value }` | v3.21: a text changed in place (its new words, plain text); a rich text is not edited in place: its click sends `factory:text` with `field` (the editor's dialog at that field) |
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
 | editor → preview | `{ type: "factory:close" }` | v3.19, in a tab: the panel's own close button |
+| editor → preview | `{ type: "factory:detach" }` | v3.20, in a tab: the panel went to a window of its own; its frame stays (hidden) as the relay, the page stays in the editor's hands, the round button brings the panel back |
+| both ways | `{ type: "factory:attach" }` | v3.20, in a tab: the panel is back in the page (from its window), or the round button asks for it (the relay closes the window) |
 | editor → preview | `{ type: "factory:access", edit }` | v3.19, in a tab: the answer of the editor's `/edycja/<label>/dostep` page in a hidden frame; `edit: true` only for the order's owner, signed in |
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
@@ -1312,6 +1316,19 @@ normal site again (no section in focus, no buttons highlighted). After a change 
 sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
 
 v3.19.1: the photo outline (`.editor-photo-outline`) stays under the panel and its button.
+
+**Texts in place (v3.21).** With the editor driving the page, a click on a text the editor sent (`factory:texts`,
+matched by its words as shown: `textFieldOf`, `shownText` in `src/site/editor-bridge.ts`) makes that element editable
+(plain text) with a small bar: the counter against the field's limit, "Anuluj" and "Zapisz" (`editorPanel.save`,
+`.cancel`). Enter (one line; Ctrl/Cmd+Enter in a longer text) or "Zapisz" sends `factory:text-edit` when the words
+changed, Escape or "Anuluj" restores them, a click anywhere else saves. Hovered, such a text gets a dotted outline.
+`factory:ready.features` has `"inline-text"`.
+
+**The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
+keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
+between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button
+(`data-mode="window"`, `editorPanel.attach`) brings the panel back (`factory:attach` to the frame). The panel's place
+survives a reload (sessionStorage `factory-editor:open`: `1` in the page, `window` in its window).
 
 A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
 `cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The

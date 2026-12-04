@@ -329,5 +329,8 @@ export default {
     open: "Upravit web",
     close: "Zavřít panel úprav",
     panel: "Panel úprav Mytko Factory",
+    attach: "Vrátit panel úprav na stránku",
+    save: "Uložit",
+    cancel: "Zrušit",
   },
 } satisfies Dictionary;

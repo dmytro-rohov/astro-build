@@ -329,5 +329,8 @@ export default {
     open: "Website bearbeiten",
     close: "Bearbeitungsleiste schließen",
     panel: "Bearbeitungsleiste von Mytko Factory",
+    attach: "Bearbeitungsleiste zurück auf die Seite holen",
+    save: "Speichern",
+    cancel: "Abbrechen",
   },
 } satisfies Dictionary;

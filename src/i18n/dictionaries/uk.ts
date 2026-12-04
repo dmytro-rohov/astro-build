@@ -330,5 +330,8 @@ export default {
     open: "Редагувати сайт",
     close: "Закрити панель редагування",
     panel: "Панель редагування Mytko Factory",
+    attach: "Повернути панель редагування на сторінку",
+    save: "Зберегти",
+    cancel: "Скасувати",
   },
 } satisfies Dictionary;

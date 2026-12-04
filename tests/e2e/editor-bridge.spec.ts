@@ -151,7 +151,7 @@ test.describe("editor bridge", () => {
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
-    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text"]);
+    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text"]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
     await cta.click();
