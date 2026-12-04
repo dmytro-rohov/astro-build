@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  previewLabel, sectionOrder, textMessage,
+  previewLabel, sectionOrder, suggestionAction, textMessage,
 } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
@@ -161,5 +161,14 @@ describe("v3.19 the preview in its own tab", () => {
       panel: "https://factory.mytko.dev/edycja/20261123-gogzfa-a",
       access: "https://factory.mytko.dev/edycja/20261123-gogzfa-a/dostep",
     });
+  });
+});
+
+describe("v3.19.1 suggestion boxes", () => {
+  test("a box's link: dismiss or add by its address, nothing for any other link", () => {
+    expect(suggestionAction("https://factory.mytko.dev/konto?dismiss=team#projekty")).toBe("dismiss");
+    expect(suggestionAction("https://factory.mytko.dev/konto?section=team#projekty")).toBe("add");
+    expect(suggestionAction("https://factory.mytko.dev/o/abc?section=faq")).toBe("add");
+    for (const href of ["https://factory.mytko.dev/konto#projekty", "tel:+48123", "not a url", ""]) expect(suggestionAction(href)).toBeUndefined();
   });
 });
