@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  previewLabel, sectionOrder, suggestionAction, textMessage,
+  previewLabel, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage,
 } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
@@ -170,5 +170,32 @@ describe("v3.19.1 suggestion boxes", () => {
     expect(suggestionAction("https://factory.mytko.dev/konto?section=team#projekty")).toBe("add");
     expect(suggestionAction("https://factory.mytko.dev/o/abc?section=faq")).toBe("add");
     for (const href of ["https://factory.mytko.dev/konto#projekty", "tel:+48123", "not a url", ""]) expect(suggestionAction(href)).toBeUndefined();
+  });
+});
+
+describe("v3.21 texts in place", () => {
+  test("the words as shown: rich marks and links dropped, white space as one space", () => {
+    expect(shownText("  Matematyka\n bez   stresu ")).toBe("Matematyka bez stresu");
+    expect(shownText("Lekcje **online** i *w domu*, [zapisz się](https://x.pl)", "rich")).toBe("Lekcje online i w domu, zapisz się");
+    expect(shownText("**not rich**", "text")).toBe("**not rich**");
+  });
+
+  test("the field an element shows, nothing for other words", () => {
+    const fields = [{ path: "title", kind: "text" as const, value: "Matematyka bez stresu" }, { path: "items[1].text", kind: "rich" as const, value: "Krok **po** kroku" }];
+    expect(textFieldOf("Matematyka  bez stresu", fields)?.path).toBe("title");
+    expect(textFieldOf("Krok po kroku", fields)?.path).toBe("items[1].text");
+    expect(textFieldOf("Matematyka", fields)).toBeUndefined();
+    expect(textFieldOf("   ", fields)).toBeUndefined();
+  });
+
+  test("the editor's texts are checked field by field; the dialog may open at a field", () => {
+    const parsed = parseEditorMessage({ type: "factory:texts", sections: {
+      hero: [{ path: "title", kind: "text", value: "Hi", max: 80 }, { path: "x", kind: "html", value: "<b>" }, { path: "", kind: "text", value: "a" }, { path: "lead", kind: "textarea", value: "Long", max: -3 }],
+      faq: "nope",
+    } });
+    expect(parsed).toEqual({ type: "factory:texts", sections: { hero: [{ path: "title", kind: "text", value: "Hi", max: 80 }, { path: "lead", kind: "textarea", value: "Long" }] } });
+    expect(parseEditorMessage({ type: "factory:texts", sections: [] })).toBeUndefined();
+    expect(textMessage("hero", "title")).toEqual({ type: "factory:text", section: "hero", field: "title" });
+    expect(textMessage("hero")).toEqual({ type: "factory:text", section: "hero" });
   });
 });

@@ -330,5 +330,7 @@ export default {
     close: "Fermer le panneau de modification",
     panel: "Panneau de modification Mytko Factory",
     attach: "Ramener le panneau de modification sur la page",
+    save: "Enregistrer",
+    cancel: "Annuler",
   },
 } satisfies Dictionary;

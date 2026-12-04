@@ -352,6 +352,8 @@ export const en = {
     close: "Close the editing panel",
     panel: "Mytko Factory editing panel",
     attach: "Bring the editing panel back to the page",
+    save: "Save",
+    cancel: "Cancel",
   },
 };
 

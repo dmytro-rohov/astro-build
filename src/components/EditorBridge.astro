@@ -15,7 +15,9 @@
  * way as the editor drives the frame (the panel is the parent there, the child here). With the panel closed the
  * page works as usual. v3.20: the panel can move to a window of its own (factory:detach; its frame stays, hidden, as
  * the relay between the window and the page) and back (factory:attach, also from the round button). Protocol: README
- * "Editor Preview Bridge".
+ * "Editor Preview Bridge". v3.21: a click on a text the editor sent (factory:texts) edits it in place: the element
+ * becomes editable with a small bar (counter, "Anuluj", "Zapisz"); Enter (one line) or the bar saves it
+ * (factory:text-edit), Escape restores it; a rich text opens the editor's dialog at that field (factory:text).
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -42,8 +44,8 @@ const texts = JSON.stringify(t.editorPanel);
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, sectionOrder, suggestionAction, textMessage,
-    type BridgeSection,
+    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, sectionOrder, suggestionAction, textFieldOf, textMessage,
+    type BridgeSection, type EditableText,
   } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
 
@@ -65,16 +67,18 @@ const texts = JSON.stringify(t.editorPanel);
    * photo may lie under an overlay (a cover hero) or a card's link. Within the parts that clip it.
    * v3.19: only while the editor drives the page (`active`).
    */
-  function hoverOutline(active: () => boolean) {
+  function hoverOutline(active: () => boolean, textHit: (section: HTMLElement, element: Element) => HTMLElement | undefined = () => undefined) {
     const box = document.createElement("div");
     box.className = "editor-photo-outline";
     box.hidden = true;
     document.body.append(box);
     let frame = 0;
 
-    const show = (photo?: HTMLImageElement, section?: HTMLElement) => {
+    // v3.21: a text that can be edited in place gets the box too (dotted, no hand).
+    const show = (photo?: HTMLElement, section?: HTMLElement, text = false) => {
       box.hidden = !photo;
-      if (photo) document.documentElement.dataset.editorPhoto = "";
+      box.classList.toggle("editor-photo-outline--text", text);
+      if (photo && !text) document.documentElement.dataset.editorPhoto = "";
       else delete document.documentElement.dataset.editorPhoto;
       if (!photo || !section) return;
 
@@ -94,7 +98,8 @@ const texts = JSON.stringify(t.editorPanel);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const found = active() ? pointed(clientX, clientY) : undefined;
-        show(found && "photo" in found ? found.photo : undefined, found?.section);
+        const text = found && "text" in found ? textHit(found.section, found.text) : undefined;
+        show(found && "photo" in found ? found.photo : text, found?.section, Boolean(text));
       });
     }, { passive: true });
     // Out of the frame or scrolled: hidden until the pointer moves again.
@@ -173,13 +178,158 @@ const texts = JSON.stringify(t.editorPanel);
       type: "factory:ready",
       page: location.pathname,
       // v3.11: what this engine's bridge can do beyond sections. v3.17: photos and texts.
-      features: ["buttons", "images", "text"],
+      // v3.21: "inline-text": texts edited in place (factory:texts, factory:text-edit).
+      features: ["buttons", "images", "text", "inline-text"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
         variant: section.dataset.sectionVariant ?? "",
         title: section.querySelector("h1, h2")?.textContent?.replace(/\s+/g, " ").trim() || null,
       })),
+    };
+  }
+
+  type TextHit = { element: HTMLElement; section: string; field: EditableText };
+  const barTexts = (): { save: string; cancel: string } => {
+    try {
+      const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as { save?: string; cancel?: string };
+      return { save: read.save || "Save", cancel: read.cancel || "Cancel" };
+    } catch {
+      return { save: "Save", cancel: "Cancel" };
+    }
+  };
+
+  /**
+   * v3.21: texts edited in place. match() finds, from the element under the pointer up to its section, the element
+   * whose words are one of the section's texts; start() makes it editable (plain text only) with its bar; Enter (one
+   * line) or "Zapisz" sends factory:text-edit when the words changed, Escape or "Anuluj" puts the old ones back.
+   */
+  function inlineEditor(post: (message: object) => void, texts: () => Record<string, EditableText[]>) {
+    let editing: (TextHit & { before: string; bar: HTMLElement; count: HTMLElement; save: HTMLButtonElement }) | undefined;
+    const words = barTexts();
+
+    function match(section: HTMLElement, from: Element): TextHit | undefined {
+      const fields = texts()[section.id];
+      if (!fields?.length) return undefined;
+      for (let node: Element | null = from; node && node !== section; node = node.parentElement) {
+        if (!(node instanceof HTMLElement)) continue;
+        const field = textFieldOf(node.innerText, fields);
+        if (field) return { element: node, section: section.id, field };
+      }
+      return undefined;
+    }
+
+    const valueOf = (element: HTMLElement, kind: EditableText["kind"]) => {
+      const text = element.innerText.replace(/\u00a0/g, " ");
+      return kind === "text" ? text.replace(/\s+/g, " ").trim() : text.replace(/\n{3,}/g, "\n\n").trim();
+    };
+
+    function place() {
+      if (!editing) return;
+      const rect = editing.element.getBoundingClientRect();
+      const bar = editing.bar.getBoundingClientRect();
+      const below = rect.bottom + 8 + bar.height < window.innerHeight;
+      const top = below ? rect.bottom + 8 : Math.max(8, rect.top - bar.height - 8);
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - bar.width - 8);
+      Object.assign(editing.bar.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` });
+    }
+
+    function count() {
+      if (!editing) return;
+      const length = [...valueOf(editing.element, editing.field.kind)].length;
+      const max = editing.field.max;
+      editing.count.textContent = max ? `${length} / ${max}` : "";
+      editing.count.classList.toggle("is-over", Boolean(max && length > max));
+      editing.save.disabled = Boolean((max && length > max) || length === 0);
+    }
+
+    function stop() {
+      if (!editing) return;
+      const { element, bar } = editing;
+      element.removeAttribute("contenteditable");
+      element.classList.remove("is-editor-editing");
+      bar.remove();
+      editing = undefined;
+    }
+
+    function save() {
+      if (!editing) return;
+      const { element, field, section } = editing;
+      const value = valueOf(element, field.kind);
+      const max = field.max;
+      if (!value || (max && [...value].length > max)) return cancel();
+      if (value !== field.value) {
+        post({ type: "factory:text-edit", section, path: field.path, value });
+        // The page shows the new words until it is built again: a click finds them under the same field.
+        field.value = value;
+      }
+      stop();
+    }
+
+    function cancel() {
+      if (!editing) return;
+      editing.element.innerHTML = editing.before;
+      stop();
+    }
+
+    function start(hit: TextHit) {
+      stop();
+      const { element } = hit;
+      const bar = document.createElement("div");
+      bar.className = "editor-text-bar";
+      bar.setAttribute("role", "group");
+      const counter = document.createElement("span");
+      counter.className = "editor-text-bar__count";
+      const cancelButton = document.createElement("button");
+      cancelButton.type = "button";
+      cancelButton.textContent = words.cancel;
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.dataset.save = "";
+      saveButton.textContent = words.save;
+      bar.append(counter, cancelButton, saveButton);
+      // The bar's buttons keep the text focused (a press would end the edit first).
+      bar.addEventListener("mousedown", (event) => event.preventDefault());
+      cancelButton.addEventListener("click", cancel);
+      saveButton.addEventListener("click", save);
+
+      editing = { ...hit, before: element.innerHTML, bar, count: counter, save: saveButton };
+      element.contentEditable = "plaintext-only";
+      if (element.contentEditable !== "plaintext-only") element.contentEditable = "true";
+      element.classList.add("is-editor-editing");
+      document.body.append(bar);
+      element.focus();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      count();
+      place();
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (!editing || event.target !== editing.element) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancel();
+      } else if (event.key === "Enter" && (editing.field.kind === "text" || event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        save();
+      }
+    }, { capture: true });
+    document.addEventListener("input", (event) => { if (editing && event.target === editing.element) count(); });
+    window.addEventListener("scroll", place, { passive: true, capture: true });
+    window.addEventListener("resize", place);
+
+    return {
+      match,
+      start,
+      /** Ends the edit in place (saved when the words changed). */
+      finish: save,
+      editing: () => Boolean(editing),
+      owns: (target?: Element) => Boolean(editing && target && (editing.element.contains(target) || editing.bar.contains(target))),
     };
   }
 
@@ -198,6 +348,9 @@ const texts = JSON.stringify(t.editorPanel);
   function connect(channel: Channel, onPanel?: (type: PanelRequest) => void) {
     let focused: HTMLElement | undefined;
     const post = (message: object) => channel.post(message);
+    // v3.21: the texts the editor lets the client change in place, by section id.
+    let texts: Record<string, EditableText[]> = {};
+    const inline = inlineEditor(post, () => texts);
 
     window.addEventListener("message", (event) => {
       if (!channel.accepts(event)) return;
@@ -232,6 +385,7 @@ const texts = JSON.stringify(t.editorPanel);
       }
 
       if (message?.type === "factory:focus-buttons") highlightButtons(message.kind);
+      if (message?.type === "factory:texts") texts = message.sections;
     });
 
     // Links do not leave the page (other pages, tel:, mailto:, new tabs): the panel is the place to
@@ -242,6 +396,10 @@ const texts = JSON.stringify(t.editorPanel);
     document.addEventListener("click", (event) => {
       if (!channel.active()) return;
       const target = event.target instanceof Element ? event.target : undefined;
+      // v3.21: clicks inside the text being edited (the caret) or on its bar are theirs; any other click ends the edit
+      // (saved when changed).
+      if (inline.owns(target)) return;
+      inline.finish();
       // v3.19: the round button and the panel (a tab) are not the site.
       if (target?.closest(".factory-edit-launcher, .factory-edit-panel")) return;
       // v3.19.1: a suggestion box's link ("add" its section, "dismiss" it) asks the editor for that, not for its style.
@@ -272,6 +430,15 @@ const texts = JSON.stringify(t.editorPanel);
 
       // A click of a pointer (not a key on a link): what lies under it.
       const found = event.detail > 0 ? pointed(event.clientX, event.clientY) : undefined;
+      // v3.21: a text the editor knows: edited in place; a rich text opens the editor's dialog at that field.
+      const hit = found && "text" in found ? inline.match(found.section, found.text) : undefined;
+      if (hit) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (hit.field.kind === "rich") post(textMessage(hit.section, hit.field.path));
+        else inline.start(hit);
+        return;
+      }
       if (found && "photo" in found) {
         event.preventDefault();
         event.stopPropagation();
@@ -283,7 +450,7 @@ const texts = JSON.stringify(t.editorPanel);
     // v3.17: a double click on a section's text (not on a button the site styles, a field or a photo) asks
     // the editor for that section's texts; the word under the pointer is not selected.
     const textAt = (event: MouseEvent) => {
-      if (!channel.active()) return undefined;
+      if (!channel.active() || inline.editing()) return undefined;
       const found = buttonKindOf(event.target instanceof Element ? event.target : undefined) ? undefined : pointed(event.clientX, event.clientY);
       return found && "text" in found ? found.section : undefined;
     };
@@ -295,10 +462,11 @@ const texts = JSON.stringify(t.editorPanel);
       if (section) post(textMessage(section.id));
     });
 
-    const outline = hoverOutline(channel.active);
+    const outline = hoverOutline(channel.active, (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement, element)?.element));
     return {
       /** v3.19: the panel closed: no section in focus, no buttons highlighted, no photo outlined. */
       clear() {
+        inline.finish();
         focused?.classList.remove(FOCUS);
         focused = undefined;
         highlightButtons(null);
