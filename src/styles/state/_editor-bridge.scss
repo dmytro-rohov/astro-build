@@ -88,8 +88,24 @@
       stroke-linejoin: round;
     }
 
-    .factory-edit-launcher__close {
+    .factory-edit-launcher__close,
+    .factory-edit-launcher__dock {
       display: none;
+    }
+
+    // v3.20: the panel in a window of its own: the button brings it back (the page is still being edited).
+    &[data-mode="window"] {
+      border-color: #2f3e31;
+      background: #111813;
+      color: #b7e34d;
+
+      .factory-edit-launcher__open {
+        display: none;
+      }
+
+      .factory-edit-launcher__dock {
+        display: block;
+      }
     }
 
     // Open: the button closes the panel, beside it.

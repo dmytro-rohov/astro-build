@@ -329,5 +329,6 @@ export default {
     open: "Siteyi düzenle",
     close: "Düzenleme panelini kapat",
     panel: "Mytko Factory düzenleme paneli",
+    attach: "Düzenleme panelini sayfaya geri getir",
   },
 } satisfies Dictionary;

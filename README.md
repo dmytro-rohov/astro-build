@@ -1261,6 +1261,8 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
 | editor → preview | `{ type: "factory:close" }` | v3.19, in a tab: the panel's own close button |
+| editor → preview | `{ type: "factory:detach" }` | v3.20, in a tab: the panel went to a window of its own; its frame stays (hidden) as the relay, the page stays in the editor's hands, the round button brings the panel back |
+| both ways | `{ type: "factory:attach" }` | v3.20, in a tab: the panel is back in the page (from its window), or the round button asks for it (the relay closes the window) |
 | editor → preview | `{ type: "factory:access", edit }` | v3.19, in a tab: the answer of the editor's `/edycja/<label>/dostep` page in a hidden frame; `edit: true` only for the order's owner, signed in |
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
@@ -1312,6 +1314,12 @@ normal site again (no section in focus, no buttons highlighted). After a change 
 sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
 
 v3.19.1: the photo outline (`.editor-photo-outline`) stays under the panel and its button.
+
+**The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
+keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
+between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button
+(`data-mode="window"`, `editorPanel.attach`) brings the panel back (`factory:attach` to the frame). The panel's place
+survives a reload (sessionStorage `factory-editor:open`: `1` in the page, `window` in its window).
 
 A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
 `cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The

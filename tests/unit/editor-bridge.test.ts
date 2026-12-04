@@ -133,7 +133,7 @@ describe("v3.11 button styles", () => {
 
 describe("v3.19 the preview in its own tab", () => {
   test("the panel's messages: hello, reload and close, nothing else on them", () => {
-    for (const type of ["factory:hello", "factory:reload", "factory:close"] as const) {
+    for (const type of ["factory:hello", "factory:reload", "factory:close", "factory:detach", "factory:attach"] as const) {
       expect(parseEditorMessage({ type, extra: "<b>" })).toEqual({ type });
     }
     expect(parseEditorMessage({ type: "factory:open" })).toBeUndefined();

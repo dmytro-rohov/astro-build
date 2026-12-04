@@ -330,5 +330,6 @@ export default {
     open: "Edytuj stronę",
     close: "Zamknij panel edycji",
     panel: "Panel edycji Mytko Factory",
+    attach: "Przywróć panel edycji na stronę",
   },
 } satisfies Dictionary;

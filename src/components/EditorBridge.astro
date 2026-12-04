@@ -13,7 +13,9 @@
  * hidden frame of the editor's page answers factory:access: the order's owner, signed in). Only then a round button
  * in the corner slides in the editor's panel from the right: a frame of the editor, which drives the page the same
  * way as the editor drives the frame (the panel is the parent there, the child here). With the panel closed the
- * page works as usual. Protocol: README "Editor Preview Bridge".
+ * page works as usual. v3.20: the panel can move to a window of its own (factory:detach; its frame stays, hidden, as
+ * the relay between the window and the page) and back (factory:attach, also from the round button). Protocol: README
+ * "Editor Preview Bridge".
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -191,7 +193,9 @@ const texts = JSON.stringify(t.editorPanel);
   }
 
   /** The page driven by the editor through `channel`; `onPanel` gets the panel's own requests (a tab only). */
-  function connect(channel: Channel, onPanel?: (type: "factory:reload" | "factory:close") => void) {
+  type PanelRequest = "factory:reload" | "factory:close" | "factory:detach" | "factory:attach";
+
+  function connect(channel: Channel, onPanel?: (type: PanelRequest) => void) {
     let focused: HTMLElement | undefined;
     const post = (message: object) => channel.post(message);
 
@@ -201,7 +205,9 @@ const texts = JSON.stringify(t.editorPanel);
 
       // v3.19: the panel beside a page in its tab loads after the page: it asks for the sections.
       if (message?.type === "factory:hello") post(readyMessage());
-      if (message?.type === "factory:reload" || message?.type === "factory:close") onPanel?.(message.type);
+      if (message?.type === "factory:reload" || message?.type === "factory:close" || message?.type === "factory:detach" || message?.type === "factory:attach") {
+        onPanel?.(message.type);
+      }
 
       if (message?.type === "factory:layout") {
         const byId = new Map(sections().map((section) => [section.id, section]));
@@ -316,17 +322,23 @@ const texts = JSON.stringify(t.editorPanel);
 
   // ---- v3.19: the preview in its own tab -----------------------------------------------------------------------
 
-  /** The panel was open when the page loaded again (factory:reload): it opens at once, without sliding in. */
+  /**
+   * The panel when the page loaded again (factory:reload): "1" in the page (it opens at once, without sliding in), v3.20
+   * "window" in a window of its own (the frame comes back as its relay).
+   */
   const OPEN_KEY = "factory-editor:open";
   /** How long the editor has to say whether the visitor may edit. */
   const ACCESS_MS = 15000;
   const PENCIL = '<svg class="factory-edit-launcher__open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
   const CROSS = '<svg class="factory-edit-launcher__close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const DOCK = '<svg class="factory-edit-launcher__dock" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="m10 10-2 2 2 2"/></svg>';
 
-  type Texts = { open: string; close: string; panel: string };
+  type Texts = { open: string; close: string; panel: string; attach: string };
+  /** Where the panel is: nowhere (a normal site), in the page, in a window of its own (v3.20). */
+  type Mode = "closed" | "page" | "window";
 
   function readTexts(): Texts {
-    const fallback = { open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel" };
+    const fallback = { open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel", attach: "Bring the editing panel back to the page" };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<Texts>;
       return { ...fallback, ...read };
@@ -335,13 +347,13 @@ const texts = JSON.stringify(t.editorPanel);
     }
   }
 
-  function takeReopen() {
+  function takeReopen(): Mode {
     try {
-      const open = sessionStorage.getItem(OPEN_KEY) === "1";
+      const kept = sessionStorage.getItem(OPEN_KEY);
       sessionStorage.removeItem(OPEN_KEY);
-      return open;
+      return kept === "1" ? "page" : kept === "window" ? "window" : "closed";
     } catch {
-      return false;
+      return "closed";
     }
   }
 
@@ -375,64 +387,81 @@ const texts = JSON.stringify(t.editorPanel);
     document.body.append(probe);
   }
 
-  /** The round button and the panel it slides in (the editor's page in a frame, loaded on the first opening). */
-  function mountPanel(origin: string, url: string, texts: Texts, reopen: boolean) {
+  /**
+   * The round button and the panel it slides in (the editor's page in a frame, loaded on the first opening). v3.20: the
+   * panel in a window of its own keeps the page in the editor's hands through the frame (its relay, hidden); the button
+   * then brings the panel back.
+   */
+  function mountPanel(origin: string, url: string, texts: Texts, reopen: Mode) {
     const root = document.documentElement;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "factory-edit-launcher";
     button.setAttribute("aria-controls", "factory-edit-panel");
-    button.innerHTML = PENCIL + CROSS;
+    button.innerHTML = PENCIL + CROSS + DOCK;
     const panel = document.createElement("aside");
     panel.id = "factory-edit-panel";
     panel.className = "factory-edit-panel";
     panel.setAttribute("aria-label", texts.panel);
     panel.inert = true;
     let frame: HTMLIFrameElement | undefined;
-    let open = false;
+    let mode: Mode = "closed";
 
     const channel: Channel = {
       post: (message) => frame?.contentWindow?.postMessage(message, origin),
       accepts: (event) => event.origin === origin && Boolean(frame) && event.source === frame?.contentWindow,
-      active: () => open,
+      active: () => mode !== "closed",
     };
     const page = connect(channel, (type) => {
       if (type === "factory:close") {
-        toggle(false);
+        show("closed");
         button.focus();
       }
+      if (type === "factory:detach") show("window");
+      if (type === "factory:attach") show("page");
       if (type === "factory:reload") {
-        try { sessionStorage.setItem(OPEN_KEY, "1"); } catch { /* no storage: the panel stays closed after the reload */ }
+        try { sessionStorage.setItem(OPEN_KEY, mode === "window" ? "window" : "1"); } catch { /* no storage: the panel stays closed after the reload */ }
         location.reload();
       }
     });
 
-    function toggle(next: boolean, instant = false) {
-      open = next;
-      if (next && !frame) {
+    function show(next: Mode, instant = false) {
+      mode = next;
+      if (next !== "closed" && !frame) {
         frame = document.createElement("iframe");
         frame.className = "factory-edit-panel__frame";
         frame.title = texts.panel;
-        frame.src = url;
+        // The panel in a window: the frame is its relay only (the editor's page knows it by ?relay=1).
+        frame.src = next === "window" ? `${url}?relay=1` : url;
         frame.allow = "clipboard-write";
         panel.append(frame);
       }
       panel.classList.toggle("is-instant", instant);
-      panel.classList.toggle("is-open", next);
-      panel.inert = !next;
+      panel.classList.toggle("is-open", next === "page");
+      panel.inert = next !== "page";
       // v3.14: while the editor drives the page every block shows as it is (no entrance animations).
-      root.toggleAttribute("data-editor", next);
-      button.setAttribute("aria-expanded", String(next));
-      button.setAttribute("aria-label", next ? texts.close : texts.open);
-      button.title = next ? texts.close : texts.open;
-      if (!next) page.clear();
-      if (next && !instant) frame?.focus();
+      root.toggleAttribute("data-editor", next !== "closed");
+      button.dataset.mode = next;
+      button.setAttribute("aria-expanded", String(next === "page"));
+      const label = next === "page" ? texts.close : next === "window" ? texts.attach : texts.open;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      if (next === "closed") page.clear();
+      if (next === "page" && !instant) frame?.focus();
     }
 
-    button.addEventListener("click", () => toggle(!open));
+    button.addEventListener("click", () => {
+      // The panel in its window: back to the page (the relay closes the window and shows the panel again).
+      if (mode === "window") {
+        channel.post({ type: "factory:attach" });
+        show("page");
+        return;
+      }
+      show(mode === "page" ? "closed" : "page");
+    });
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !open) return;
-      toggle(false);
+      if (event.key !== "Escape" || mode !== "page") return;
+      show("closed");
       button.focus();
     });
 
@@ -445,7 +474,7 @@ const texts = JSON.stringify(t.editorPanel);
     }
 
     document.body.append(panel, button);
-    toggle(reopen, reopen);
+    show(reopen, reopen !== "closed");
   }
 
   const origin = marker?.getAttribute("data-editor-origin");

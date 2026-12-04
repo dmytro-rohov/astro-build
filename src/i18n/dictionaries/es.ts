@@ -329,5 +329,6 @@ export default {
     open: "Editar el sitio",
     close: "Cerrar el panel de edición",
     panel: "Panel de edición de Mytko Factory",
+    attach: "Devolver el panel de edición a la página",
   },
 } satisfies Dictionary;

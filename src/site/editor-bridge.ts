@@ -42,7 +42,11 @@ export type EditorMessage =
   /** v3.19: the site was built again: the page loads again, the panel open. */
   | { type: "factory:reload" }
   /** v3.19: the panel's own close button. */
-  | { type: "factory:close" };
+  | { type: "factory:close" }
+  /** v3.20: the panel went to a window of its own (the frame stays as its relay): the page stays in the editor's hands. */
+  | { type: "factory:detach" }
+  /** v3.20: the panel is back in the page. */
+  | { type: "factory:attach" };
 
 /**
  * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
@@ -213,8 +217,8 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     return { type: "factory:focus-buttons", kind: message.kind };
   }
 
-  if (message.type === "factory:hello" || message.type === "factory:reload" || message.type === "factory:close") {
-    return { type: message.type };
+  if (["factory:hello", "factory:reload", "factory:close", "factory:detach", "factory:attach"].includes(message.type as string)) {
+    return { type: message.type as "factory:hello" | "factory:reload" | "factory:close" | "factory:detach" | "factory:attach" };
   }
 
   return undefined;

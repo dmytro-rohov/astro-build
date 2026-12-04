@@ -329,5 +329,6 @@ export default {
     open: "Website bewerken",
     close: "Bewerkpaneel sluiten",
     panel: "Bewerkpaneel van Mytko Factory",
+    attach: "Bewerkpaneel terugzetten op de pagina",
   },
 } satisfies Dictionary;
