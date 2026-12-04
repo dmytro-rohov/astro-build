@@ -1310,6 +1310,8 @@ same messages; the panel is the child frame here, so it starts with `factory:hel
 normal site again (no section in focus, no buttons highlighted). After a change that needs a build the panel
 sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
 
+v3.19.1: the photo outline (`.editor-photo-outline`) stays under the panel and its button.
+
 A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
 `cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The
 names of the button and the panel are `editorPanel.open`, `.close` and `.panel` in the site's dictionary.

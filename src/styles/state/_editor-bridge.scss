@@ -30,9 +30,10 @@
 
   // v3.17: the photo under the pointer, which a click lets the editor change: one box over the page,
   // placed by the bridge (a photo may lie under an overlay or a card's link), and a hand for a pointer.
+  // v3.19.1: under the editor's panel and its button (the preview in its own tab), over everything of the site.
   .editor-photo-outline {
     position: fixed;
-    z-index: 2147483647;
+    z-index: 2147483000;
     pointer-events: none;
     outline: 2px dashed var(--color-focus-ring);
     outline-offset: -2px;
