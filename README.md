@@ -1324,6 +1324,12 @@ matched by its words as shown: `textFieldOf`, `shownText` in `src/site/editor-br
 changed, Escape or "Anuluj" restores them, a click anywhere else saves. Hovered, such a text gets a dotted outline.
 `factory:ready.features` has `"inline-text"`.
 
+**Rich texts in place (v3.22).** A rich text is edited in place too, like in a word processor: a toolbar over it
+(bold, italic, undo, redo: `editorPanel.bold`, `.italic`, `.undo`, `.redo`; Ctrl/Cmd+B and +I), its links kept as they
+are; what is saved is richtext-lite (`richTextOf` in `src/site/editor-bridge.ts`: `**bold**`, `*italic*`, `[words](address)`,
+paragraphs, line breaks). A plain text gets undo and redo only; pasted text comes in as plain words. Texts are matched by
+their visible words (`visibleText`: links' "opens a new tab" notes left out). `factory:ready.features` has `"inline-rich"`.
+
 **The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
 keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
 between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button

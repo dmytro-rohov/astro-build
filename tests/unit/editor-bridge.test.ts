@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  previewLabel, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage,
+  previewLabel, richTextOf, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
@@ -197,5 +197,33 @@ describe("v3.21 texts in place", () => {
     expect(parseEditorMessage({ type: "factory:texts", sections: [] })).toBeUndefined();
     expect(textMessage("hero", "title")).toEqual({ type: "factory:text", section: "hero", field: "title" });
     expect(textMessage("hero")).toEqual({ type: "factory:text", section: "hero" });
+  });
+});
+
+describe("v3.22 rich texts in place", () => {
+  type Node = { nodeType: number; nodeName: string; nodeValue: string | null; childNodes: Node[]; getAttribute?: (name: string) => string | null };
+  const text = (value: string): Node => ({ nodeType: 3, nodeName: "#text", nodeValue: value, childNodes: [] });
+  const el = (name: string, children: Node[], attributes: Record<string, string> = {}): Node =>
+    ({ nodeType: 1, nodeName: name.toUpperCase(), nodeValue: null, childNodes: children, getAttribute: (key) => attributes[key] ?? null });
+
+  test("the markup back to richtext-lite: marks, links with their address, paragraphs, line breaks", () => {
+    const shown = el("div", [
+      el("p", [text("Lekcje "), el("strong", [text("online ")]), text("i "), el("em", [text("w domu")]), text(".")]),
+      el("p", [el("a", [text("Zapisz się"), el("span", [text(" (otwiera się w nowej karcie)")], { class: "visually-hidden-inline" })], { href: "https://x.pl/zapisy", class: "link" }), el("br", []), text("Od   poniedziałku\n do piątku")]),
+    ]);
+    expect(richTextOf(shown)).toBe("Lekcje **online** i *w domu*.\n\n[Zapisz się](https://x.pl/zapisy)\nOd poniedziałku do piątku");
+  });
+
+  test("italic inside bold stays plain, bold inside italic keeps both; the browser's own tags too", () => {
+    expect(richTextOf(el("p", [el("b", [text("a "), el("i", [text("b")])])]))).toBe("**a b**");
+    expect(richTextOf(el("p", [el("i", [text("a "), el("b", [text("b")]), text(" c")])]))).toBe("*a **b** c*");
+    expect(richTextOf(el("div", [text("one"), el("div", [text("two")])]))).toBe("one\n\ntwo");
+    expect(richTextOf(el("p", [el("strong", [text("  ")])]))).toBe("");
+  });
+
+  test("the visible words: links' notes left out, blocks and <br> as lines", () => {
+    const shown = el("p", [text("Krok "), el("a", [text("po kroku"), el("span", [text(" (nowa karta)")], { class: "visually-hidden-inline" })], { href: "https://x.pl" }), el("br", []), text("dalej")]);
+    expect(shownText(visibleText(shown))).toBe("Krok po kroku dalej");
+    expect(textFieldOf(visibleText(shown), [{ path: "lead", kind: "rich", value: "Krok [po kroku](https://x.pl)\ndalej" }])?.path).toBe("lead");
   });
 });

@@ -332,5 +332,9 @@ export default {
     attach: "Riportare il pannello di modifica nella pagina",
     save: "Salva",
     cancel: "Annulla",
+    bold: "Grassetto",
+    italic: "Corsivo",
+    undo: "Annulla modifica",
+    redo: "Ripeti",
   },
 } satisfies Dictionary;

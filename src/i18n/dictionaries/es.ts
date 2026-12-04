@@ -332,5 +332,9 @@ export default {
     attach: "Devolver el panel de edición a la página",
     save: "Guardar",
     cancel: "Cancelar",
+    bold: "Negrita",
+    italic: "Cursiva",
+    undo: "Deshacer",
+    redo: "Rehacer",
   },
 } satisfies Dictionary;

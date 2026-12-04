@@ -332,5 +332,9 @@ export default {
     attach: "Düzenleme panelini sayfaya geri getir",
     save: "Kaydet",
     cancel: "İptal",
+    bold: "Kalın",
+    italic: "İtalik",
+    undo: "Geri al",
+    redo: "Yinele",
   },
 } satisfies Dictionary;

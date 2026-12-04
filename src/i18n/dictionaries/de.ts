@@ -332,5 +332,9 @@ export default {
     attach: "Bearbeitungsleiste zurück auf die Seite holen",
     save: "Speichern",
     cancel: "Abbrechen",
+    bold: "Fett",
+    italic: "Kursiv",
+    undo: "Rückgängig",
+    redo: "Wiederholen",
   },
 } satisfies Dictionary;
