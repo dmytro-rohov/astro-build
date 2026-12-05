@@ -1330,6 +1330,12 @@ are; what is saved is richtext-lite (`richTextOf` in `src/site/editor-bridge.ts`
 paragraphs, line breaks). A plain text gets undo and redo only; pasted text comes in as plain words. Texts are matched by
 their visible words (`visibleText`: links' "opens a new tab" notes left out). `factory:ready.features` has `"inline-rich"`.
 
+**Texts in a popup (v3.23).** The click no longer makes the page's own element editable: a popup opens next to the text
+(under it, above it when there is no room; `.editor-text-pop`), the text in it (a rich one with its marks and links, a
+copy of what the page shows), the same toolbar over it, the counter, "Anuluj" and "Zapisz". The text on the page keeps
+its outline while the popup is open; once saved, the page shows the new words until it is built again. Keys, pasting
+and the saved format are as in v3.21 and v3.22; the messages are unchanged.
+
 **The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
 keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
 between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button
@@ -1436,8 +1442,11 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.18** (`3.18.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.23** (`3.23.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.23.0: the editor preview edits a text in a popup next to it, not in the page itself ([Editor Preview
+Bridge](#editor-preview-bridge), "Texts in a popup"); production builds are unchanged.
 
 v3.18.0: a "Report content" link next to the footer signature, in the site's language ("Zgłoś treść" on a Polish
 site), to the Factory's form for reporting illegal content (EU Digital Services Act, notice and action):
