@@ -333,5 +333,9 @@ export default {
     attach: "Przywróć panel edycji na stronę",
     save: "Zapisz",
     cancel: "Anuluj",
+    bold: "Pogrubienie",
+    italic: "Kursywa",
+    undo: "Cofnij",
+    redo: "Ponów",
   },
 } satisfies Dictionary;

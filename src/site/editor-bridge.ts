@@ -196,6 +196,65 @@ export function textFieldOf(shown: string, fields: EditableText[]): EditableText
   return fields.find((field) => shownText(field.value, field.kind) === words);
 }
 
+/** v3.22: what the bridge reads of the markup a text is shown in (the browser's nodes, or a test's). */
+export type MarkupNode = {
+  nodeType: number;
+  nodeName: string;
+  nodeValue: string | null;
+  childNodes: ArrayLike<MarkupNode>;
+  getAttribute?: (name: string) => string | null;
+};
+
+const HIDDEN_NOTE = /(?:^|\s)visually-hidden-inline(?:\s|$)/;
+const BLOCKS = new Set(["P", "DIV", "LI", "UL", "OL", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE"]);
+// A link's "(opens in a new tab)" note (richtext.ts): read by screen readers, never part of the words.
+const hiddenNote = (node: MarkupNode) => node.nodeType === 1 && HIDDEN_NOTE.test(node.getAttribute?.("class") ?? "");
+
+/** v3.22: the words of a text as shown (for matching it to a field): links' notes left out, a block or a <br> a line. */
+export function visibleText(node: MarkupNode): string {
+  if (node.nodeType === 3) return (node.nodeValue ?? "").replace(/\u00a0/g, " ");
+  if (node.nodeType !== 1 || hiddenNote(node)) return "";
+  if (node.nodeName === "BR") return "\n";
+  const inner = Array.from(node.childNodes, visibleText).join("");
+  return BLOCKS.has(node.nodeName) ? `\n${inner}\n` : inner;
+}
+
+/** The marks around the words, the spaces at their ends outside them ("** bold**" is no mark in richtext-lite). */
+function wrapped(text: string, mark: string): string {
+  const parts = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+  if (!parts?.[2]) return text;
+  return `${parts[1]}${mark}${parts[2]}${mark}${parts[3]}`;
+}
+
+/**
+ * v3.22: the richtext-lite of a text edited in place (renderRichTextLite's markup, and what the browser makes of it while
+ * it is edited): <strong>/<b> **bold**, <em>/<i> *italic* (not inside bold: richtext-lite cannot nest it), links as
+ * [words](their address), blocks as paragraphs, <br> as a line break; the source's white space as one space, links' notes
+ * left out.
+ */
+export function richTextOf(root: MarkupNode): string {
+  const inline = (node: MarkupNode, bold: boolean, italic: boolean): string => {
+    if (node.nodeType === 3) return (node.nodeValue ?? "").replace(/[\s\u00a0]+/g, " ");
+    if (node.nodeType !== 1 || hiddenNote(node)) return "";
+    const name = node.nodeName;
+    if (name === "BR") return "\n";
+    const isBold = name === "STRONG" || name === "B";
+    const isItalic = name === "EM" || name === "I";
+    const inner = Array.from(node.childNodes, (child) => inline(child, bold || isBold, italic || isItalic)).join("");
+    if (isBold && !bold) return wrapped(inner, "**");
+    if (isItalic && !italic && !bold) return wrapped(inner, "*");
+    if (name === "A") {
+      const href = node.getAttribute?.("href");
+      return href && inner.trim() ? `[${inner.replace(/[[\]]/g, "").trim()}](${href})` : inner;
+    }
+    return BLOCKS.has(name) ? `\n\n${inner}\n\n` : inner;
+  };
+  return inline(root, false, false)
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** v3.21: the editor's texts, checked field by field (anything else dropped). */
 function editableTexts(value: unknown): Record<string, EditableText[]> | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;

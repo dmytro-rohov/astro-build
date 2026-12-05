@@ -333,5 +333,9 @@ export default {
     attach: "Повернути панель редагування на сторінку",
     save: "Зберегти",
     cancel: "Скасувати",
+    bold: "Жирний",
+    italic: "Курсив",
+    undo: "Відмінити",
+    redo: "Повторити",
   },
 } satisfies Dictionary;

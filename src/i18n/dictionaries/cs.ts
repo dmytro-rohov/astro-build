@@ -332,5 +332,9 @@ export default {
     attach: "Vrátit panel úprav na stránku",
     save: "Uložit",
     cancel: "Zrušit",
+    bold: "Tučně",
+    italic: "Kurzíva",
+    undo: "Zpět",
+    redo: "Znovu",
   },
 } satisfies Dictionary;

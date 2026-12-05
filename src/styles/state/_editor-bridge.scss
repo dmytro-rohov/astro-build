@@ -93,6 +93,43 @@
     }
   }
 
+  // v3.22: the toolbar's tools (bold, italic, undo, redo), pressed when the caret is in that mark.
+  .editor-text-bar__tools {
+    display: inline-flex;
+    gap: 0.125rem;
+    padding-right: 0.375rem;
+    border-right: 1px solid #2f3e31;
+
+    .editor-text-bar__tool {
+      display: inline-grid;
+      place-items: center;
+      width: 2rem;
+      padding: 0;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .editor-text-bar__tool:hover {
+      background: #1a241d;
+    }
+
+    .editor-text-bar__tool[aria-pressed="true"] {
+      border-color: #b7e34d66;
+      background: rgb(183 227 77 / 15%);
+      color: #b7e34d;
+    }
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
   .editor-text-bar__count {
     padding: 0 0.375rem;
     color: #98a49a;

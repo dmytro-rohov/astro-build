@@ -332,5 +332,9 @@ export default {
     attach: "Ramener le panneau de modification sur la page",
     save: "Enregistrer",
     cancel: "Annuler",
+    bold: "Gras",
+    italic: "Italique",
+    undo: "Défaire",
+    redo: "Rétablir",
   },
 } satisfies Dictionary;

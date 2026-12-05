@@ -332,5 +332,9 @@ export default {
     attach: "Вернуть панель редактирования на страницу",
     save: "Сохранить",
     cancel: "Отмена",
+    bold: "Жирный",
+    italic: "Курсив",
+    undo: "Отменить",
+    redo: "Повторить",
   },
 } satisfies Dictionary;

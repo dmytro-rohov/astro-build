@@ -354,6 +354,10 @@ export const en = {
     attach: "Bring the editing panel back to the page",
     save: "Save",
     cancel: "Cancel",
+    bold: "Bold",
+    italic: "Italic",
+    undo: "Undo",
+    redo: "Redo",
   },
 };
 

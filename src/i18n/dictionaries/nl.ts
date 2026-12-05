@@ -332,5 +332,9 @@ export default {
     attach: "Bewerkpaneel terugzetten op de pagina",
     save: "Opslaan",
     cancel: "Annuleren",
+    bold: "Vet",
+    italic: "Cursief",
+    undo: "Ongedaan maken",
+    redo: "Opnieuw",
   },
 } satisfies Dictionary;
