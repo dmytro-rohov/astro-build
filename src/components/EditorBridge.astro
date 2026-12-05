@@ -18,7 +18,8 @@
  * "Editor Preview Bridge". v3.21: a click on a text the editor sent (factory:texts) edits it in place: the element
  * becomes editable with a small bar (counter, "Anuluj", "Zapisz"); Enter (one line) or the bar saves it
  * (factory:text-edit), Escape restores it. v3.22: a rich text too, in place, with a toolbar like a word processor's
- * (bold, italic, undo, redo; its links stay as they are) saved as richtext-lite.
+ * (bold, italic, undo, redo; its links stay as they are) saved as richtext-lite. v3.23: the text is edited in a popup
+ * next to it (the words in it, the toolbar over them, the counter, "Anuluj" and "Zapisz"), not in the page itself.
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -210,15 +211,17 @@ const texts = JSON.stringify(t.editorPanel);
   };
 
   /**
-   * v3.21: texts edited in place. match() finds, from the element under the pointer up to its section, the element
-   * whose words are one of the section's texts; start() makes it editable with its toolbar; Enter (one line), Ctrl/Cmd+
-   * Enter or "Zapisz" sends factory:text-edit when the words changed, Escape or "Anuluj" puts the old ones back.
-   * v3.22: like a word processor: a rich text is edited with its marks (bold, italic: the toolbar, Ctrl/Cmd+B and +I;
-   * its links stay as they are), every text gets undo and redo; pasted text comes in as plain words; the counter counts
-   * what is saved (richtext-lite's marks too, as the editor's limit does).
+   * v3.21: texts the client changes on the page. match() finds, from the element under the pointer up to its section,
+   * the element whose words are one of the section's texts. v3.23: start() opens a popup next to that text (under it,
+   * above it when there is no room), the text in it, like a small word processor: a toolbar (bold and italic for a rich
+   * text, its links kept as they are; undo and redo for every text; Ctrl/Cmd+B and +I), the counter against the field's
+   * limit (richtext-lite's marks counted, as the editor's limit does), "Anuluj" and "Zapisz". Enter (one line), Ctrl/Cmd+
+   * Enter or "Zapisz" sends factory:text-edit when the words changed and shows them on the page until it is built again;
+   * Escape or "Anuluj" closes it; a click anywhere else saves. Pasted text comes in as plain words. The text on the page
+   * keeps an outline while its popup is open.
    */
   function inlineEditor(post: (message: object) => void, texts: () => Record<string, EditableText[]>) {
-    type Editing = TextHit & { before: string; bar: HTMLElement; count: HTMLElement; save: HTMLButtonElement; tools: Map<string, HTMLButtonElement> };
+    type Editing = TextHit & { pop: HTMLElement; area: HTMLElement; count: HTMLElement; save: HTMLButtonElement; tools: Map<string, HTMLButtonElement> };
     let editing: Editing | undefined;
     const words = barTexts();
 
@@ -239,20 +242,21 @@ const texts = JSON.stringify(t.editorPanel);
       return kind === "text" ? text.replace(/\s+/g, " ").trim() : text.replace(/\n{3,}/g, "\n\n").trim();
     };
 
+    /** Next to the text: under it, above it when there is no room under it; always inside the window. */
     function place() {
       if (!editing) return;
       const rect = editing.element.getBoundingClientRect();
-      const bar = editing.bar.getBoundingClientRect();
-      // Over the text like a word processor's toolbar; under it when there is no room above.
-      const above = rect.top - bar.height - 8 > 8;
-      const top = above ? rect.top - bar.height - 8 : Math.min(window.innerHeight - bar.height - 8, rect.bottom + 8);
-      const left = Math.min(Math.max(8, rect.left), window.innerWidth - bar.width - 8);
-      Object.assign(editing.bar.style, { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` });
+      const pop = editing.pop.getBoundingClientRect();
+      const gap = 10;
+      const below = rect.bottom + gap + pop.height <= window.innerHeight - 8 || rect.top - gap - pop.height < 8;
+      const top = below ? Math.min(rect.bottom + gap, window.innerHeight - pop.height - 8) : rect.top - gap - pop.height;
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - pop.width - 8);
+      Object.assign(editing.pop.style, { top: `${Math.round(Math.max(8, top))}px`, left: `${Math.round(left)}px` });
     }
 
     function count() {
       if (!editing) return;
-      const length = valueOf(editing.element, editing.field.kind).length;
+      const length = valueOf(editing.area, editing.field.kind).length;
       const max = editing.field.max;
       editing.count.textContent = max ? `${length} / ${max}` : "";
       editing.count.classList.toggle("is-over", Boolean(max && length > max));
@@ -260,36 +264,31 @@ const texts = JSON.stringify(t.editorPanel);
       // The marks where the caret is (the toolbar shows them pressed).
       for (const name of ["bold", "italic"]) {
         const tool = editing.tools.get(name);
-        if (tool) tool.setAttribute("aria-pressed", String(document.queryCommandState(name)));
+        if (tool) tool.setAttribute("aria-pressed", String(editing.area.contains(document.getSelection()?.anchorNode ?? null) && document.queryCommandState(name)));
       }
     }
 
     function stop() {
       if (!editing) return;
-      const { element, bar } = editing;
-      element.removeAttribute("contenteditable");
+      const { element, pop } = editing;
       element.classList.remove("is-editor-editing");
-      bar.remove();
+      pop.remove();
       editing = undefined;
     }
 
     function save() {
       if (!editing) return;
-      const { element, field, section } = editing;
-      const value = valueOf(element, field.kind);
+      const { element, area, field, section } = editing;
+      const value = valueOf(area, field.kind);
       const max = field.max;
-      if (!value || (max && value.length > max)) return cancel();
+      if (!value || (max && value.length > max)) return stop();
       if (value !== field.value) {
         post({ type: "factory:text-edit", section, path: field.path, value });
         // The page shows the new words until it is built again: a click finds them under the same field.
         field.value = value;
+        if (field.kind === "rich") element.innerHTML = area.innerHTML;
+        else element.textContent = value;
       }
-      stop();
-    }
-
-    function cancel() {
-      if (!editing) return;
-      editing.element.innerHTML = editing.before;
       stop();
     }
 
@@ -300,7 +299,7 @@ const texts = JSON.stringify(t.editorPanel);
       button.setAttribute("aria-label", label);
       button.title = label;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[name]}</svg>`;
-      button.addEventListener("click", () => { run(); count(); });
+      button.addEventListener("click", () => { editing?.area.focus(); run(); count(); });
       return button;
     };
 
@@ -308,9 +307,9 @@ const texts = JSON.stringify(t.editorPanel);
       stop();
       const { element, field } = hit;
       const rich = field.kind === "rich";
-      const bar = document.createElement("div");
-      bar.className = "editor-text-bar";
-      bar.setAttribute("role", "toolbar");
+      const pop = document.createElement("div");
+      pop.className = `editor-text-pop editor-text-pop--${field.kind}`;
+      pop.setAttribute("role", "dialog");
       const tools = new Map<string, HTMLButtonElement>();
       // The marks only for a rich text (a plain one cannot keep them); undo and redo for every text.
       const command = (name: string) => () => document.execCommand(name);
@@ -320,9 +319,25 @@ const texts = JSON.stringify(t.editorPanel);
       }
       tools.set("undo", toolButton("undo", words.undo, command("undo")));
       tools.set("redo", toolButton("redo", words.redo, command("redo")));
-      const group = document.createElement("span");
-      group.className = "editor-text-bar__tools";
-      group.append(...tools.values());
+      const toolbar = document.createElement("div");
+      toolbar.className = "editor-text-bar__tools";
+      toolbar.setAttribute("role", "toolbar");
+      toolbar.append(...tools.values());
+
+      // The text to change: a rich one with its marks and links (a copy of what the page shows), a plain one as words.
+      const area = document.createElement("div");
+      area.className = "editor-text-pop__area";
+      area.setAttribute("role", "textbox");
+      if (field.kind !== "text") area.setAttribute("aria-multiline", "true");
+      if (rich) {
+        area.append(...[...element.childNodes].map((node) => node.cloneNode(true)));
+        area.contentEditable = "true";
+      } else {
+        area.textContent = valueOf(element, field.kind);
+        area.contentEditable = "plaintext-only";
+        if (area.contentEditable !== "plaintext-only") area.contentEditable = "true";
+      }
+
       const counter = document.createElement("span");
       counter.className = "editor-text-bar__count";
       const cancelButton = document.createElement("button");
@@ -332,24 +347,21 @@ const texts = JSON.stringify(t.editorPanel);
       saveButton.type = "button";
       saveButton.dataset.save = "";
       saveButton.textContent = words.save;
-      bar.append(group, counter, cancelButton, saveButton);
-      // The bar's buttons keep the text focused and its selection (a press would end the edit first).
-      bar.addEventListener("mousedown", (event) => event.preventDefault());
-      cancelButton.addEventListener("click", cancel);
+      const foot = document.createElement("div");
+      foot.className = "editor-text-pop__foot";
+      foot.append(counter, cancelButton, saveButton);
+      pop.append(toolbar, area, foot);
+      // The toolbar's buttons keep the text focused and its selection (a press would move the focus first).
+      toolbar.addEventListener("mousedown", (event) => event.preventDefault());
+      cancelButton.addEventListener("click", stop);
       saveButton.addEventListener("click", save);
 
-      editing = { ...hit, before: element.innerHTML, bar, count: counter, save: saveButton, tools };
-      if (rich) {
-        element.contentEditable = "true";
-      } else {
-        element.contentEditable = "plaintext-only";
-        if (element.contentEditable !== "plaintext-only") element.contentEditable = "true";
-      }
+      editing = { ...hit, pop, area, count: counter, save: saveButton, tools };
       element.classList.add("is-editor-editing");
-      document.body.append(bar);
-      element.focus();
+      document.body.append(pop);
+      area.focus();
       const range = document.createRange();
-      range.selectNodeContents(element);
+      range.selectNodeContents(area);
       const selection = window.getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);
@@ -358,12 +370,12 @@ const texts = JSON.stringify(t.editorPanel);
     }
 
     document.addEventListener("keydown", (event) => {
-      if (!editing || event.target !== editing.element) return;
+      if (!editing || !editing.pop.contains(event.target as Node)) return;
       const mod = event.ctrlKey || event.metaKey;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        cancel();
+        stop();
       } else if (event.key === "Enter" && (editing.field.kind === "text" || mod)) {
         event.preventDefault();
         save();
@@ -377,12 +389,12 @@ const texts = JSON.stringify(t.editorPanel);
     }, { capture: true });
     // Pasted words come in as plain text (no styles, no links from elsewhere).
     document.addEventListener("paste", (event) => {
-      if (!editing || !editing.element.contains(event.target as Node)) return;
+      if (!editing || !editing.area.contains(event.target as Node)) return;
       event.preventDefault();
       const pasted = event.clipboardData?.getData("text/plain") ?? "";
       document.execCommand("insertText", false, editing.field.kind === "text" ? pasted.replace(/\s+/g, " ") : pasted);
     }, { capture: true });
-    document.addEventListener("input", (event) => { if (editing && event.target === editing.element) count(); });
+    document.addEventListener("input", (event) => { if (editing && editing.area.contains(event.target as Node)) { count(); place(); } });
     document.addEventListener("selectionchange", () => { if (editing) count(); });
     window.addEventListener("scroll", place, { passive: true, capture: true });
     window.addEventListener("resize", place);
@@ -390,10 +402,10 @@ const texts = JSON.stringify(t.editorPanel);
     return {
       match,
       start,
-      /** Ends the edit in place (saved when the words changed). */
+      /** Ends the edit (saved when the words changed). */
       finish: save,
       editing: () => Boolean(editing),
-      owns: (target?: Element) => Boolean(editing && target && (editing.element.contains(target) || editing.bar.contains(target))),
+      owns: (target?: Element) => Boolean(editing && target && (editing.element.contains(target) || editing.pop.contains(target))),
     };
   }
 
@@ -494,7 +506,7 @@ const texts = JSON.stringify(t.editorPanel);
 
       // A click of a pointer (not a key on a link): what lies under it.
       const found = event.detail > 0 ? pointed(event.clientX, event.clientY) : undefined;
-      // v3.21: a text the editor knows: edited in place (v3.22: a rich text too, with its toolbar).
+      // v3.21: a text the editor knows (v3.23: edited in a popup next to it, rich ones with their toolbar).
       const hit = found && "text" in found ? inline.match(found.section, found.text) : undefined;
       if (hit) {
         event.preventDefault();

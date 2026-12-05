@@ -237,6 +237,41 @@ test.describe("editor bridge", () => {
     expect(await preview.evaluate(() => getSelection()?.toString()), "no word selected").toBe("");
   });
 
+  test("texts (v3.23): a click on a text opens a popup next to it, Zapisz sends the new words, Escape closes it", async ({ page }) => {
+    const first = sections[0];
+    const heading = preview.locator("h1");
+    const title = (await heading.textContent())!.replace(/\s+/g, " ").trim();
+    await send(page, { type: "factory:texts", sections: { [first.id]: [{ path: "title", kind: "text", value: title, max: 120 }] } }, siteOrigin);
+
+    await heading.click();
+    const pop = preview.locator(".editor-text-pop");
+    const area = pop.locator(".editor-text-pop__area");
+    await expect(pop).toBeVisible();
+    await expect(area).toHaveText(title);
+    // The page itself is not made editable: the text keeps an outline while its popup is open, the popup is under it.
+    await expect(heading).toHaveClass(/is-editor-editing/);
+    expect(await heading.getAttribute("contenteditable")).toBeNull();
+    const [headingBox, popBox] = [await heading.boundingBox(), await pop.boundingBox()];
+    expect(popBox!.y).toBeGreaterThanOrEqual(headingBox!.y + headingBox!.height);
+    await expect(pop.locator(".editor-text-bar__count")).toHaveText(`${title.length} / 120`);
+
+    await area.fill("Nowy tytuł strony");
+    await pop.locator("[data-save]").click();
+    await expect.poll(() => received(page, "factory:text-edit")).toHaveLength(1);
+    const [edit] = await received(page, "factory:text-edit");
+    expect(edit.data).toEqual({ type: "factory:text-edit", section: first.id, path: "title", value: "Nowy tytuł strony" });
+    await expect(pop).toHaveCount(0);
+    await expect(heading).toHaveText("Nowy tytuł strony");
+    await expect(heading).not.toHaveClass(/is-editor-editing/);
+
+    // Escape closes it without a message.
+    await heading.click();
+    await expect(pop).toBeVisible();
+    await area.press("Escape");
+    await expect(pop).toHaveCount(0);
+    expect(await received(page, "factory:text-edit")).toHaveLength(1);
+  });
+
   test("messages from another origin are ignored", async ({ page }) => {
     const ids = sections.map((section) => section.id);
     const intruder = page.frame({ url: intruderUrl })!;

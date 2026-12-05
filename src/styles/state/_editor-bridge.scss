@@ -53,6 +53,104 @@
     cursor: text;
   }
 
+  // v3.23: the popup next to the text being edited: the toolbar, the words, the counter and the buttons.
+  .editor-text-pop {
+    position: fixed;
+    z-index: 2147483644;
+    display: grid;
+    gap: 0.5rem;
+    width: min(30rem, calc(100vw - 1rem));
+    padding: 0.5rem;
+    border: 1px solid #2f3e31;
+    border-radius: 0.875rem;
+    background: #0b110d;
+    color: #edf4ee;
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+
+    button {
+      min-height: 2rem;
+      padding: 0 0.75rem;
+      border: 1px solid #2f3e31;
+      border-radius: 0.5rem;
+      background: #111813;
+      color: #edf4ee;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    [data-save] {
+      border-color: #b7e34d;
+      background: #b7e34d;
+      color: #142006;
+    }
+
+    [data-save]:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .editor-text-bar__tools {
+      padding: 0 0 0.375rem;
+      border-right: 0;
+      border-bottom: 1px solid #2f3e31;
+    }
+  }
+
+  .editor-text-pop__area {
+    max-height: min(50vh, 20rem);
+    padding: 0.625rem 0.75rem;
+    overflow-y: auto;
+    border: 1px solid #2f3e31;
+    border-radius: 0.625rem;
+    background: #111813;
+    color: #edf4ee;
+    font-family: system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    outline: none;
+    cursor: text;
+
+    &:focus {
+      border-color: #b7e34d;
+    }
+
+    p {
+      margin: 0 0 0.5rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    a {
+      color: #b7e34d;
+    }
+  }
+
+  .editor-text-pop--textarea .editor-text-pop__area,
+  .editor-text-pop--rich .editor-text-pop__area {
+    min-height: 6rem;
+  }
+
+  .editor-text-pop__foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+
+    .editor-text-bar__count {
+      margin-right: auto;
+    }
+  }
+
   .editor-text-bar {
     position: fixed;
     z-index: 2147483644;
