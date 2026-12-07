@@ -10,6 +10,7 @@ import Progress from "@/components/ui/Progress.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/stats/_shared.scss";
 import "@/styles/sections/stats/_bars.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"stats">;
@@ -33,7 +34,7 @@ const { content, props } = section;
               <Progress value={item.progress} variant="bar" />
             </dd>
           )}
-          {item.description && <dd class="s-stats-bars__description">{item.description}</dd>}
+          {item.description && <dd class="s-stats-bars__description" set:html={renderMarks(item.description)}></dd>}
         </div>
       ))}
     </dl>

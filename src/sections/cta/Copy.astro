@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/media/Icon.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/cta/_copy.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   content: SectionOf<"cta">["content"];
@@ -30,7 +31,7 @@ const knob = href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "m
 <div class:list={["s-cta-copy", `s-cta-copy--${align}`, className]}>
   {content.eyebrow && <Tag variant="primary" class="s-cta-copy__eyebrow">{content.eyebrow}</Tag>}
   <Heading class="s-cta-copy__title">{content.title}</Heading>
-  {content.description && <p class="s-cta-copy__description">{content.description}</p>}
+  {content.description && <p class="s-cta-copy__description" set:html={renderMarks(content.description)}></p>}
   <Cluster gap="md" justify={align === "center" ? "center" : "start"} class="s-actions s-cta-copy__actions">
     <Button href={content.primaryAction.href} size="lg" class={arrow ? "s-cta-copy__arrowed" : undefined}>
       {content.primaryAction.label}

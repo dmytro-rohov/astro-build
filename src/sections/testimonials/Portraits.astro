@@ -15,6 +15,7 @@ import { initials, quoteSize } from "@/sections/testimonials/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_portraits.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"testimonials", "portraits">;
@@ -46,7 +47,7 @@ const size = quoteSize(...content.items.map((item) => item.quote));
                   {item.rating && <Stars rating={item.rating} />}
                   <QuoteMark class="s-portrait__mark" />
                 </div>
-                <blockquote class:list={["s-portrait__quote", `s-portrait__quote--${size}`]}><p>{item.quote}</p></blockquote>
+                <blockquote class:list={["s-portrait__quote", `s-portrait__quote--${size}`]}><p set:html={renderMarks(item.quote)}></p></blockquote>
               </div>
               <figcaption class="s-portrait__caption">
                 <span class="s-portrait__name">{item.author}</span>

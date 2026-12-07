@@ -6,6 +6,7 @@ import Stack from "@/components/layouts/Stack.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/stats/_shared.scss";
 import "@/styles/sections/stats/_row-cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"stats">;
@@ -25,7 +26,7 @@ const { content, props } = section;
         <div class="s-stats__item">
           <dt class="s-stats__label">{item.label}</dt>
           <dd class="s-stats__value" data-counter>{item.value}</dd>
-          {variant === "cards" && item.description && <dd class="s-stats__description">{item.description}</dd>}
+          {variant === "cards" && item.description && <dd class="s-stats__description" set:html={renderMarks(item.description)}></dd>}
         </div>
       ))}
     </dl>

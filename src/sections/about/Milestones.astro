@@ -14,6 +14,7 @@ import Stack from "@/components/layouts/Stack.astro";
 import { timelineStops } from "@/sections/about/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/about/_milestones.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"about", "milestones">;
@@ -42,7 +43,7 @@ const counted = !content.milestones?.length;
           <span class="s-about-years__year" data-counter={counted ? "" : undefined}>{stop.year}</span>
           <div class="s-about-years__text">
             <StopHeading class="s-about-years__title">{stop.title}</StopHeading>
-            {stop.text && <p class="s-about-years__desc">{stop.text}</p>}
+            {stop.text && <p class="s-about-years__desc" set:html={renderMarks(stop.text)}></p>}
           </div>
         </li>
       ))}

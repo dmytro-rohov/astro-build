@@ -13,6 +13,7 @@ import { cardColumns } from "@/sections/testimonials/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_quote-cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"testimonials", "quote-cards">;
@@ -34,7 +35,7 @@ const featured = props.highlight && props.highlight <= count ? props.highlight -
           <figure class="s-quote-card__figure">
             <span class="s-quote-card__corner" aria-hidden="true"><QuoteMark /></span>
             {item.rating && <Stars rating={item.rating} />}
-            <blockquote class="s-quote-card__quote"><p>{item.quote}</p></blockquote>
+            <blockquote class="s-quote-card__quote"><p set:html={renderMarks(item.quote)}></p></blockquote>
             <figcaption class="s-quote-card__author">
               <Avatar author={item.author} avatar={item.avatar} size="4rem" widths={[128, 192]} class="s-quote-card__avatar" />
               <span class="s-quote-card__name">{item.author}</span>

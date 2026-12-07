@@ -358,6 +358,8 @@ export const en = {
     italic: "Italic",
     undo: "Undo",
     redo: "Redo",
+    clear: "Clear formatting",
+    plainOnly: "This text keeps the site's own look: no bold or italic.",
   },
 };
 

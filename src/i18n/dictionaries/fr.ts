@@ -336,5 +336,7 @@ export default {
     italic: "Italique",
     undo: "Défaire",
     redo: "Rétablir",
+    clear: "Effacer la mise en forme",
+    plainOnly: "Ce texte garde l'apparence du site : sans gras ni italique.",
   },
 } satisfies Dictionary;

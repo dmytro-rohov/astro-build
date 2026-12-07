@@ -8,6 +8,7 @@ import SectionHeader from "@/sections/_shared/SectionHeader.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/stats/_shared.scss";
 import "@/styles/sections/stats/_highlight.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"stats">;
@@ -27,7 +28,7 @@ const hasHeader = Boolean(content.eyebrow || content.title || content.descriptio
       <div class="s-stats-highlight__main">
         <dt class="s-stats-highlight__main-label">{main.label}</dt>
         <dd class:list={["s-stats-highlight__main-value", { "s-stats-highlight__main-value--long": main.value.length > 7 }]} data-counter>{main.value}</dd>
-        {main.description && <dd class="s-stats-highlight__main-description">{main.description}</dd>}
+        {main.description && <dd class="s-stats-highlight__main-description" set:html={renderMarks(main.description)}></dd>}
       </div>
       {others.map((item) => (
         <div class="s-stats-highlight__item">

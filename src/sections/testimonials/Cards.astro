@@ -11,6 +11,7 @@ import Card from "@/components/ui/Card.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"testimonials">;
@@ -36,7 +37,7 @@ const listProps = count > 3 ? { label: content.title, class: "s-testimonials__sl
               <QuoteMark class="s-testimonial__mark" />
               {item.rating && <Stars rating={item.rating} />}
             </div>
-            <blockquote class="s-testimonial__quote"><p>{item.quote}</p></blockquote>
+            <blockquote class="s-testimonial__quote"><p set:html={renderMarks(item.quote)}></p></blockquote>
             <figcaption class="s-testimonial__author">
               <Avatar author={item.author} avatar={item.avatar} />
               <span>

@@ -1,6 +1,7 @@
 ---
 /** Short blocks under the story — vision, mission, values: a heading and a sentence or two. */
 import "@/styles/sections/about/_points.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   items: { id: string; title: string; text: string }[];
@@ -16,7 +17,7 @@ const Heading = headingLevel;
   {items.map((item) => (
     <li class="s-about-points__item">
       <Heading class="s-about-points__title">{item.title}</Heading>
-      <p class="s-about-points__text">{item.text}</p>
+      <p class="s-about-points__text" set:html={renderMarks(item.text)}></p>
     </li>
   ))}
 </ul>

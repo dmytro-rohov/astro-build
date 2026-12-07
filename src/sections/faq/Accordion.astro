@@ -5,7 +5,7 @@ import Stack from "@/components/layouts/Stack.astro";
 import Tag from "@/components/ui/Tag.astro";
 import Accordion from "@/components/ui/Accordion.astro";
 import JsonLd from "@/sections/faq/JsonLd.astro";
-import { renderRichTextLite, richTextLiteToPlain } from "@/site/richtext";
+import { renderRichTextLite, richTextLiteToPlain, renderMarks } from "@/site/richtext";
 import { t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/faq/_accordion.scss";
@@ -33,7 +33,7 @@ const items = content.items.map((item, index) => ({
     <Stack class="faq__header" space="md">
       {content.eyebrow && <Tag variant="primary" class="faq__eyebrow">{content.eyebrow}</Tag>}
       <Heading class="faq__title">{content.title}</Heading>
-      {content.description && <p class="faq__description">{content.description}</p>}
+      {content.description && <p class="faq__description" set:html={renderMarks(content.description)}></p>}
     </Stack>
 
     <Accordion items={items} variant={props.style} class="faq__accordion" />

@@ -46,7 +46,7 @@ const texts = JSON.stringify(t.editorPanel);
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, richTextOf, sectionOrder, suggestionAction, textFieldOf, textMessage,
+    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, sectionOrder, suggestionAction, textFieldOf, textMessage,
     visibleText, type BridgeSection, type EditableText,
   } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
@@ -181,7 +181,8 @@ const texts = JSON.stringify(t.editorPanel);
       page: location.pathname,
       // v3.11: what this engine's bridge can do beyond sections. v3.17: photos and texts.
       // v3.21: "inline-text": texts edited in place (factory:texts, factory:text-edit); v3.22: "inline-rich", rich ones too.
-      features: ["buttons", "images", "text", "inline-text", "inline-rich"],
+      // v3.24: "inline-marks" (descriptions take bold and italic), "inline-layout" (the footer's texts and buttons' words).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -192,9 +193,9 @@ const texts = JSON.stringify(t.editorPanel);
   }
 
   type TextHit = { element: HTMLElement; section: string; field: EditableText };
-  type BarTexts = { save: string; cancel: string; bold: string; italic: string; undo: string; redo: string };
+  type BarTexts = { save: string; cancel: string; bold: string; italic: string; clear: string; undo: string; redo: string; plainOnly: string };
   const barTexts = (): BarTexts => {
-    const fallback = { save: "Save", cancel: "Cancel", bold: "Bold", italic: "Italic", undo: "Undo", redo: "Redo" };
+    const fallback = { save: "Save", cancel: "Cancel", bold: "Bold", italic: "Italic", clear: "Clear formatting", undo: "Undo", redo: "Redo", plainOnly: "This text keeps the site's own look: no bold or italic." };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<BarTexts>;
       return Object.fromEntries(Object.entries(fallback).map(([key, value]) => [key, read[key as keyof BarTexts] || value])) as BarTexts;
@@ -206,6 +207,7 @@ const texts = JSON.stringify(t.editorPanel);
   const TOOL_ICONS: Record<string, string> = {
     bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
     italic: '<path d="M10 5h8M6 19h8M14 5l-4 14"/>',
+    clear: '<path d="M6 5h12M12 5l-2.5 9"/><path d="m15 15 5 5M20 15l-5 5"/>',
     undo: '<path d="M9 7.5 4.5 12 9 16.5"/><path d="M5 12h9.5a5 5 0 0 1 0 10H12"/>',
     redo: '<path d="m15 7.5 4.5 4.5-4.5 4.5"/><path d="M19 12H9.5a5 5 0 0 0 0 10H12"/>',
   };
@@ -225,33 +227,40 @@ const texts = JSON.stringify(t.editorPanel);
     let editing: Editing | undefined;
     const words = barTexts();
 
-    function match(section: HTMLElement, from: Element): TextHit | undefined {
-      const fields = texts()[section.id];
+    /** `key`: the section's id, or (v3.24) "footer" / "navbar" for the layout's texts; `container`: where to stop. */
+    function match(key: string, container: HTMLElement, from: Element): TextHit | undefined {
+      const fields = texts()[key];
       if (!fields?.length) return undefined;
-      for (let node: Element | null = from; node && node !== section; node = node.parentElement) {
+      for (let node: Element | null = from; node && node !== container.parentElement; node = node.parentElement) {
         if (!(node instanceof HTMLElement)) continue;
         const field = textFieldOf(visibleText(node), fields);
-        if (field) return { element: node, section: section.id, field };
+        if (field) return { element: node, section: key, field };
       }
       return undefined;
     }
+    // v3.24: bold and italic for a rich text and a description; a one-line text keeps the site's look.
+    const marked = (kind: EditableText["kind"]) => kind === "rich" || kind === "textarea";
 
     const valueOf = (element: HTMLElement, kind: EditableText["kind"]) => {
       if (kind === "rich") return richTextOf(element);
+      if (kind === "textarea") return richTextOf(element, { links: false });
       const text = element.innerText.replace(/\u00a0/g, " ");
       return kind === "text" ? text.replace(/\s+/g, " ").trim() : text.replace(/\n{3,}/g, "\n\n").trim();
     };
 
-    /** Next to the text: under it, above it when there is no room under it; always inside the window. */
+    /**
+     * Next to the text: under it, above it when there is no room under it; v3.24 never under the editor's panel (wherever
+     * it is, open in the page: the side with more room), always fully inside the window (popupPlace).
+     */
     function place() {
       if (!editing) return;
+      editing.pop.style.maxWidth = "";
       const rect = editing.element.getBoundingClientRect();
       const pop = editing.pop.getBoundingClientRect();
-      const gap = 10;
-      const below = rect.bottom + gap + pop.height <= window.innerHeight - 8 || rect.top - gap - pop.height < 8;
-      const top = below ? Math.min(rect.bottom + gap, window.innerHeight - pop.height - 8) : rect.top - gap - pop.height;
-      const left = Math.min(Math.max(8, rect.left), window.innerWidth - pop.width - 8);
-      Object.assign(editing.pop.style, { top: `${Math.round(Math.max(8, top))}px`, left: `${Math.round(left)}px` });
+      const panel = document.getElementById("factory-edit-panel");
+      const avoid = panel?.classList.contains("is-open") ? panel.getBoundingClientRect() : undefined;
+      const spot = popupPlace(rect, pop, { width: window.innerWidth, height: window.innerHeight }, avoid);
+      Object.assign(editing.pop.style, { top: `${spot.top}px`, left: `${spot.left}px`, maxWidth: spot.maxWidth ? `${spot.maxWidth}px` : "" });
     }
 
     function count() {
@@ -264,7 +273,7 @@ const texts = JSON.stringify(t.editorPanel);
       // The marks where the caret is (the toolbar shows them pressed).
       for (const name of ["bold", "italic"]) {
         const tool = editing.tools.get(name);
-        if (tool) tool.setAttribute("aria-pressed", String(editing.area.contains(document.getSelection()?.anchorNode ?? null) && document.queryCommandState(name)));
+        if (tool && !tool.disabled) tool.setAttribute("aria-pressed", String(editing.area.contains(document.getSelection()?.anchorNode ?? null) && document.queryCommandState(name)));
       }
     }
 
@@ -286,8 +295,16 @@ const texts = JSON.stringify(t.editorPanel);
         post({ type: "factory:text-edit", section, path: field.path, value });
         // The page shows the new words until it is built again: a click finds them under the same field.
         field.value = value;
-        if (field.kind === "rich") element.innerHTML = area.innerHTML;
-        else element.textContent = value;
+        if (marked(field.kind)) element.innerHTML = area.innerHTML;
+        else if (!element.children.length) element.textContent = value;
+        else {
+          // A button's words keep its icon: the words' own text changes, the rest stays.
+          const [shown, ...rest] = [...element.childNodes].filter((node) => node.nodeType === 3 && node.textContent?.trim());
+          if (shown) {
+            shown.textContent = value;
+            for (const node of rest) node.remove();
+          }
+        }
       }
       stop();
     }
@@ -296,6 +313,7 @@ const texts = JSON.stringify(t.editorPanel);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "editor-text-bar__tool";
+      button.dataset.tool = name;
       button.setAttribute("aria-label", label);
       button.title = label;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[name]}</svg>`;
@@ -306,30 +324,41 @@ const texts = JSON.stringify(t.editorPanel);
     function start(hit: TextHit) {
       stop();
       const { element, field } = hit;
-      const rich = field.kind === "rich";
+      const marks = marked(field.kind);
       const pop = document.createElement("div");
       pop.className = `editor-text-pop editor-text-pop--${field.kind}`;
       pop.setAttribute("role", "dialog");
       const tools = new Map<string, HTMLButtonElement>();
-      // The marks only for a rich text (a plain one cannot keep them); undo and redo for every text.
+      // v3.24: bold, italic and clearing them for a text that keeps marks (a rich text, a description); a one-line text
+      // shows them unavailable, saying why. Undo and redo for every text.
       const command = (name: string) => () => document.execCommand(name);
-      if (rich) {
-        tools.set("bold", toolButton("bold", words.bold, command("bold")));
-        tools.set("italic", toolButton("italic", words.italic, command("italic")));
+      tools.set("bold", toolButton("bold", words.bold, command("bold")));
+      tools.set("italic", toolButton("italic", words.italic, command("italic")));
+      tools.set("clear", toolButton("clear", words.clear, command("removeFormat")));
+      if (!marks) {
+        for (const name of ["bold", "italic", "clear"]) {
+          const tool = tools.get(name) as HTMLButtonElement;
+          tool.disabled = true;
+          tool.title = `${tool.getAttribute("aria-label")}: ${words.plainOnly}`;
+        }
       }
+      const separator = document.createElement("span");
+      separator.className = "editor-text-bar__sep";
+      separator.setAttribute("aria-hidden", "true");
       tools.set("undo", toolButton("undo", words.undo, command("undo")));
       tools.set("redo", toolButton("redo", words.redo, command("redo")));
       const toolbar = document.createElement("div");
       toolbar.className = "editor-text-bar__tools";
       toolbar.setAttribute("role", "toolbar");
-      toolbar.append(...tools.values());
+      toolbar.append(tools.get("bold") as HTMLElement, tools.get("italic") as HTMLElement, tools.get("clear") as HTMLElement, separator,
+        tools.get("undo") as HTMLElement, tools.get("redo") as HTMLElement);
 
       // The text to change: a rich one with its marks and links (a copy of what the page shows), a plain one as words.
       const area = document.createElement("div");
       area.className = "editor-text-pop__area";
       area.setAttribute("role", "textbox");
       if (field.kind !== "text") area.setAttribute("aria-multiline", "true");
-      if (rich) {
+      if (marks) {
         area.append(...[...element.childNodes].map((node) => node.cloneNode(true)));
         area.contentEditable = "true";
       } else {
@@ -379,7 +408,7 @@ const texts = JSON.stringify(t.editorPanel);
       } else if (event.key === "Enter" && (editing.field.kind === "text" || mod)) {
         event.preventDefault();
         save();
-      } else if (mod && ["b", "i", "u"].includes(event.key.toLowerCase()) && editing.field.kind !== "rich") {
+      } else if (mod && ["b", "i", "u"].includes(event.key.toLowerCase()) && !marked(editing.field.kind)) {
         // A plain text keeps no marks.
         event.preventDefault();
       } else if (mod && event.key.toLowerCase() === "u") {
@@ -504,10 +533,20 @@ const texts = JSON.stringify(t.editorPanel);
       const section = target?.closest<HTMLElement>(SECTION);
       if (section) post({ type: "factory:select", id: section.id });
 
+      // v3.24: the footer's texts (and the menu's) in the popup too: the editor's layout texts ("footer", "navbar").
+      const layout = section ? null : target?.closest<HTMLElement>(".site-footer, .site-header");
+      const layoutHit = layout && target ? inline.match(layout.matches(".site-footer") ? "footer" : "navbar", layout, target) : undefined;
+      if (layoutHit) {
+        event.preventDefault();
+        event.stopPropagation();
+        inline.start(layoutHit);
+        return;
+      }
+
       // A click of a pointer (not a key on a link): what lies under it.
       const found = event.detail > 0 ? pointed(event.clientX, event.clientY) : undefined;
       // v3.21: a text the editor knows (v3.23: edited in a popup next to it, rich ones with their toolbar).
-      const hit = found && "text" in found ? inline.match(found.section, found.text) : undefined;
+      const hit = found && "text" in found ? inline.match(found.section.id, found.section, found.text) : undefined;
       if (hit) {
         event.preventDefault();
         event.stopPropagation();
@@ -533,11 +572,24 @@ const texts = JSON.stringify(t.editorPanel);
       if (event.detail > 1 && textAt(event)) event.preventDefault();
     });
     document.addEventListener("dblclick", (event) => {
+      // v3.24: a double click on a button the site styles changes its words (one click shows its style).
+      const pressed = channel.active() && !inline.editing() && event.target instanceof Element ? event.target.closest<HTMLElement>(".button") : null;
+      if (pressed) {
+        const owner = pressed.closest<HTMLElement>(SECTION);
+        const container = owner ?? pressed.closest<HTMLElement>(".site-footer, .site-header");
+        const key = owner ? owner.id : container?.matches(".site-footer") ? "footer" : "navbar";
+        const hit = container ? inline.match(key, container, pressed) : undefined;
+        if (hit) {
+          event.preventDefault();
+          inline.start(hit);
+          return;
+        }
+      }
       const section = textAt(event);
       if (section) post(textMessage(section.id));
     });
 
-    const outline = hoverOutline(channel.active, (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement, element)?.element));
+    const outline = hoverOutline(channel.active, (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement.id, sectionElement, element)?.element));
     return {
       /** v3.19: the panel closed: no section in focus, no buttons highlighted, no photo outlined. */
       clear() {

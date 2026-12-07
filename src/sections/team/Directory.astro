@@ -10,6 +10,7 @@ import { toneFor } from "@/site/theme";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/team/_shared.scss";
 import "@/styles/sections/team/_directory.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"team", "directory">;
@@ -35,7 +36,7 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
               <p class="s-team-directory__role">{member.role}</p>
             </div>
           </div>
-          {member.bio && <p class="s-team-directory__bio">{member.bio}</p>}
+          {member.bio && <p class="s-team-directory__bio" set:html={renderMarks(member.bio)}></p>}
           {member.socials && member.socials.length > 0 && (
             <MemberLinks links={member.socials} describedBy={`${section.id}-${member.id}-name`} class="s-team-directory__links" />
           )}

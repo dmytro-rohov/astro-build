@@ -337,5 +337,7 @@ export default {
     italic: "Kursywa",
     undo: "Cofnij",
     redo: "Ponów",
+    clear: "Wyczyść formatowanie",
+    plainOnly: "Ten tekst ma stały wygląd strony: bez pogrubień i kursywy.",
   },
 } satisfies Dictionary;

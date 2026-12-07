@@ -2,6 +2,7 @@
 /** Eyebrow + title (h1 for the first section of a page, else h2) + description. */
 import Stack from "@/components/layouts/Stack.astro";
 import Tag from "@/components/ui/Tag.astro";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   eyebrow?: string;
@@ -20,6 +21,6 @@ const Heading = headingLevel;
   <Stack space="md" class:list={["s-header", `s-header--${align}`, className]}>
     {eyebrow && <Tag variant="primary" class="s-header__eyebrow">{eyebrow}</Tag>}
     {title && <Heading class="s-header__title">{title}</Heading>}
-    {description && <p class="s-header__description">{description}</p>}
+    {description && <p class="s-header__description" set:html={renderMarks(description)}></p>}
   </Stack>
 )}

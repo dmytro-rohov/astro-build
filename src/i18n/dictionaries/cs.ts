@@ -336,5 +336,7 @@ export default {
     italic: "Kurzíva",
     undo: "Zpět",
     redo: "Znovu",
+    clear: "Vymazat formátování",
+    plainOnly: "Tento text má pevný vzhled webu: bez tučného písma a kurzívy.",
   },
 } satisfies Dictionary;

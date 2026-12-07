@@ -9,6 +9,7 @@ import { spotlightOrder, teamColumns } from "@/sections/team/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/team/_shared.scss";
 import "@/styles/sections/team/_spotlight.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"team", "spotlight">;
@@ -32,7 +33,7 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
           <div class="s-team-spotlight__text">
             <NameHeading class="s-team-spotlight__name" id={`${section.id}-${member.id}-name`}>{member.name}</NameHeading>
             <p class="s-team-spotlight__role">{member.role}</p>
-            {member.bio && <p class="s-team-spotlight__bio">{member.bio}</p>}
+            {member.bio && <p class="s-team-spotlight__bio" set:html={renderMarks(member.bio)}></p>}
             {member.socials && member.socials.length > 0 && (
               <MemberLinks links={member.socials} describedBy={`${section.id}-${member.id}-name`} class="s-team-spotlight__links" />
             )}

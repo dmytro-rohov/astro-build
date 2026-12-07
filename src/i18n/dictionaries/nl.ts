@@ -336,5 +336,7 @@ export default {
     italic: "Cursief",
     undo: "Ongedaan maken",
     redo: "Opnieuw",
+    clear: "Opmaak wissen",
+    plainOnly: "Deze tekst houdt de vaste stijl van de site: geen vet of cursief.",
   },
 } satisfies Dictionary;

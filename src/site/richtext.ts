@@ -68,3 +68,17 @@ export function richTextLiteToPlain(value: string): string {
     .replace(/\s*\n\s*/g, " ")
     .trim();
 }
+
+/**
+ * v3.24: a description the client may mark with bold and italic (the editor's toolbar), shown inline: HTML-escaped
+ * first, then **bold** and *italic*; no links and no line breaks (a description is one run of words; a link written in
+ * it stays plain text). Empty for none.
+ */
+export function renderMarks(value: string | null | undefined): string {
+  return value ? emphasis(escapeHtml(value.trim())) : "";
+}
+
+/** v3.24: such a description's words without its marks (meta tags, structured data, alt texts: plain places). */
+export function marksToPlain(value: string): string {
+  return value.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1");
+}

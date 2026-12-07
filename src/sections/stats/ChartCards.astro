@@ -10,6 +10,7 @@ import { areaPath, chartBars, chartSeries, endPoint, linePath } from "@/sections
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/stats/_shared.scss";
 import "@/styles/sections/stats/_chart-cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"stats", "chart-cards">;
@@ -33,7 +34,7 @@ const items = content.items.map((item) => {
         <div class="s-stats-chart__card">
           <dt class="s-stats-chart__label">{item.label}</dt>
           <dd class="s-stats-chart__value" data-counter>{item.value}</dd>
-          {item.description && <dd class="s-stats-chart__description">{item.description}</dd>}
+          {item.description && <dd class="s-stats-chart__description" set:html={renderMarks(item.description)}></dd>}
           <dd class="s-stats-chart__chart" aria-hidden="true">
             {chart === "bars" ? (
               <svg class="s-stats-chart__svg" focusable="false">

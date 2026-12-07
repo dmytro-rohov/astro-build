@@ -151,7 +151,7 @@ test.describe("editor bridge", () => {
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
-    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text", "inline-rich"]);
+    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout"]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
     await cta.click();
@@ -270,6 +270,76 @@ test.describe("editor bridge", () => {
     await area.press("Escape");
     await expect(pop).toHaveCount(0);
     expect(await received(page, "factory:text-edit")).toHaveLength(1);
+  });
+
+  test("texts (v3.24): a description takes bold, a one-line text cannot; the footer's texts and a button's words in the popup too", async ({ page }) => {
+    const hero = sections[0];
+    const description = preview.locator(".hero__description");
+    const heading = preview.locator("h1");
+    const words = async (locator: typeof heading) => (await locator.textContent())!.replace(/\s+/g, " ").trim();
+    const [lead, title, footerLead] = [await words(description), await words(heading), await words(preview.locator(".site-footer__description"))];
+    const button = preview.locator("main .button").first();
+    const label = await words(button);
+    await send(page, {
+      type: "factory:texts",
+      sections: {
+        [hero.id]: [
+          { path: "title", kind: "text", value: title, max: 120 },
+          { path: "description", kind: "textarea", value: lead, max: 400 },
+          { path: "actions[0].label", kind: "text", value: label, max: 40 },
+        ],
+        footer: [{ path: "description", kind: "textarea", value: footerLead, max: 300 }],
+      },
+    }, siteOrigin);
+    const pop = preview.locator(".editor-text-pop");
+    const area = pop.locator(".editor-text-pop__area");
+    const tool = (name: string) => pop.locator(`[data-tool="${name}"]`);
+
+    // A description: the first word bolded with the toolbar, saved with its marks, shown bold on the page.
+    await description.click();
+    await expect(pop).toBeVisible();
+    await expect(tool("bold")).toBeEnabled();
+    await expect(tool("clear")).toBeEnabled();
+    const first = lead.split(" ")[0];
+    await area.evaluate((node, length) => {
+      const range = document.createRange();
+      range.setStart(node.firstChild!, 0);
+      range.setEnd(node.firstChild!, length);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    }, first.length);
+    await tool("bold").click();
+    await expect(tool("bold")).toHaveAttribute("aria-pressed", "true");
+    await pop.locator("[data-save]").click();
+    await expect.poll(() => received(page, "factory:text-edit")).toHaveLength(1);
+    expect((await received(page, "factory:text-edit"))[0].data).toEqual({
+      type: "factory:text-edit", section: hero.id, path: "description", value: `**${first}**${lead.slice(first.length)}`,
+    });
+    await expect(description.locator("b, strong")).toHaveText(first);
+
+    // A one-line text: the marks unavailable, saying why; undo and redo still there.
+    await heading.click();
+    await expect(tool("bold")).toBeDisabled();
+    await expect(tool("italic")).toBeDisabled();
+    expect(await tool("bold").getAttribute("title")).toMatch(/: ./);
+    await expect(tool("undo")).toBeEnabled();
+    await area.press("Escape");
+
+    // The footer's description: the edit comes back as the footer's.
+    await preview.locator(".site-footer__description").click();
+    await expect(area).toHaveText(footerLead);
+    await area.fill("Nowy opis w stopce");
+    await pop.locator("[data-save]").click();
+    await expect.poll(() => received(page, "factory:text-edit")).toHaveLength(2);
+    expect((await received(page, "factory:text-edit"))[1].data).toEqual({ type: "factory:text-edit", section: "footer", path: "description", value: "Nowy opis w stopce" });
+
+    // A button's words: a double click (one click still reports its kind).
+    await button.dblclick();
+    await expect(area).toHaveText(label);
+    await area.fill("Zacznij teraz");
+    await pop.locator("[data-save]").click();
+    await expect.poll(() => received(page, "factory:text-edit")).toHaveLength(3);
+    expect((await received(page, "factory:text-edit"))[2].data).toEqual({ type: "factory:text-edit", section: hero.id, path: "actions[0].label", value: "Zacznij teraz" });
   });
 
   test("messages from another origin are ignored", async ({ page }) => {

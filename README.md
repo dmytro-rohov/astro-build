@@ -1336,6 +1336,17 @@ copy of what the page shows), the same toolbar over it, the counter, "Anuluj" an
 its outline while the popup is open; once saved, the page shows the new words until it is built again. Keys, pasting
 and the saved format are as in v3.21 and v3.22; the messages are unchanged.
 
+**Descriptions with marks, a fuller toolbar (v3.24).** The client's descriptions (every editable `textarea` field:
+sections' and items' descriptions, quotes, bios, points, milestones, the footer's description and text) are shown
+with `renderMarks` (`src/site/richtext.ts`: HTML-escaped, then `**bold**` and `*italic*`; no links, no line breaks;
+`marksToPlain` for plain places), so the popup gives them bold and italic too. The popup's toolbar: bold, italic,
+clear formatting, undo, redo (`editorPanel.clear`; a one-line text shows the first three unavailable,
+`editorPanel.plainOnly` says why). The popup never goes under the editor's panel (`popupPlace`: the side with more
+room, narrower when it must, always inside the window) and sits over everything. The footer's texts open it too
+(`factory:texts` may carry `footer` and `navbar`; the edit comes back with that section), and a double click on a
+button the site styles changes its words (one click still shows its style). `features`: `inline-marks`,
+`inline-layout`.
+
 **The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
 keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
 between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button

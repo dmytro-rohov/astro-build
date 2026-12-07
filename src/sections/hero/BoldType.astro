@@ -14,6 +14,7 @@ import { getAsset } from "@/site/assets";
 import { titleScale } from "@/sections/hero/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/hero/_bold-type.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"hero", "bold-type">;
@@ -38,7 +39,7 @@ const Heading = headingLevel;
         </Button>
       )}
     </div>
-    {content.description && <p class="s-hero-bold__description">{content.description}</p>}
+    {content.description && <p class="s-hero-bold__description" set:html={renderMarks(content.description)}></p>}
     {image && (
       <div class="s-hero-bold__media">
         <Img

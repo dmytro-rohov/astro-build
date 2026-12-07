@@ -12,6 +12,7 @@ import { getAsset } from "@/site/assets";
 import { titleScale } from "@/sections/hero/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/hero/_offset-card.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"hero", "offset-card">;
@@ -44,7 +45,7 @@ const hasCard = Boolean(content.description || content.primaryAction || content.
     )}
     {hasCard && (
       <div class="s-hero-offset__card">
-        {content.description && <p class="s-hero-offset__description">{content.description}</p>}
+        {content.description && <p class="s-hero-offset__description" set:html={renderMarks(content.description)}></p>}
         <Actions primary={content.primaryAction} secondary={content.secondaryAction} />
       </div>
     )}
