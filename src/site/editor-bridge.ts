@@ -402,3 +402,36 @@ export function previewLabel(hostname: string): string {
 export function editorPanelUrls(origin: string, label: string): { panel: string; access: string } {
   return { panel: `${origin}/edycja/${label}`, access: `${origin}/edycja/${label}/dostep` };
 }
+
+/**
+ * The panel beside a preview in its tab, moved by its handle: how far it stands from the edge it opens at (the inline
+ * end, the right on a left-to-right site) as a share of the room beside it: 0 at that edge, 1 at the other one, 0.5 in
+ * the middle. A share, not pixels, so the panel stays inside the window at any width. `offset` is its distance from
+ * that edge in pixels, `room` the window's width less the panel's (none: the panel stays at its edge).
+ */
+export function panelShift(offset: number, room: number): number {
+  if (!(room > 0)) return 0;
+  return Math.min(1, Math.max(0, offset / room));
+}
+
+/** Let go within `distance` pixels of an edge or the middle of the window, the panel docks there. */
+export function snapPanelShift(shift: number, room: number, distance: number): number {
+  return [0, 0.5, 1].find((spot) => Math.abs(shift - spot) * Math.max(0, room) <= distance) ?? shift;
+}
+
+/**
+ * An arrow key moves the panel to the next of `steps` even places on that side (1: away from its edge, -1: back), so a
+ * panel let go anywhere comes back to the middle and the edges.
+ */
+export function stepPanelShift(shift: number, toward: 1 | -1, steps = 10): number {
+  const at = shift * steps;
+  // The tolerance: a shift saved as 0.3 is 2.9999… or 3.0000…1 steps.
+  const next = toward > 0 ? Math.floor(at + 1e-6) + 1 : Math.ceil(at - 1e-6) - 1;
+  return Math.min(1, Math.max(0, next / steps));
+}
+
+/** The panel's place kept in the browser (localStorage): a share from 0 to 1, 0 (its edge) for anything else. */
+export function parsePanelShift(value: string | null | undefined): number {
+  const shift = Number(value);
+  return value && Number.isFinite(shift) ? Math.min(1, Math.max(0, shift)) : 0;
+}

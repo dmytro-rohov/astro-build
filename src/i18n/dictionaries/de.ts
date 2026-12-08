@@ -330,6 +330,7 @@ export default {
     close: "Bearbeitungsleiste schließen",
     panel: "Bearbeitungsleiste von Mytko Factory",
     attach: "Bearbeitungsleiste zurück auf die Seite holen",
+    drag: "Bearbeitungsleiste verschieben",
     save: "Speichern",
     cancel: "Abbrechen",
     bold: "Fett",

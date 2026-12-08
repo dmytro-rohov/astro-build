@@ -331,6 +331,7 @@ export default {
     close: "Zamknij panel edycji",
     panel: "Panel edycji Mytko Factory",
     attach: "Przywróć panel edycji na stronę",
+    drag: "Przeciągnij panel",
     save: "Zapisz",
     cancel: "Anuluj",
     bold: "Pogrubienie",

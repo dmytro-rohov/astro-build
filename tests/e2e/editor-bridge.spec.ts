@@ -35,6 +35,15 @@ const editorPage = (siteUrl: string) => `<!doctype html>
 
 const intruderPage = `<!doctype html><html lang="en"><title>Intruder</title><link rel="icon" href="data:,"></html>`;
 
+/**
+ * The preview in its own tab (v3.19): the editor's pages its bridge frames under a preview host, the check that lets
+ * the visitor edit and a panel page that does nothing.
+ */
+const tabLabel = "demo-a";
+const tabPage = (url: string) => url.endsWith("/dostep")
+  ? `<!doctype html><html lang="en"><title>Access</title><link rel="icon" href="data:,"><script>parent.postMessage({ type: "factory:access", edit: true }, "*");</script></html>`
+  : `<!doctype html><html lang="en"><title>Panel</title><link rel="icon" href="data:,"><p>Panel</p></html>`;
+
 /** Messages of one type the editor page has received. */
 const received = (page: Page, type: string) => page.evaluate((type) => window.received.filter((message) => message.data?.type === type), type);
 
@@ -60,7 +69,8 @@ test.describe("editor bridge", () => {
     siteOrigin = new URL(baseURL!).origin;
     editor = http.createServer((request, response) => {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      response.end(request.url === "/intruder" ? intruderPage : editorPage(`${siteOrigin}/`));
+      const url = request.url ?? "/";
+      response.end(url === "/intruder" ? intruderPage : url.startsWith(`/edycja/${tabLabel}`) ? tabPage(url) : editorPage(`${siteOrigin}/`));
     });
     await new Promise<void>((resolve) => editor.listen(Number(new URL(editorOrigin).port), "127.0.0.1", resolve));
   });
@@ -364,6 +374,72 @@ test.describe("editor bridge", () => {
     const headers = (await request.get("/")).headers();
     expect(headers["content-security-policy"]).toBe(`frame-ancestors ${editorOrigin}`);
     expect(headers["x-frame-options"]).toBeUndefined();
+  });
+
+  test("the panel in a tab: its handle drags it across the window and docks it, keys move it, its place is kept", async ({ page }) => {
+    // The preview on its own under a preview host (Chrome sends *.localhost to this machine); no sliding, so every
+    // place is final at once.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(Object.assign(new URL(siteOrigin), { hostname: `${tabLabel}.preview.localhost` }).href);
+    const launcher = page.locator(".factory-edit-launcher");
+    const panel = page.locator("#factory-edit-panel");
+    const handle = panel.locator(".factory-edit-panel__handle");
+    await launcher.click();
+    await expect(panel).toHaveClass(/is-open/);
+    await expect(handle).toHaveAccessibleName("Drag the panel");
+
+    const room = await panel.evaluate((element: HTMLElement) => document.documentElement.clientWidth - element.offsetWidth);
+    const at = (left: number) => expect.poll(async () => Math.abs((await panel.boundingBox())!.x - left)).toBeLessThan(1);
+    const drag = async (dx: number, via?: { dx: number; dy: number }) => {
+      const grip = (await handle.boundingBox())!;
+      const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      if (via) await page.mouse.move(x + via.dx, y + via.dy, { steps: 4 });
+      await page.mouse.move(x + dx, y, { steps: 6 });
+      await expect(page.locator("html")).toHaveAttribute("data-editor-drag", "");
+      await page.mouse.up();
+      await expect(page.locator("html")).not.toHaveAttribute("data-editor-drag");
+    };
+    await at(room);
+
+    // Toward the middle, down over the panel's own frame on the way (the handle keeps the pointer), let go near the
+    // middle: it docks there, the round button beside it on its left.
+    await drag(-room / 2 + 25, { dx: -room / 4, dy: 300 });
+    await at(room / 2);
+    expect((await launcher.boundingBox())!.x).toBeLessThan(room / 2);
+    // Past the left edge: at the left edge, the button on its right.
+    await drag(-room);
+    await at(0);
+    const width = (await panel.boundingBox())!.width;
+    expect((await launcher.boundingBox())!.x).toBeGreaterThan(width);
+    expect(await page.evaluate(() => localStorage.getItem("factory-editor:panel-shift"))).toBe("1.0000");
+
+    // Closed, it leaves past its nearer edge; opened again after a reload, it is where it was left.
+    await launcher.click();
+    expect(await panel.evaluate((element) => element.getBoundingClientRect().right)).toBeLessThan(1);
+    await page.reload();
+    await launcher.click();
+    await expect(panel).toHaveClass(/is-open/);
+    await at(0);
+
+    // Keys: End to the right edge, ArrowLeft a tenth of the way, Home to the left edge; a double click back to the right.
+    await handle.press("End");
+    await at(room);
+    await handle.press("ArrowLeft");
+    await at(room * 0.9);
+    await handle.press("Home");
+    await at(0);
+    await handle.dblclick();
+    await at(room);
+    expect(await page.evaluate(() => localStorage.getItem("factory-editor:panel-shift"))).toBeNull();
+
+    // Phones: the panel takes the whole screen, without a handle, wherever it was left.
+    await handle.press("Home");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(handle).toBeHidden();
+    await at(0);
+    expect((await panel.boundingBox())!.width).toBe(390);
   });
 });
 

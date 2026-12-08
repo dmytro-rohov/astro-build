@@ -266,8 +266,11 @@
 
   // v3.19: the preview in its own tab, for its owner: a round button in the corner slides in the editor's panel (a
   // frame of the editor's page) from the right. In the Factory's own colors on every site, over everything of the site.
+  // Its handle moves the panel anywhere across the window: --factory-edit-shift (set by the bridge) is how far it stands
+  // from the edge it opens at (the inline end), a share of the room beside it: 0 there, 1 at the other edge.
   :root {
     --factory-edit-width: clamp(24rem, 32vw, 34rem);
+    --factory-edit-shift: 0;
   }
 
   .factory-edit-launcher {
@@ -328,9 +331,10 @@
       }
     }
 
-    // Open: the button closes the panel, beside it.
+    // Open: the button closes the panel, beside it, on its side toward the middle of the window (wherever its handle
+    // left it).
     &[aria-expanded="true"] {
-      inset-inline-end: calc(var(--factory-edit-width) + 1rem);
+      inset-inline-end: calc(var(--factory-edit-shift) * (100% - var(--factory-edit-width)) + var(--factory-edit-width) + 1rem);
       border-color: #2f3e31;
       background: #111813;
       color: #edf4ee;
@@ -343,30 +347,51 @@
         display: block;
       }
     }
+
+    // The panel nearer the other edge: the button on its side toward the middle.
+    &[aria-expanded="true"][data-side="start"] {
+      inset-inline-end: calc(var(--factory-edit-shift) * (100% - var(--factory-edit-width)) - 4.5rem);
+    }
   }
 
   .factory-edit-panel {
+    // Closed, it is out of the window past its nearer edge: which way (1: right, -1: left) and how far it stands from
+    // that edge (a share of the room beside it).
+    --factory-edit-out: 1;
+    --factory-edit-gap: var(--factory-edit-shift);
+
     position: fixed;
     z-index: 2147483645;
     inset-block: 0;
-    inset-inline-end: 0;
+    inset-inline-end: calc(var(--factory-edit-shift) * (100% - var(--factory-edit-width)));
+    display: flex;
+    flex-direction: column;
     width: var(--factory-edit-width);
     max-width: 100vw;
-    border-inline-start: 1px solid #22302a;
+    border-inline: 1px solid #22302a;
     background: #0b110d;
-    box-shadow: -1.5rem 0 3rem rgb(0 0 0 / 35%);
-    transform: translateX(100%);
+    box-shadow: 0 0 3rem 0.5rem rgb(0 0 0 / 35%);
+    transform: translateX(calc(var(--factory-edit-out) * (100% + var(--factory-edit-gap) * (100vw - var(--factory-edit-width)))));
     visibility: hidden;
-    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), inset-inline-end 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s;
 
     [dir="rtl"] & {
-      transform: translateX(-100%);
+      --factory-edit-out: -1;
+    }
+
+    &[data-side="start"] {
+      --factory-edit-out: -1;
+      --factory-edit-gap: calc(1 - var(--factory-edit-shift));
+    }
+
+    [dir="rtl"] &[data-side="start"] {
+      --factory-edit-out: 1;
     }
 
     &.is-open {
       transform: none;
       visibility: visible;
-      transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+      transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), inset-inline-end 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
     }
 
     // Opened again right after the page loaded again (the site was built again): no sliding in.
@@ -375,11 +400,73 @@
     }
   }
 
+  // Under the handle, the rest of the panel's height.
   .factory-edit-panel__frame {
     display: block;
+    flex: 1;
     width: 100%;
-    height: 100%;
+    min-height: 0;
     border: 0;
+  }
+
+  // The panel's handle: a strip over the editor's page, grabbed to move the panel across the window (or focused and
+  // moved with the arrow keys, Home and End).
+  .factory-edit-panel__handle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 100%;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-block-end: 1px solid #22302a;
+    background: #111813;
+    color: #98a49a;
+    cursor: grab;
+    touch-action: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      background: #1a241d;
+      color: #b7e34d;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #79bf55;
+      outline-offset: -2px;
+      color: #b7e34d;
+    }
+
+    svg {
+      width: 2.5rem;
+      height: 0.75rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.25;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  // While the panel is dragged: it follows the pointer without sliding behind it, nothing is selected, the hand grabs
+  // everywhere, and no frame (the panel's, a site's map) takes the pointer.
+  [data-editor-drag] {
+    user-select: none;
+  }
+
+  [data-editor-drag],
+  [data-editor-drag] * {
+    cursor: grabbing !important;
+  }
+
+  [data-editor-drag] iframe {
+    pointer-events: none;
+  }
+
+  [data-editor-drag] .factory-edit-panel,
+  [data-editor-drag] .factory-edit-launcher {
+    transition: none;
   }
 
   // Phones: the panel takes the whole screen and closes with its own button.
@@ -394,6 +481,10 @@
     }
 
     .factory-edit-launcher[aria-expanded="true"] {
+      display: none;
+    }
+
+    .factory-edit-panel__handle {
       display: none;
     }
   }

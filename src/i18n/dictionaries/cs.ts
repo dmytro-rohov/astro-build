@@ -330,6 +330,7 @@ export default {
     close: "Zavřít panel úprav",
     panel: "Panel úprav Mytko Factory",
     attach: "Vrátit panel úprav na stránku",
+    drag: "Přetáhnout panel",
     save: "Uložit",
     cancel: "Zrušit",
     bold: "Tučně",

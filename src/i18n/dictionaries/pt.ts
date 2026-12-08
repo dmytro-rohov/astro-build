@@ -330,6 +330,7 @@ export default {
     close: "Fechar o painel de edição",
     panel: "Painel de edição da Mytko Factory",
     attach: "Trazer o painel de edição de volta à página",
+    drag: "Arrastar o painel",
     save: "Guardar",
     cancel: "Cancelar",
     bold: "Negrito",
