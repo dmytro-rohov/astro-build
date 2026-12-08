@@ -1,5 +1,6 @@
 ---
 import "@/styles/components/_accordion.scss";
+import { renderMarks } from "@/site/richtext";
 
 export type AccordionItem = {
   title: string;
@@ -36,7 +37,7 @@ const {
     <details class="accordion__item" open={item.open}>
       <summary class="accordion__summary">
         <span class="accordion__title">
-          {item.title}
+          <Fragment set:html={renderMarks(item.title)} />
         </span>
 
         <span class="accordion__icon" aria-hidden="true"></span>

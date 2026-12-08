@@ -14,6 +14,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_mosaic.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "mosaic">;
@@ -32,7 +33,7 @@ const align = props.align ?? "left";
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={align} />
     <div class="s-mosaic">
-      <Lightbox label={content.title} enabled={lightbox}>
+      <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
         <ul class="s-mosaic__list">
           {content.items.map((item, index) => {
             const tile = tiles[index];
@@ -46,9 +47,9 @@ const align = props.align ?? "left";
                     aspect={tile === "wide" ? [2, 1] : [1, 1]}
                     widths={tile ? [480, 800, 1200] : [320, 480, 640]}
                     sizes={tile ? tileSizes(2, 1) : tileSizes(4, 2)}
-                    label={format(t.lightbox.item, { title: content.title, number: index + 1, count })}
+                    label={format(t.lightbox.item, { title: marksToPlain(content.title), number: index + 1, count })}
                   />
-                  {item.caption && <figcaption class="s-gallery__label">{item.caption}</figcaption>}
+                  {item.caption && <figcaption class="s-gallery__label"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
                 </figure>
               </li>
             );

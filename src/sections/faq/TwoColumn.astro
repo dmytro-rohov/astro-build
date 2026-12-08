@@ -6,6 +6,7 @@ import Stack from "@/components/layouts/Stack.astro";
 import JsonLd from "@/sections/faq/JsonLd.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/faq/_two-column.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"faq">;
@@ -23,7 +24,7 @@ const QuestionHeading = headingLevel === "h1" ? "h2" : "h3";
     <ul class="s-faq-columns">
       {content.items.map((item) => (
         <li class="s-faq-columns__item">
-          <QuestionHeading class="s-faq-columns__question">{item.question}</QuestionHeading>
+          <QuestionHeading class="s-faq-columns__question"><Fragment set:html={renderMarks(item.question)} /></QuestionHeading>
           <RichText text={item.answer} />
         </li>
       ))}

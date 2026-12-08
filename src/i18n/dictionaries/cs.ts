@@ -338,6 +338,8 @@ export default {
     undo: "Zpět",
     redo: "Znovu",
     clear: "Vymazat formátování",
-    plainOnly: "Tento text má pevný vzhled webu: bez tučného písma a kurzívy.",
+    plainOnly: "Toto pole obsahuje data (číslo, cenu, čas): bez tučného písma a kurzívy.",
+    done: "Hotovo",
+    resize: "Přetažením změníte šířku panelu",
   },
 } satisfies Dictionary;

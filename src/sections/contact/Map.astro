@@ -17,6 +17,7 @@ import { format, t } from "@/i18n";
 import { addressLine, contactDetails, contactHeader, directionsHref } from "@/sections/contact/details";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/contact/_map.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"contact", "map">;
@@ -56,7 +57,7 @@ const PlaceHeading = headingLevel === "h1" ? "h2" : "h3";
       </div>
       {(details.length > 0 || directions) && (
         <div class="s-contact-map__place">
-          <PlaceHeading class="s-contact-map__name">{name}</PlaceHeading>
+          <PlaceHeading class="s-contact-map__name"><Fragment set:html={renderMarks(name)} /></PlaceHeading>
           {details.length > 0 && <DetailList details={details} look="compact" />}
           {directions && (
             <Button href={directions} variant="secondary" size="sm" class="s-contact-map__directions">

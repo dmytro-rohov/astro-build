@@ -10,6 +10,7 @@ import Button from "@/components/ui/Button.astro";
 import { t } from "@/i18n";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/pricing/_minimal.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"pricing">;
@@ -28,14 +29,14 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.plans.map((plan) => (
         <li class:list={["s-plan-column", plan.highlighted && "s-plan-column--highlighted"]}>
           <div class="s-plan-column__head">
-            <PlanHeading class="s-plan-column__name">{plan.name}</PlanHeading>
+            <PlanHeading class="s-plan-column__name"><Fragment set:html={renderMarks(plan.name)} /></PlanHeading>
             {plan.highlighted && <p class="s-plan-column__badge">{t.sections.popularPlan}</p>}
           </div>
           <p class="s-plan-column__price">
             <span class="s-plan-column__amount">{plan.price}</span>
             {plan.period && <span class="s-plan-column__period">{plan.period}</span>}
           </p>
-          {plan.description && <p class="s-plan-column__description">{plan.description}</p>}
+          {plan.description && <p class="s-plan-column__description"><Fragment set:html={renderMarks(plan.description)} /></p>}
           {plan.features.length > 0 && (
             <ul class="s-plan-column__features">
               {plan.features.map((feature) => <li>{feature}</li>)}
@@ -43,12 +44,12 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
           )}
           {plan.action && (
             <div class="s-plan-column__action">
-              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"}>{plan.action.label}</Button>
+              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
             </div>
           )}
         </li>
       ))}
     </ul>
-    {content.note && <p class="s-plan-columns__note">{content.note}</p>}
+    {content.note && <p class="s-plan-columns__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

@@ -1347,6 +1347,22 @@ room, narrower when it must, always inside the window) and sits over everything.
 button the site styles changes its words (one click still shows its style). `features`: `inline-marks`,
 `inline-layout`.
 
+**Every text with marks, changes shown at once (v3.26).** Every word text the client edits (headings, eyebrows,
+buttons' words, names, roles, captions, questions, descriptions...) is shown with `renderMarks` (`src/site/marks.ts`,
+re-exported by `src/site/richtext.ts`): `**bold**`, `*italic*`, HTML-escaped; words with marks sit in a
+`<span class="marks">` and a text the site shows bold (a heading) with words the client un-bolded shows those
+regular (`.marks` in base typography). Plain places (alt and aria texts, initials, the FAQ's structured data) use
+`marksToPlain`. Data fields (`PLAIN_FIELDS`: numbers, prices, times, years, the wordmark, a frame's title) take no
+marks: the popup shows bold and italic unavailable for them (`editorPanel.plainOnly`). `npm run test:marks` marks every
+editable text of the catalog site, builds it and fails on any asterisk or HTML left in words, attributes or
+structured data. The popup takes the text's own weight and slant (a bold heading opens with bold pressed; un-bolding
+a word sets it apart), every change shows on the page at once (`renderMarks`, as it will be built), "Gotowe"
+(`editorPanel.done`) keeps it and sends `factory:text-edit` (the editor saves by itself), "Anuluj" or Escape puts the
+text back. A preview build allows `style-src-attr 'unsafe-inline'` (the browser un-bolds with style attributes);
+production builds keep the strict policy. The panel's side edges change its width (`.factory-edit-panel__resize`,
+`editorPanel.resize`: dragged, the arrow keys, a double click back to its own width; kept in localStorage).
+`features`: `marks-all`, `inline-live`.
+
 **The panel in a window of its own (v3.20).** The panel may move to a separate window (`factory:detach`): the page
 keeps its frame, hidden, which the editor loads as `<editor>/edycja/<label>?relay=1` after a reload and which relays
 between the window and the page; the page stays in the editor's hands (clicks select sections) and the round button
@@ -1467,8 +1483,12 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.25** (`3.25.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.26** (`3.26.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.26.0: every word text takes bold and italic (headings, eyebrows, buttons' words...; data fields stay plain), the text
+popup shows the text's own look and every change on the page at once, "Gotowe" instead of "Zapisz", the editor panel's
+width changes by its side edges ([Editor Preview Bridge](#editor-preview-bridge), "Every text with marks").
 
 v3.25.0: the editor panel on the preview tab moves anywhere across the window (dragged or with the keys, docked
 at an edge or the middle, its place kept; [Editor Preview Bridge](#editor-preview-bridge), "Moving the panel");

@@ -40,7 +40,7 @@ const last = content.steps.length - 1;
           </span>
           <div class="s-process__body">
             {step.duration && <p class="s-process__duration">{step.duration}</p>}
-            <StepHeading class="s-process__title">{step.title}</StepHeading>
+            <StepHeading class="s-process__title"><Fragment set:html={renderMarks(step.title)} /></StepHeading>
             <p class="s-process__description" set:html={renderMarks(step.description)}></p>
           </div>
         </li>

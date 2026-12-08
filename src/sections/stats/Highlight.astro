@@ -26,13 +26,13 @@ const hasHeader = Boolean(content.eyebrow || content.title || content.descriptio
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align="left" class="s-stats-highlight__header" />
     <dl class:list={["s-stats-highlight__list", `s-stats-highlight__list--others-${others.length}`]}>
       <div class="s-stats-highlight__main">
-        <dt class="s-stats-highlight__main-label">{main.label}</dt>
+        <dt class="s-stats-highlight__main-label"><Fragment set:html={renderMarks(main.label)} /></dt>
         <dd class:list={["s-stats-highlight__main-value", { "s-stats-highlight__main-value--long": main.value.length > 7 }]} data-counter>{main.value}</dd>
         {main.description && <dd class="s-stats-highlight__main-description" set:html={renderMarks(main.description)}></dd>}
       </div>
       {others.map((item) => (
         <div class="s-stats-highlight__item">
-          <dt class="s-stats-highlight__label">{item.label}</dt>
+          <dt class="s-stats-highlight__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class="s-stats-highlight__value" data-counter>{item.value}</dd>
         </div>
       ))}

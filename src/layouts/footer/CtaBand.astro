@@ -39,10 +39,10 @@ const label = content.ctaAction?.label ?? t.footer.getInTouch;
     </div>
   )}
   <div class="site-footer__band-text">
-    <h2 class="site-footer__band-title">{content.ctaTitle ?? t.footer.ctaTitle}</h2>
+    <h2 class="site-footer__band-title" set:html={renderMarks(content.ctaTitle ?? t.footer.ctaTitle)}></h2>
     {content.ctaText && <p class="site-footer__band-lead" set:html={renderMarks(content.ctaText)}></p>}
   </div>
-  {href && <Button href={href} size="lg" class="site-footer__band-button">{label}</Button>}
+  {href && <Button href={href} size="lg" class="site-footer__band-button"><Fragment set:html={renderMarks(label)} /></Button>}
 </div>
 
 <Columns {...Astro.props} />

@@ -7,6 +7,7 @@ import Icon from "@/components/media/Icon.astro";
 import Link from "@/components/ui/Link.astro";
 import type { ContactDetail } from "@/sections/contact/details";
 import "@/styles/sections/contact/_details.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   details: ContactDetail[];
@@ -22,7 +23,7 @@ const { details, look = "badges", class: className } = Astro.props;
     <li class="s-contact-details__item">
       <span class="s-contact-details__icon"><Icon name={detail.icon} size={look === "compact" ? "1.125rem" : "1.25rem"} /></span>
       <span class="s-contact-details__text">
-        <span class:list={["s-contact-details__label", look === "compact" && "visually-hidden"]}>{detail.label}</span>
+        <span class:list={["s-contact-details__label", look === "compact" && "visually-hidden"]}><Fragment set:html={renderMarks(detail.label)} /></span>
         {detail.href ? (
           <Link href={detail.href} class="s-contact-details__value s-contact-details__value--link">{detail.value}</Link>
         ) : detail.lines ? (

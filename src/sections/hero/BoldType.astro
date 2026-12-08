@@ -29,12 +29,12 @@ const Heading = headingLevel;
 
 <SectionShell id={section.id} type="hero" variant="bold-type" tone={props.tone} spacing={props.spacing} defaultSpacing="md" width="xl">
   <div class:list={["s-hero-bold", `s-hero-bold--${titleScale(content.title)}`, image && "s-hero-bold--with-image"]}>
-    {content.eyebrow && <Tag variant="primary" class="s-hero-bold__eyebrow">{content.eyebrow}</Tag>}
+    {content.eyebrow && <Tag variant="primary" class="s-hero-bold__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></Tag>}
     <div class="s-hero-bold__headline">
-      <Heading class="s-hero-bold__title">{content.title}</Heading>
+      <Heading class="s-hero-bold__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
       {content.primaryAction && (
         <Button href={content.primaryAction.href} size="lg" class="s-hero-bold__pill">
-          {content.primaryAction.label}
+          <Fragment set:html={renderMarks(content.primaryAction.label)} />
           <span class="s-hero-bold__arrow"><Icon name="arrow-right" size="1.125em" /></span>
         </Button>
       )}
@@ -57,7 +57,7 @@ const Heading = headingLevel;
     )}
     {content.secondaryAction && (
       <Button href={content.secondaryAction.href} variant="ghost" size="lg" class="s-hero-bold__link">
-        {content.secondaryAction.label}
+        <Fragment set:html={renderMarks(content.secondaryAction.label)} />
       </Button>
     )}
     {content.highlights && <Highlights items={content.highlights} />}

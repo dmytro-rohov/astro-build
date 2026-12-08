@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  popupPlace, previewLabel, richTextOf, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
+  popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
 import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 
@@ -226,7 +226,7 @@ describe("v3.21 texts in place", () => {
   test("the words as shown: rich marks and links dropped, white space as one space", () => {
     expect(shownText("  Matematyka\n bez   stresu ")).toBe("Matematyka bez stresu");
     expect(shownText("Lekcje **online** i *w domu*, [zapisz się](https://x.pl)", "rich")).toBe("Lekcje online i w domu, zapisz się");
-    expect(shownText("**not rich**", "text")).toBe("**not rich**");
+    expect(shownText("**not rich**", "text")).toBe("not rich");
   });
 
   test("the field an element shows, nothing for other words", () => {
@@ -285,7 +285,7 @@ describe("v3.24 descriptions with marks, the popup beside the panel", () => {
 
   test("a description's words as shown: marks dropped, links kept as written (a description has none)", () => {
     expect(shownText("Uczę **spokojnie** i *krok po kroku*", "textarea")).toBe("Uczę spokojnie i krok po kroku");
-    expect(shownText("**tytuł**", "text")).toBe("**tytuł**");
+    expect(shownText("**tytuł**", "text")).toBe("tytuł");
     expect(textFieldOf("Uczę spokojnie", [{ path: "items[0].description", kind: "textarea", value: "Uczę **spokojnie**" }])?.path).toBe("items[0].description");
   });
 
@@ -309,5 +309,32 @@ describe("v3.24 descriptions with marks, the popup beside the panel", () => {
     expect(popupPlace({ left: 50, top: 300, right: 250, bottom: 340 }, pop, view, wide)).toEqual({ top: 350, left: 8, maxWidth: 282 });
     // A panel over most of the window (a phone): the popup over the page as usual.
     expect(popupPlace({ left: 20, top: 300, right: 300, bottom: 340 }, { width: 360, height: 200 }, { width: 390, height: 800 }, { left: 0, top: 0, right: 390, bottom: 800 })).toEqual({ top: 350, left: 20 });
+  });
+});
+
+describe("v3.26 every text with marks: the popup's look back to the marks", () => {
+  const run = (text: string, bold = false, italic = false) => ({ text, bold, italic });
+
+  test("a text shown regular: bold and italic words marked, the marks hugging the words", () => {
+    expect(runsToMarks([run("Uczę "), run("spokojnie ", true), run("i "), run("krok", false, true)], { bold: false, italic: false })).toBe("Uczę **spokojnie** i *krok*");
+    expect(runsToMarks([run("raz", true, true), run(" dwa")], { bold: false, italic: false })).toBe("***raz*** dwa");
+    expect(runsToMarks([run("  Bez   znaczników  ")], { bold: false, italic: false })).toBe("Bez znaczników");
+  });
+
+  test("a heading shown bold: no marks while every word is bold, the bold ones marked once some are not", () => {
+    expect(runsToMarks([run("Buduj ", true), run("szybciej", true)], { bold: true, italic: false })).toBe("Buduj szybciej");
+    expect(runsToMarks([run("Buduj ", true), run("szybciej"), run(" strony", true)], { bold: true, italic: false })).toBe("**Buduj** szybciej **strony**");
+    // Spaces between bold words keep one bold stretch.
+    expect(runsToMarks([run("Buduj", true), run(" "), run("strony", true), run(" teraz")], { bold: true, italic: false })).toBe("**Buduj strony** teraz");
+  });
+
+  test("an italic text keeps no italic marks; a description keeps its line breaks", () => {
+    expect(runsToMarks([run("cała ", false, true), run("kursywa", true, true)], { bold: false, italic: true })).toBe("cała **kursywa**");
+    expect(runsToMarks([run("Pierwsza "), run("\n"), run("druga", true)], { bold: false, italic: false }, { multiline: true })).toBe("Pierwsza\n**druga**");
+  });
+
+  test("the words as the page shows them: marks dropped for matching, every kind", () => {
+    expect(shownText("**Buduj** szybciej", "text")).toBe("Buduj szybciej");
+    expect(textFieldOf("Buduj szybciej", [{ path: "title", kind: "text", value: "**Buduj** szybciej" }])?.path).toBe("title");
   });
 });

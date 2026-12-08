@@ -41,17 +41,17 @@ const layoutProps = image ? ({ ratio: "text-media", gap: "2xl", align: "center" 
 >
   <Layout {...layoutProps}>
     <Stack class="hero__content" space="lg">
-      {content.eyebrow && <Tag variant="primary" class="hero__eyebrow">{content.eyebrow}</Tag>}
+      {content.eyebrow && <Tag variant="primary" class="hero__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></Tag>}
 
       <Stack space="md">
-        <Heading class="hero__title">{content.title}</Heading>
+        <Heading class="hero__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
         {content.description && <p class="hero__description" set:html={renderMarks(content.description)}></p>}
       </Stack>
 
       {hasActions && (
         <Cluster class="hero__actions" gap="md">
-          {content.primaryAction && <Button href={content.primaryAction.href} size="lg">{content.primaryAction.label}</Button>}
-          {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg">{content.secondaryAction.label}</Button>}
+          {content.primaryAction && <Button href={content.primaryAction.href} size="lg"><Fragment set:html={renderMarks(content.primaryAction.label)} /></Button>}
+          {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
         </Cluster>
       )}
     </Stack>

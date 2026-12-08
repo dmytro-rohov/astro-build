@@ -14,6 +14,7 @@ import { hoursRows } from "@/site/hours";
 import { contactDetails, contactHeader } from "@/sections/contact/details";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/contact/_info-columns.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"contact", "info-columns">;
@@ -42,7 +43,7 @@ const ColumnHeading = headingLevel === "h1" ? "h2" : "h3";
         {details.map((detail) => (
           <li class="s-contact-columns__item">
             <span class="s-contact-columns__icon"><Icon name={detail.icon} size="1.625rem" /></span>
-            <ColumnHeading class="s-contact-columns__title">{detail.label}</ColumnHeading>
+            <ColumnHeading class="s-contact-columns__title"><Fragment set:html={renderMarks(detail.label)} /></ColumnHeading>
             {detail.kind === "hours" ? (
               <ul class="s-contact-columns__hours">
                 {hours.map((row) => (

@@ -8,6 +8,7 @@ import { balancedRow } from "@/sections/team/layout";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/team/_shared.scss";
 import "@/styles/sections/team/_compact.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"team">;
@@ -27,8 +28,8 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.members.map((member) => (
         <li class="s-people__item">
           <Avatar name={member.name} photo={member.photo} widths={[128, 256]} sizes="8rem" decorative class="s-people__photo" />
-          <NameHeading class="s-people__name">{member.name}</NameHeading>
-          <p class="s-people__role">{member.role}</p>
+          <NameHeading class="s-people__name"><Fragment set:html={renderMarks(member.name)} /></NameHeading>
+          <p class="s-people__role"><Fragment set:html={renderMarks(member.role)} /></p>
         </li>
       ))}
     </ul>

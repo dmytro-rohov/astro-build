@@ -338,6 +338,8 @@ export default {
     undo: "Défaire",
     redo: "Rétablir",
     clear: "Effacer la mise en forme",
-    plainOnly: "Ce texte garde l'apparence du site : sans gras ni italique.",
+    plainOnly: "Ce champ contient des données (nombre, prix, heure) : sans gras ni italique.",
+    done: "Terminé",
+    resize: "Faites glisser pour changer la largeur du panneau",
   },
 } satisfies Dictionary;

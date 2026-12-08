@@ -12,6 +12,7 @@ import { scheduleByDay } from "@/site/schedule";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/schedule/_shared.scss";
 import "@/styles/sections/schedule/_day-columns.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"schedule">;
@@ -37,8 +38,8 @@ const days = scheduleByDay(content.items);
             {group.items.map((item) => (
               <li class="s-day-column__item">
                 <p class="s-day-column__time"><time datetime={item.start}>{item.start}</time>–<time datetime={item.end}>{item.end}</time></p>
-                <p class="s-day-column__title">{item.title}</p>
-                {item.instructor && <p class="s-day-column__meta">{item.instructor}</p>}
+                <p class="s-day-column__title"><Fragment set:html={renderMarks(item.title)} /></p>
+                {item.instructor && <p class="s-day-column__meta"><Fragment set:html={renderMarks(item.instructor)} /></p>}
                 <Details parts={[item.level, item.room]} class="s-day-column__meta" />
               </li>
             ))}
@@ -46,6 +47,6 @@ const days = scheduleByDay(content.items);
         </section>
       ))}
     </div>
-    {content.note && <p class="s-schedule__note s-schedule__note--center">{content.note}</p>}
+    {content.note && <p class="s-schedule__note s-schedule__note--center"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

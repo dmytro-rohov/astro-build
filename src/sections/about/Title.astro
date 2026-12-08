@@ -2,6 +2,7 @@
 /** Section title with its highlighted words (titleHighlight) in a <mark>; each variant styles the mark. */
 import { titleParts } from "@/sections/about/layout";
 import "@/styles/sections/about/_title.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   title: string;
@@ -15,4 +16,4 @@ const Heading = headingLevel;
 const parts = titleParts(title, highlight);
 ---
 
-<Heading class:list={["s-about-title", className]}>{parts.before}{parts.mark && <mark class="s-about-title__mark">{parts.mark}</mark>}{parts.after}</Heading>
+<Heading class:list={["s-about-title", className]}><Fragment set:html={renderMarks(parts.before)} />{parts.mark && <mark class="s-about-title__mark" set:html={renderMarks(parts.mark)} />}<Fragment set:html={renderMarks(parts.after)} /></Heading>

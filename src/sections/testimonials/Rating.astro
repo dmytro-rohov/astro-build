@@ -48,7 +48,7 @@ const basis = [reviews, summary?.source].filter(Boolean).join(" · ");
           </div>
         </div>
       )}
-      {content.ratingLink && <Button href={content.ratingLink.href} variant="secondary" class="s-rating__link">{content.ratingLink.label}</Button>}
+      {content.ratingLink && <Button href={content.ratingLink.href} variant="secondary" class="s-rating__link"><Fragment set:html={renderMarks(content.ratingLink.label)} /></Button>}
     </div>
     <ul class="s-rating__list">
       {content.items.map((item) => (
@@ -57,8 +57,8 @@ const basis = [reviews, summary?.source].filter(Boolean).join(" · ");
             <figcaption class="s-review__author">
               <Avatar author={item.author} avatar={item.avatar} size="2.75rem" widths={[88, 160]} />
               <span class="s-review__who">
-                <span class="s-testimonial__name">{item.author}</span>
-                {item.role && <span class="s-testimonial__role">{item.role}</span>}
+                <span class="s-testimonial__name"><Fragment set:html={renderMarks(item.author)} /></span>
+                {item.role && <span class="s-testimonial__role"><Fragment set:html={renderMarks(item.role)} /></span>}
               </span>
               {item.rating && <Stars rating={item.rating} class="s-review__stars" />}
             </figcaption>

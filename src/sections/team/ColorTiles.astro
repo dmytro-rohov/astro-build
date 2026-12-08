@@ -39,8 +39,8 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
             />
           </div>
           <div class="s-team-tiles__text">
-            <NameHeading class="s-team-tiles__name" id={`${section.id}-${member.id}-name`}>{member.name}</NameHeading>
-            <p class="s-team-tiles__role">{member.role}</p>
+            <NameHeading class="s-team-tiles__name" id={`${section.id}-${member.id}-name`}><Fragment set:html={renderMarks(member.name)} /></NameHeading>
+            <p class="s-team-tiles__role"><Fragment set:html={renderMarks(member.role)} /></p>
             {member.bio && <p class="s-team-tiles__bio" set:html={renderMarks(member.bio)}></p>}
             {member.socials && member.socials.length > 0 && (
               <MemberLinks links={member.socials} describedBy={`${section.id}-${member.id}-name`} class="s-team-tiles__links" />

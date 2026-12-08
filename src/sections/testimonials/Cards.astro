@@ -41,8 +41,8 @@ const listProps = count > 3 ? { label: content.title, class: "s-testimonials__sl
             <figcaption class="s-testimonial__author">
               <Avatar author={item.author} avatar={item.avatar} />
               <span>
-                <span class="s-testimonial__name">{item.author}</span>
-                {item.role && <span class="s-testimonial__role">{item.role}</span>}
+                <span class="s-testimonial__name"><Fragment set:html={renderMarks(item.author)} /></span>
+                {item.role && <span class="s-testimonial__role"><Fragment set:html={renderMarks(item.role)} /></span>}
               </span>
             </figcaption>
           </figure>

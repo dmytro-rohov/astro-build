@@ -32,7 +32,7 @@ const items = content.items.map((item) => {
     <dl class:list={["s-stats-chart", `s-stats-chart--count-${items.length}`]}>
       {items.map((item) => (
         <div class="s-stats-chart__card">
-          <dt class="s-stats-chart__label">{item.label}</dt>
+          <dt class="s-stats-chart__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class="s-stats-chart__value" data-counter>{item.value}</dd>
           {item.description && <dd class="s-stats-chart__description" set:html={renderMarks(item.description)}></dd>}
           <dd class="s-stats-chart__chart" aria-hidden="true">

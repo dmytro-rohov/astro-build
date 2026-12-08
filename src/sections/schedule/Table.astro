@@ -11,6 +11,7 @@ import { scheduleByDay } from "@/site/schedule";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/schedule/_shared.scss";
 import "@/styles/sections/schedule/_table.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"schedule">;
@@ -29,7 +30,7 @@ const columns = { instructor: has("instructor"), level: has("level"), room: has(
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "left"} />
     <div class="s-timetable__frame">
       <table class="s-timetable">
-        {content.title && <caption class="visually-hidden">{content.title}</caption>}
+        {content.title && <caption class="visually-hidden"><Fragment set:html={renderMarks(content.title)} /></caption>}
         <thead>
           <tr>
             <th scope="col">{t.sections.scheduleTime}</th>
@@ -47,16 +48,16 @@ const columns = { instructor: has("instructor"), level: has("level"), room: has(
             {group.items.map((item) => (
               <tr>
                 <td class="s-timetable__time"><time datetime={item.start}>{item.start}</time>–<time datetime={item.end}>{item.end}</time></td>
-                <th scope="row" class="s-timetable__class">{item.title}</th>
-                {columns.level && <td class="s-timetable__meta">{item.level}</td>}
-                {columns.instructor && <td class="s-timetable__meta">{item.instructor}</td>}
-                {columns.room && <td class="s-timetable__meta">{item.room}</td>}
+                <th scope="row" class="s-timetable__class"><Fragment set:html={renderMarks(item.title)} /></th>
+                {columns.level && <td class="s-timetable__meta"><Fragment set:html={renderMarks(item.level)} /></td>}
+                {columns.instructor && <td class="s-timetable__meta"><Fragment set:html={renderMarks(item.instructor)} /></td>}
+                {columns.room && <td class="s-timetable__meta"><Fragment set:html={renderMarks(item.room)} /></td>}
               </tr>
             ))}
           </tbody>
         ))}
       </table>
     </div>
-    {content.note && <p class="s-schedule__note">{content.note}</p>}
+    {content.note && <p class="s-schedule__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

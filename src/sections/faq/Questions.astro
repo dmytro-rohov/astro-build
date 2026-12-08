@@ -6,6 +6,7 @@
  */
 import RichText from "@/sections/_shared/RichText.astro";
 import "@/styles/sections/faq/_questions.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   items: { id: string; question: string; answer: string; category?: string }[];
@@ -26,7 +27,7 @@ const List = look === "numbered" ? "ol" : "ul";
       <details class="s-question" open={openFirst && index === 0}>
         <summary class="s-question__summary">
           {look === "numbered" && <span class="s-question__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}
-          <span class="s-question__text">{item.question}</span>
+          <span class="s-question__text"><Fragment set:html={renderMarks(item.question)} /></span>
           <span class="s-question__icon" aria-hidden="true"></span>
         </summary>
         <RichText text={item.answer} class="s-question__answer" />

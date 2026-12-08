@@ -16,6 +16,7 @@ import { t } from "@/i18n";
 import { faqGroups } from "@/sections/faq/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/faq/_categories.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"faq", "categories">;
@@ -37,7 +38,7 @@ const id = (part: string, index: number) => `${section.id}-${part}-${index}`;
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "center"} />
     <div class:list={["s-faq-help", `s-faq-help--${mode}`]} data-faq-tabs>
-      <div class="s-faq-help__menu" role="tablist" aria-label={content.title} aria-orientation="vertical" hidden>
+      <div class="s-faq-help__menu" role="tablist" aria-label={marksToPlain(content.title)} aria-orientation="vertical" hidden>
         {tabs.map((tab, index) => (
           <button
             type="button"
@@ -48,21 +49,21 @@ const id = (part: string, index: number) => `${section.id}-${part}-${index}`;
             aria-selected={index === 0 ? "true" : "false"}
             tabindex={index === 0 ? 0 : -1}
           >
-            <span class="s-faq-help__label">{tab.label}</span>
+            <span class="s-faq-help__label" set:html={renderMarks(tab.label)}></span>
             {tab.count && <span class="s-faq-help__count" aria-hidden="true">{tab.count}</span>}
           </button>
         ))}
       </div>
       {groups.map((group, index) => (
         <section class="s-faq-help__panel" id={id("panel", index)} aria-labelledby={id("heading", index)} data-faq-panel>
-          <PanelHeading class="s-faq-help__heading" id={id("heading", index)}>{group.name}</PanelHeading>
+          <PanelHeading class="s-faq-help__heading" id={id("heading", index)}><Fragment set:html={renderMarks(group.name)} /></PanelHeading>
           <Questions items={group.items} look="lines" />
         </section>
       ))}
       {!groups.length && content.items.map((item, index) => (
         <section class="s-faq-help__panel" id={id("panel", index)} aria-labelledby={id("heading", index)} data-faq-panel>
           {content.items.length > 1 && <p class="s-faq-help__index" aria-hidden="true">{String(index + 1).padStart(2, "0")} / {String(content.items.length).padStart(2, "0")}</p>}
-          <PanelHeading class="s-faq-help__heading" id={id("heading", index)}>{item.question}</PanelHeading>
+          <PanelHeading class="s-faq-help__heading" id={id("heading", index)}><Fragment set:html={renderMarks(item.question)} /></PanelHeading>
           <RichText text={item.answer} class="s-faq-help__answer" />
         </section>
       ))}

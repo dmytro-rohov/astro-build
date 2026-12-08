@@ -3,6 +3,7 @@
 import Img from "@/components/media/Img.astro";
 import { initials } from "@/sections/team/layout";
 import { getAsset } from "@/site/assets";
+import { marksToPlain } from "@/site/richtext";
 
 export interface Props {
   name: string;
@@ -23,7 +24,7 @@ const photo = ref ? getAsset(ref) : undefined;
 {photo ? (
   <Img
     src={photo.image}
-    alt={photo.alt || name}
+    alt={photo.alt || marksToPlain(name)}
     kind={decorative ? "decorative" : "content"}
     aspect={aspect}
     focal={photo.focal}
@@ -32,5 +33,5 @@ const photo = ref ? getAsset(ref) : undefined;
     class={["s-team-photo", className].filter(Boolean).join(" ")}
   />
 ) : (
-  <span class:list={["s-team-initials", className]} aria-hidden="true">{initials(name)}</span>
+  <span class:list={["s-team-initials", className]} aria-hidden="true">{initials(marksToPlain(name))}</span>
 )}

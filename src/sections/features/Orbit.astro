@@ -51,8 +51,8 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
               {item.icon ? <Icon name={item.icon} size="1.25rem" /> : index + 1}
             </span>
             <div class="s-features-orbit__text">
-              {item.eyebrow && <p class="s-features-eyebrow">{item.eyebrow}</p>}
-              <ItemHeading class="s-features-orbit__title">{item.title}</ItemHeading>
+              {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}
+              <ItemHeading class="s-features-orbit__title"><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
               <p class="s-features-orbit__description" set:html={renderMarks(item.description)}></p>
             </div>
           </li>

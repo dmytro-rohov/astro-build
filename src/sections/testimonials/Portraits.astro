@@ -50,8 +50,8 @@ const size = quoteSize(...content.items.map((item) => item.quote));
                 <blockquote class:list={["s-portrait__quote", `s-portrait__quote--${size}`]}><p set:html={renderMarks(item.quote)}></p></blockquote>
               </div>
               <figcaption class="s-portrait__caption">
-                <span class="s-portrait__name">{item.author}</span>
-                {item.role && <span class="s-portrait__role">{item.role}</span>}
+                <span class="s-portrait__name"><Fragment set:html={renderMarks(item.author)} /></span>
+                {item.role && <span class="s-portrait__role"><Fragment set:html={renderMarks(item.role)} /></span>}
               </figcaption>
             </figure>
           </li>

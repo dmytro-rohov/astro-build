@@ -32,7 +32,7 @@ const tiles = content.items.length + (hasHeader ? 1 : 0);
     <dl class="s-stats-bento__list">
       {content.items.map((item, index) => (
         <div class:list={["s-stats-bento__tile", { "s-stats-bento__tile--accent": index === 0 }]}>
-          <dt class="s-stats-bento__label">{item.label}</dt>
+          <dt class="s-stats-bento__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class:list={["s-stats-bento__value", { "s-stats-bento__value--long": item.value.length > 7 }]} data-counter>{item.value}</dd>
           {item.description && <dd class="s-stats-bento__description" set:html={renderMarks(item.description)}></dd>}
         </div>

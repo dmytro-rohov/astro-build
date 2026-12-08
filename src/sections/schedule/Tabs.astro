@@ -14,6 +14,7 @@ import { scheduleByDay } from "@/site/schedule";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/schedule/_shared.scss";
 import "@/styles/sections/schedule/_tabs.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"schedule">;
@@ -31,7 +32,7 @@ const id = (part: string, day: string) => `${section.id}-${part}-${day}`;
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "center"} />
     <div class:list={["s-day-tabs", `s-day-tabs--days-${days.length}`]} data-day-tabs>
-      <div class="s-day-tabs__list" role="tablist" aria-label={content.title} hidden>
+      <div class="s-day-tabs__list" role="tablist" aria-label={marksToPlain(content.title)} hidden>
         {days.map((group, index) => (
           <button
             type="button"
@@ -59,17 +60,17 @@ const id = (part: string, day: string) => `${section.id}-${part}-${day}`;
                   <span class="s-day-tabs__end">– <time datetime={item.end}>{item.end}</time></span>
                 </p>
                 <div class="s-day-tabs__body">
-                  <p class="s-day-tabs__title">{item.title}</p>
+                  <p class="s-day-tabs__title"><Fragment set:html={renderMarks(item.title)} /></p>
                   <Details parts={[item.instructor, item.room]} class="s-day-tabs__meta" />
                 </div>
-                {item.level && <p class="s-day-tabs__level">{item.level}</p>}
+                {item.level && <p class="s-day-tabs__level"><Fragment set:html={renderMarks(item.level)} /></p>}
               </li>
             ))}
           </ul>
         </section>
       ))}
     </div>
-    {content.note && <p class="s-schedule__note s-schedule__note--center">{content.note}</p>}
+    {content.note && <p class="s-schedule__note s-schedule__note--center"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>
 

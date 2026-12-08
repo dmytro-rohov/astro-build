@@ -16,7 +16,7 @@ const Heading = headingLevel;
 <ul class:list={["s-about-points", className]}>
   {items.map((item) => (
     <li class="s-about-points__item">
-      <Heading class="s-about-points__title">{item.title}</Heading>
+      <Heading class="s-about-points__title"><Fragment set:html={renderMarks(item.title)} /></Heading>
       <p class="s-about-points__text" set:html={renderMarks(item.text)}></p>
     </li>
   ))}

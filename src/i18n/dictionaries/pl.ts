@@ -339,6 +339,8 @@ export default {
     undo: "Cofnij",
     redo: "Ponów",
     clear: "Wyczyść formatowanie",
-    plainOnly: "Ten tekst ma stały wygląd strony: bez pogrubień i kursywy.",
+    plainOnly: "To pole to dane (liczba, cena, godzina): bez pogrubienia i kursywy.",
+    done: "Gotowe",
+    resize: "Przeciągnij, aby zmienić szerokość panelu",
   },
 } satisfies Dictionary;

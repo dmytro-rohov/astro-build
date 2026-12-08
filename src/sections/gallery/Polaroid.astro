@@ -17,6 +17,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_polaroid.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "polaroid">;
@@ -37,7 +38,7 @@ const aspects = { landscape: [4, 3], square: [1, 1], portrait: [4, 5] } as const
     <div class="s-polaroids__band">
       <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "center"} />
     </div>
-    <Lightbox label={content.title} enabled={lightbox}>
+    <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
       <ul class:list={["s-polaroids", `s-polaroids--${columns}`]}>
         {content.items.map((item, index) => {
           const shape = shapeOf(getAsset(item.image).image);
@@ -51,10 +52,10 @@ const aspects = { landscape: [4, 3], square: [1, 1], portrait: [4, 5] } as const
                   aspect={aspects[shape]}
                   widths={[320, 480, 640]}
                   sizes={tileSizes(Number(columns), 2)}
-                  label={format(t.lightbox.item, { title: content.title, number: index + 1, count })}
+                  label={format(t.lightbox.item, { title: marksToPlain(content.title), number: index + 1, count })}
                   class="s-polaroid__photo"
                 />
-                {item.caption && <figcaption class="s-polaroid__caption">{item.caption}</figcaption>}
+                {item.caption && <figcaption class="s-polaroid__caption"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
               </figure>
             </li>
           );

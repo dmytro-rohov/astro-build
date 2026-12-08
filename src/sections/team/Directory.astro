@@ -32,8 +32,8 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
           <div class="s-team-directory__head">
             <Avatar name={member.name} photo={member.photo} widths={[96, 192]} sizes="4rem" decorative class="s-team-directory__avatar" />
             <div class="s-team-directory__who">
-              <NameHeading class="s-team-directory__name" id={`${section.id}-${member.id}-name`}>{member.name}</NameHeading>
-              <p class="s-team-directory__role">{member.role}</p>
+              <NameHeading class="s-team-directory__name" id={`${section.id}-${member.id}-name`}><Fragment set:html={renderMarks(member.name)} /></NameHeading>
+              <p class="s-team-directory__role"><Fragment set:html={renderMarks(member.role)} /></p>
             </div>
           </div>
           {member.bio && <p class="s-team-directory__bio" set:html={renderMarks(member.bio)}></p>}

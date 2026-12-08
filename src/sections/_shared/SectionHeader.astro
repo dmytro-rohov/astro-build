@@ -19,8 +19,8 @@ const Heading = headingLevel;
 
 {(eyebrow || title || description) && (
   <Stack space="md" class:list={["s-header", `s-header--${align}`, className]}>
-    {eyebrow && <Tag variant="primary" class="s-header__eyebrow">{eyebrow}</Tag>}
-    {title && <Heading class="s-header__title">{title}</Heading>}
+    {eyebrow && <Tag variant="primary" class="s-header__eyebrow"><Fragment set:html={renderMarks(eyebrow)} /></Tag>}
+    {title && <Heading class="s-header__title"><Fragment set:html={renderMarks(title)} /></Heading>}
     {description && <p class="s-header__description" set:html={renderMarks(description)}></p>}
   </Stack>
 )}

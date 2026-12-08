@@ -40,6 +40,16 @@
     font-weight: var(--font-weight-bold, 700);
   }
 
+  // v3.26: a text with the client's marks (renderMarks): bold words bold, the rest regular, also where the site shows
+  // the whole text bold (a heading): the client set those words apart. Italic alone keeps the text's own weight.
+  .marks:has(strong) {
+    font-weight: var(--font-weight-regular, 400);
+  }
+
+  .marks strong {
+    font-weight: var(--font-weight-bold, 700);
+  }
+
   a {
     color: inherit;
     text-decoration-thickness: from-font;

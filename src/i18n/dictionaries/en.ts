@@ -360,7 +360,9 @@ export const en = {
     undo: "Undo",
     redo: "Redo",
     clear: "Clear formatting",
-    plainOnly: "This text keeps the site's own look: no bold or italic.",
+    plainOnly: "This field holds data (a number, price or time): no bold or italic.",
+    done: "Done",
+    resize: "Drag to change the panel's width",
   },
 };
 

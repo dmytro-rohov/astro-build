@@ -15,6 +15,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_grid.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "grid">;
@@ -32,7 +33,7 @@ const align = props.align ?? "center";
 <SectionShell id={section.id} type="gallery" variant="grid" tone={props.tone} spacing={props.spacing} width="xl">
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={align} />
-    <Lightbox label={content.title} enabled={lightbox}>
+    <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
       <ul class:list={["s-gallery-grid", `s-gallery-grid--${columns}`, count < 4 && "s-gallery-grid--few"]}>
         {content.items.map((item, index) => (
           <li>
@@ -44,9 +45,9 @@ const align = props.align ?? "center";
                 aspect={[4, 3]}
                 widths={[400, 640, 960]}
                 sizes={tileSizes(Number(columns), count < 4 ? 1 : 2)}
-                label={format(t.lightbox.item, { title: content.title, number: index + 1, count })}
+                label={format(t.lightbox.item, { title: marksToPlain(content.title), number: index + 1, count })}
               />
-              {item.caption && <figcaption class="s-gallery-grid__caption">{item.caption}</figcaption>}
+              {item.caption && <figcaption class="s-gallery-grid__caption"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
             </figure>
           </li>
         ))}

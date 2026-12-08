@@ -31,8 +31,8 @@ const items = content.items.map((item, index) => ({
 <SectionShell id={section.id} type="faq" variant="accordion" tone={props.tone} spacing={props.spacing} width="md" class:list={["faq", `faq--align-${align}`]}>
   <Stack space="xl">
     <Stack class="faq__header" space="md">
-      {content.eyebrow && <Tag variant="primary" class="faq__eyebrow">{content.eyebrow}</Tag>}
-      <Heading class="faq__title">{content.title}</Heading>
+      {content.eyebrow && <Tag variant="primary" class="faq__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></Tag>}
+      <Heading class="faq__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
       {content.description && <p class="faq__description" set:html={renderMarks(content.description)}></p>}
     </Stack>
 

@@ -24,7 +24,7 @@ const { content, props } = section;
     <dl class:list={["s-stats-rings", `s-stats-rings--count-${content.items.length}`]}>
       {content.items.map((item) => (
         <div class="s-stats-rings__item">
-          <dt class="s-stats-rings__label">{item.label}</dt>
+          <dt class="s-stats-rings__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class="s-stats-rings__figure">
             {/* Without a share the ring is drawn full: a frame around the number. */}
             <Progress value={item.progress ?? 100} decorative={item.progress === undefined} class:list={["s-stats-rings__ring", { "s-stats-rings__ring--frame": item.progress === undefined }]}>

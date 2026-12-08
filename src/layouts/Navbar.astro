@@ -2,6 +2,7 @@
 import Link from "@/components/ui/Link.astro";
 import Button from "@/components/ui/Button.astro";
 import { t } from "@/i18n";
+import { renderMarks } from "@/site/richtext";
 
 export type NavItem = {
   label: string;
@@ -87,7 +88,7 @@ const lists = split && items.length > 1
       size="sm"
       class="navbar__cta navbar__cta--bar"
     >
-      {cta.label}
+      <Fragment set:html={renderMarks(cta.label)} />
     </Button>
   )}
 
@@ -118,14 +119,14 @@ const lists = split && items.length > 1
               class="navbar__link"
               aria-current={isActiveLink(item.href)}
             >
-              {item.label}
+              <Fragment set:html={renderMarks(item.label)} />
             </Link>
           </li>
         ))}
         {split && cta && index === lists.length - 1 && (
           <li class="navbar__item navbar__item--cta">
             <Button href={cta.href} external={cta.external} size="sm" class="navbar__cta">
-              {cta.label}
+              <Fragment set:html={renderMarks(cta.label)} />
             </Button>
           </li>
         )}
@@ -139,7 +140,7 @@ const lists = split && items.length > 1
         size="sm"
         class="navbar__cta"
       >
-        {cta.label}
+        <Fragment set:html={renderMarks(cta.label)} />
       </Button>
     )}
 
