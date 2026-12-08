@@ -17,6 +17,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_checkerboard.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "checkerboard">;
@@ -68,7 +69,7 @@ const TileHeading = headingLevel === "h1" ? "h2" : "h3";
                   {item.title && item.caption && <p class="s-checker__caption">{item.caption}</p>}
                   {heading && <TileHeading class="s-checker__title" id={headingId}>{heading}</TileHeading>}
                   {note && <p class="s-checker__title s-checker__title--note" aria-hidden="true">{note}</p>}
-                  {item.text && <p class="s-checker__description">{item.text}</p>}
+                  {item.text && <p class="s-checker__description" set:html={renderMarks(item.text)}></p>}
                   {item.link && (
                     <Button href={item.link.href} variant="secondary" size="sm" class="s-checker__link" aria-describedby={heading ? headingId : undefined}>
                       {item.link.label}

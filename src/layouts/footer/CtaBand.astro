@@ -13,6 +13,7 @@ import Columns from "./Columns.astro";
 import type { FooterProps } from "./types";
 import { site } from "virtual:site";
 import "@/styles/layouts/footer/_cta-band.scss";
+import { renderMarks } from "@/site/richtext";
 
 export type Props = FooterProps;
 
@@ -39,7 +40,7 @@ const label = content.ctaAction?.label ?? t.footer.getInTouch;
   )}
   <div class="site-footer__band-text">
     <h2 class="site-footer__band-title">{content.ctaTitle ?? t.footer.ctaTitle}</h2>
-    {content.ctaText && <p class="site-footer__band-lead">{content.ctaText}</p>}
+    {content.ctaText && <p class="site-footer__band-lead" set:html={renderMarks(content.ctaText)}></p>}
   </div>
   {href && <Button href={href} size="lg" class="site-footer__band-button">{label}</Button>}
 </div>

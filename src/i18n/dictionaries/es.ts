@@ -336,5 +336,7 @@ export default {
     italic: "Cursiva",
     undo: "Deshacer",
     redo: "Rehacer",
+    clear: "Borrar formato",
+    plainOnly: "Este texto mantiene el aspecto del sitio: sin negrita ni cursiva.",
   },
 } satisfies Dictionary;

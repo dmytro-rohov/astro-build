@@ -7,6 +7,7 @@ import Progress from "@/components/ui/Progress.astro";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/stats/_shared.scss";
 import "@/styles/sections/stats/_rings.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"stats">;
@@ -30,7 +31,7 @@ const { content, props } = section;
               <span class:list={["s-stats-rings__value", { "s-stats-rings__value--long": item.value.length > 6, "s-stats-rings__value--longer": item.value.length > 10 }]} data-counter>{item.value}</span>
             </Progress>
           </dd>
-          {item.description && <dd class="s-stats-rings__description">{item.description}</dd>}
+          {item.description && <dd class="s-stats-rings__description" set:html={renderMarks(item.description)}></dd>}
         </div>
       ))}
     </dl>

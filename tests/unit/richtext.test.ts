@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { renderRichTextInline, renderRichTextLite, richTextLiteToPlain } from "../../src/site/richtext";
+import { renderRichTextInline, renderRichTextLite, richTextLiteToPlain, marksToPlain, renderMarks } from "../../src/site/richtext";
 
 test("renders paragraphs, bold, italic and links", () => {
   expect(renderRichTextLite("**A** *b* [c](/x)\n\nSecond")).toBe(
@@ -36,4 +36,10 @@ test("markers inside a link target stay in the href (QA F5)", () => {
   expect(renderRichTextLite("[star](https://a.example/*b*) **bold [x](/) here**")).toBe(
     '<p><a class="link" href="https://a.example/*b*" rel="noopener noreferrer" target="_blank">star</a> <strong>bold <a class="link" href="/">x</a> here</strong></p>',
   );
+});
+
+test("v3.24 descriptions: escaped first, bold and italic only, no links or line breaks; their plain words", () => {
+  expect(renderMarks("Uczę **spokojnie** i *krok po kroku* <b>x</b> & [link](https://x.pl)\nnowa")).toBe("Uczę <strong>spokojnie</strong> i <em>krok po kroku</em> &lt;b&gt;x&lt;/b&gt; &amp; [link](https://x.pl)\nnowa");
+  expect(renderMarks(undefined)).toBe("");
+  expect(marksToPlain("Uczę **spokojnie** i *krok*")).toBe("Uczę spokojnie i krok");
 });

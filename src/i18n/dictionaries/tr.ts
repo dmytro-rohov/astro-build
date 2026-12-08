@@ -336,5 +336,7 @@ export default {
     italic: "İtalik",
     undo: "Geri al",
     redo: "Yinele",
+    clear: "Biçimlendirmeyi temizle",
+    plainOnly: "Bu metin sitenin sabit görünümünü korur: kalın veya italik yok.",
   },
 } satisfies Dictionary;

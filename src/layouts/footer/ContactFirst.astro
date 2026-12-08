@@ -15,6 +15,7 @@ import type { FooterProps } from "./types";
 import { site } from "virtual:site";
 import "@/styles/sections/hours-location/_shared.scss";
 import "@/styles/layouts/footer/_contact-first.scss";
+import { renderMarks } from "@/site/richtext";
 
 export type Props = FooterProps;
 
@@ -70,7 +71,7 @@ const allLinks = groups.flatMap((group) => group.links);
     <a class="site-footer__brand" href={brandHref}>
       <Logo size="footer" />
     </a>
-    {description && <p class="site-footer__description">{description}</p>}
+    {description && <p class="site-footer__description" set:html={renderMarks(description)}></p>}
     {socialLinks.length > 0 && (
       <div class="site-footer__follow">
         <p class="site-footer__follow-label">{t.footer.follow}</p>

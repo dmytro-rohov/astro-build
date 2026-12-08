@@ -336,5 +336,7 @@ export default {
     italic: "Курсив",
     undo: "Отменить",
     redo: "Повторить",
+    clear: "Очистить форматирование",
+    plainOnly: "Этот текст сохраняет вид сайта: без жирного и курсива.",
   },
 } satisfies Dictionary;

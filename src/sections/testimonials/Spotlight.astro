@@ -11,6 +11,7 @@ import { SPOTLIGHT_ITEMS } from "@/sections/testimonials/schema";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_spotlight.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"testimonials">;
@@ -31,7 +32,7 @@ const size = quoteSize(...items.map((item) => item.quote));
         <figure class="s-spotlight">
           <QuoteMark class="s-spotlight__mark" />
           {item.rating && <Stars rating={item.rating} class="s-spotlight__stars" />}
-          <blockquote class:list={["s-spotlight__quote", `s-spotlight__quote--${size}`]}><p>{item.quote}</p></blockquote>
+          <blockquote class:list={["s-spotlight__quote", `s-spotlight__quote--${size}`]}><p set:html={renderMarks(item.quote)}></p></blockquote>
           <figcaption class="s-spotlight__author">
             <Avatar author={item.author} avatar={item.avatar} size="3.5rem" widths={[112, 160]} />
             <span>

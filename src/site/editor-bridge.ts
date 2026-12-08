@@ -183,9 +183,9 @@ const TEXT_KINDS = ["text", "textarea", "rich"] as const;
  * space, Unicode composed.
  */
 export function shownText(value: string, kind?: EditableText["kind"]): string {
-  const plain = kind === "rich"
-    ? value.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1")
-    : value;
+  // v3.24: a description (textarea) carries bold and italic too (renderMarks), links only a rich text.
+  const linked = kind === "rich" ? value.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") : value;
+  const plain = kind === "rich" || kind === "textarea" ? linked.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1") : linked;
   return plain.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
@@ -232,7 +232,7 @@ function wrapped(text: string, mark: string): string {
  * [words](their address), blocks as paragraphs, <br> as a line break; the source's white space as one space, links' notes
  * left out.
  */
-export function richTextOf(root: MarkupNode): string {
+export function richTextOf(root: MarkupNode, { links = true }: { links?: boolean } = {}): string {
   const inline = (node: MarkupNode, bold: boolean, italic: boolean): string => {
     if (node.nodeType === 3) return (node.nodeValue ?? "").replace(/[\s\u00a0]+/g, " ");
     if (node.nodeType !== 1 || hiddenNote(node)) return "";
@@ -244,6 +244,8 @@ export function richTextOf(root: MarkupNode): string {
     if (isBold && !bold) return wrapped(inner, "**");
     if (isItalic && !italic && !bold) return wrapped(inner, "*");
     if (name === "A") {
+      // v3.24: a description keeps no links (renderMarks): their words only.
+      if (!links) return inner;
       const href = node.getAttribute?.("href");
       return href && inner.trim() ? `[${inner.replace(/[[\]]/g, "").trim()}](${href})` : inner;
     }
@@ -253,6 +255,34 @@ export function richTextOf(root: MarkupNode): string {
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** v3.24: a box on the screen (a DOMRect's sides). */
+export type ScreenBox = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * v3.24: where a text's popup goes: under the text (above it when there is no room under it), never over the editor's
+ * panel (`avoid`: the popup keeps to the side of the window with more room next to it, narrower when it has to), always
+ * inside the window. maxWidth only when the popup must be narrower than it is.
+ */
+export function popupPlace(text: ScreenBox, pop: { width: number; height: number }, view: { width: number; height: number }, avoid?: ScreenBox): { top: number; left: number; maxWidth?: number } {
+  const gap = 10;
+  const edge = 8;
+  let minX = edge;
+  let maxX = view.width - edge;
+  // A panel over most of the window (a phone) leaves no side: the popup goes over the page as usual.
+  if (avoid && avoid.right - avoid.left < view.width * 0.8) {
+    const leftRoom = avoid.left - gap - minX;
+    const rightRoom = maxX - (avoid.right + gap);
+    if (leftRoom >= rightRoom) maxX = avoid.left - gap;
+    else minX = avoid.right + gap;
+  }
+  const room = Math.max(0, maxX - minX);
+  const width = Math.min(pop.width, room);
+  const below = text.bottom + gap + pop.height <= view.height - edge || text.top - gap - pop.height < edge;
+  const top = below ? Math.min(text.bottom + gap, view.height - pop.height - edge) : text.top - gap - pop.height;
+  const left = Math.min(Math.max(minX, text.left), maxX - width);
+  return { top: Math.round(Math.max(edge, top)), left: Math.round(Math.max(minX, left)), ...(width < pop.width ? { maxWidth: Math.floor(room) } : {}) };
 }
 
 /** v3.21: the editor's texts, checked field by field (anything else dropped). */
