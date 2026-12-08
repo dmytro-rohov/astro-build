@@ -49,6 +49,7 @@ const texts = JSON.stringify(t.editorPanel);
     buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, previewLabel, richTextOf, sectionOrder, suggestionAction, textFieldOf, textMessage,
     visibleText, type BridgeSection, type EditableText,
   } from "@/site/editor-bridge";
+  import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
 
   const FOCUS = "is-editor-focus";
@@ -575,13 +576,23 @@ const texts = JSON.stringify(t.editorPanel);
   const PENCIL = '<svg class="factory-edit-launcher__open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
   const CROSS = '<svg class="factory-edit-launcher__close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const DOCK = '<svg class="factory-edit-launcher__dock" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="m10 10-2 2 2 2"/></svg>';
+  /** The panel's handle: a grip of dots between a left and a right arrow (it moves across the window). */
+  const GRIP = '<svg viewBox="0 0 40 12" aria-hidden="true"><path d="M6 2 2 6l4 4M34 2l4 4-4 4"/><path d="M14 3h.01M20 3h.01M26 3h.01M14 9h.01M20 9h.01M26 9h.01"/></svg>';
+  /** Where the handle left the panel, for every opening of this preview in this browser (its own origin). */
+  const SHIFT_KEY = "factory-editor:panel-shift";
+  /** Let go this close (px) to an edge or the middle of the window, the panel docks there. */
+  const SNAP_PX = 40;
+  /** Phones: the panel takes the whole screen (as in _editor-bridge.scss) and has no handle. */
+  const NARROW = "(width < 48rem)";
 
-  type Texts = { open: string; close: string; panel: string; attach: string };
+  type Texts = { open: string; close: string; panel: string; attach: string; drag: string };
   /** Where the panel is: nowhere (a normal site), in the page, in a window of its own (v3.20). */
   type Mode = "closed" | "page" | "window";
 
   function readTexts(): Texts {
-    const fallback = { open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel", attach: "Bring the editing panel back to the page" };
+    const fallback = {
+      open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel", attach: "Bring the editing panel back to the page", drag: "Drag the panel",
+    };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<Texts>;
       return { ...fallback, ...read };
@@ -631,6 +642,94 @@ const texts = JSON.stringify(t.editorPanel);
   }
 
   /**
+   * The panel's handle, a strip over the editor's page: dragged, it takes the panel anywhere across the window (the
+   * panel follows the pointer, which the handle holds while the frames under it ignore it, and docks at an edge or the
+   * middle when let go near one); the arrow keys move it in steps, Home and End to the edges, a double click back to its
+   * own edge. Its place is a share of the room beside it (--factory-edit-shift on the page, `panelShift` in
+   * src/site/editor-bridge.ts), so it stays inside the window at any width, kept in localStorage for the next opening.
+   * Nearer the other edge, the panel closes over that edge and its round button sits on its other side (data-side).
+   * Phones have no handle: the panel takes the whole screen.
+   */
+  function panelHandle(panel: HTMLElement, button: HTMLElement, label: string) {
+    const root = document.documentElement;
+    const narrow = matchMedia(NARROW);
+    // The arrow keys and the pointer move it on the screen; its shift is counted from the inline end.
+    const rtl = getComputedStyle(root).direction === "rtl";
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "factory-edit-panel__handle";
+    handle.setAttribute("aria-label", label);
+    handle.title = label;
+    handle.innerHTML = GRIP;
+    let shift = 0;
+    try { shift = parsePanelShift(localStorage.getItem(SHIFT_KEY)); } catch { /* no storage: the panel opens at its edge */ }
+    let drag: { pointer: number; x: number; offset: number; moved: boolean } | undefined;
+
+    /** The room beside the panel: the window without its scroll bar, less the panel. */
+    const room = () => root.clientWidth - panel.offsetWidth;
+
+    function apply() {
+      const at = narrow.matches ? 0 : shift;
+      root.style.setProperty("--factory-edit-shift", String(at));
+      for (const element of [panel, button]) element.dataset.side = at > 0.5 ? "start" : "end";
+    }
+
+    function moveTo(next: number) {
+      shift = next;
+      apply();
+      try {
+        if (shift > 0) localStorage.setItem(SHIFT_KEY, shift.toFixed(4));
+        else localStorage.removeItem(SHIFT_KEY);
+      } catch { /* no storage: the panel opens at its edge next time */ }
+    }
+
+    handle.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0 || narrow.matches) return;
+      // Every move goes to the handle, also over the panel's frame, a site's map or outside the window.
+      handle.setPointerCapture(event.pointerId);
+      drag = { pointer: event.pointerId, x: event.clientX, offset: shift * room(), moved: false };
+      root.dataset.editorDrag = "";
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.pointer) return;
+      const dx = event.clientX - drag.x;
+      // A click (or a double click) is not a drag.
+      if (!drag.moved && Math.abs(dx) < 3) return;
+      drag.moved = true;
+      shift = panelShift(drag.offset + (rtl ? dx : -dx), room());
+      apply();
+    });
+    const drop = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.pointer) return;
+      const { moved } = drag;
+      drag = undefined;
+      delete root.dataset.editorDrag;
+      if (moved) moveTo(snapPanelShift(shift, room(), SNAP_PX));
+    };
+    handle.addEventListener("pointerup", drop);
+    handle.addEventListener("pointercancel", drop);
+    handle.addEventListener("lostpointercapture", drop);
+    handle.addEventListener("dblclick", () => moveTo(0));
+    handle.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // On a left-to-right site the panel opens at the right edge: ArrowLeft takes it away from there, Home to the left
+      // edge (the start), End back to the right one.
+      const next = event.key === "Home" ? 1
+        : event.key === "End" ? 0
+        : event.key === "ArrowLeft" ? stepPanelShift(shift, rtl ? -1 : 1)
+        : event.key === "ArrowRight" ? stepPanelShift(shift, rtl ? 1 : -1)
+        : undefined;
+      if (next === undefined) return;
+      event.preventDefault();
+      moveTo(next);
+    });
+    narrow.addEventListener("change", apply);
+    apply();
+
+    return { element: handle, dragging: () => Boolean(drag) };
+  }
+
+  /**
    * The round button and the panel it slides in (the editor's page in a frame, loaded on the first opening). v3.20: the
    * panel in a window of its own keeps the page in the editor's hands through the frame (its relay, hidden); the button
    * then brings the panel back.
@@ -647,13 +746,17 @@ const texts = JSON.stringify(t.editorPanel);
     panel.className = "factory-edit-panel";
     panel.setAttribute("aria-label", texts.panel);
     panel.inert = true;
+    // The handle over the editor's page (its frame comes under it on the first opening).
+    const handle = panelHandle(panel, button, texts.drag);
+    panel.append(handle.element);
     let frame: HTMLIFrameElement | undefined;
     let mode: Mode = "closed";
 
     const channel: Channel = {
       post: (message) => frame?.contentWindow?.postMessage(message, origin),
       accepts: (event) => event.origin === origin && Boolean(frame) && event.source === frame?.contentWindow,
-      active: () => mode !== "closed",
+      // Not while the panel is dragged: nothing of the page is outlined under the pointer meanwhile.
+      active: () => mode !== "closed" && !handle.dragging(),
     };
     const page = connect(channel, (type) => {
       if (type === "factory:close") {

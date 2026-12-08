@@ -330,6 +330,7 @@ export default {
     close: "Bewerkpaneel sluiten",
     panel: "Bewerkpaneel van Mytko Factory",
     attach: "Bewerkpaneel terugzetten op de pagina",
+    drag: "Paneel verslepen",
     save: "Opslaan",
     cancel: "Annuleren",
     bold: "Vet",

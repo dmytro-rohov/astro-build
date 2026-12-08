@@ -3,6 +3,7 @@ import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
   previewLabel, richTextOf, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
+import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -161,6 +162,54 @@ describe("v3.19 the preview in its own tab", () => {
       panel: "https://factory.mytko.dev/edycja/20261123-gogzfa-a",
       access: "https://factory.mytko.dev/edycja/20261123-gogzfa-a/dostep",
     });
+  });
+});
+
+describe("the panel in a tab moved by its handle", () => {
+  test("its place: a share of the room beside it from its edge, kept inside the window", () => {
+    expect(panelShift(0, 1000)).toBe(0);
+    expect(panelShift(250, 1000)).toBe(0.25);
+    expect(panelShift(1000, 1000)).toBe(1);
+    // Dragged past an edge: at that edge.
+    expect(panelShift(-80, 1000)).toBe(0);
+    expect(panelShift(1300, 1000)).toBe(1);
+    // No room beside it (a window as wide as the panel): at its edge.
+    expect(panelShift(40, 0)).toBe(0);
+    expect(panelShift(40, -20)).toBe(0);
+  });
+
+  test("let go near an edge or the middle, it docks there; anywhere else it stays", () => {
+    expect(snapPanelShift(0.03, 1000, 40)).toBe(0);
+    expect(snapPanelShift(0.97, 1000, 40)).toBe(1);
+    expect(snapPanelShift(0.47, 1000, 40)).toBe(0.5);
+    expect(snapPanelShift(0.535, 1000, 40)).toBe(0.5);
+    expect(snapPanelShift(0.3, 1000, 40)).toBe(0.3);
+    expect(snapPanelShift(0.45, 1000, 40)).toBe(0.45);
+    // The distance is in pixels: in a narrow window the same share is closer.
+    expect(snapPanelShift(0.45, 400, 40)).toBe(0.5);
+  });
+
+  test("the arrow keys: to the next tenth on that side, within the edges", () => {
+    expect(stepPanelShift(0, 1)).toBe(0.1);
+    expect(stepPanelShift(0.5, 1)).toBe(0.6);
+    expect(stepPanelShift(0.5, -1)).toBe(0.4);
+    // Let go anywhere: the next even place, so the middle and the edges are reached again.
+    expect(stepPanelShift(0.43, 1)).toBe(0.5);
+    expect(stepPanelShift(0.43, -1)).toBe(0.4);
+    // A share counted in floating point (0.1 * 3) is still three steps.
+    expect(stepPanelShift(0.1 * 3, 1)).toBe(0.4);
+    expect(stepPanelShift(0.1 * 3, -1)).toBe(0.2);
+    expect(stepPanelShift(1, 1)).toBe(1);
+    expect(stepPanelShift(0, -1)).toBe(0);
+    expect(stepPanelShift(0.5, 1, 4)).toBe(0.75);
+  });
+
+  test("its place kept in the browser: a share from 0 to 1, its edge for anything else", () => {
+    expect(parsePanelShift("0.5000")).toBe(0.5);
+    expect(parsePanelShift("1")).toBe(1);
+    expect(parsePanelShift("7")).toBe(1);
+    expect(parsePanelShift("-0.2")).toBe(0);
+    for (const value of [null, undefined, "", "left", "NaN", "Infinity"]) expect(parsePanelShift(value)).toBe(0);
   });
 });
 

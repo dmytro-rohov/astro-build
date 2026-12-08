@@ -1342,9 +1342,22 @@ between the window and the page; the page stays in the editor's hands (clicks se
 (`data-mode="window"`, `editorPanel.attach`) brings the panel back (`factory:attach` to the frame). The panel's place
 survives a reload (sessionStorage `factory-editor:open`: `1` in the page, `window` in its window).
 
+**Moving the panel.** A strip at the top of the panel (`.factory-edit-panel__handle`, a button named
+`editorPanel.drag`, "Przeciągnij panel") takes it anywhere across the window: dragged, the panel follows the pointer
+(the handle holds it with pointer capture, and while `html[data-editor-drag]` is set no frame takes the pointer and
+nothing slides) and, let go within 40 px of an edge or the middle, docks there; focused, the arrow keys move it a tenth
+of the way at a time, Home and End take it to the left and right edge (the start and the end), a double click puts it
+back at the right. Its place is a share of the room beside it, from the edge it opens at (`--factory-edit-shift`, 0 to
+1: `panelShift` in `src/site/editor-bridge.ts`), so it stays inside the window at any width, and is kept for the next
+opening of that preview in that browser (localStorage `factory-editor:panel-shift`). Nearer the other edge
+(`data-side="start"` on the panel and the round button) the panel closes past that edge and the button sits on its
+other side. Phones have no handle (the panel takes the whole screen). With reduced motion nothing slides. The panel
+keeps its id (`#factory-edit-panel`) and its open state (`.is-open`) wherever it stands.
+
 A preview build's policy allows framing the editor (`frame-src` gets `PREVIEW_EDITOR_ORIGIN`,
 `cspForSite(site, gaId, editorOrigin)`); production builds have no bridge, no button and no such source. The
-names of the button and the panel are `editorPanel.open`, `.close` and `.panel` in the site's dictionary.
+names of the button, the panel and its handle are `editorPanel.open`, `.close`, `.panel` and `.drag` in the site's
+dictionary.
 
 ---
 

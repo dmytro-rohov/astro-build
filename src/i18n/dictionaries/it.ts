@@ -330,6 +330,7 @@ export default {
     close: "Chiudi il pannello di modifica",
     panel: "Pannello di modifica Mytko Factory",
     attach: "Riportare il pannello di modifica nella pagina",
+    drag: "Trascina il pannello",
     save: "Salva",
     cancel: "Annulla",
     bold: "Grassetto",
