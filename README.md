@@ -1353,7 +1353,7 @@ between the window and the page; the page stays in the editor's hands (clicks se
 (`data-mode="window"`, `editorPanel.attach`) brings the panel back (`factory:attach` to the frame). The panel's place
 survives a reload (sessionStorage `factory-editor:open`: `1` in the page, `window` in its window).
 
-**Moving the panel (v3.24).** A strip at the top of the panel (`.factory-edit-panel__handle`, a button named
+**Moving the panel (v3.25).** A strip at the top of the panel (`.factory-edit-panel__handle`, a button named
 `editorPanel.drag`, "Przeciągnij panel") takes it anywhere across the window: dragged, the panel follows the pointer
 (the handle holds it with pointer capture, and while `html[data-editor-drag]` is set no frame takes the pointer and
 nothing slides) and, let go within 40 px of an edge or the middle, docks there; focused, the arrow keys move it a tenth
@@ -1467,8 +1467,17 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.23** (`3.23.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.25** (`3.25.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.25.0: the editor panel on the preview tab moves anywhere across the window (dragged or with the keys, docked
+at an edge or the middle, its place kept; [Editor Preview Bridge](#editor-preview-bridge), "Moving the panel");
+production builds are unchanged.
+
+v3.24.0: the text popup's toolbar (bold, italic, clear formatting, undo, redo), descriptions shown with bold and
+italic (`renderMarks`), the footer's texts and buttons' words in the popup ([Editor Preview
+Bridge](#editor-preview-bridge), "Descriptions with marks, a fuller toolbar"); production builds show descriptions
+with their marks.
 
 v3.23.0: the editor preview edits a text in a popup next to it, not in the page itself ([Editor Preview
 Bridge](#editor-preview-bridge), "Texts in a popup"); production builds are unchanged.
