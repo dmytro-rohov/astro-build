@@ -54,9 +54,10 @@
   }
 
   // v3.23: the popup next to the text being edited: the toolbar, the words, the counter and the buttons.
+  // v3.24: over everything, the editor's panel too (it opens beside the panel anyway).
   .editor-text-pop {
     position: fixed;
-    z-index: 2147483644;
+    z-index: 2147483647;
     display: grid;
     gap: 0.5rem;
     width: min(30rem, calc(100vw - 1rem));
@@ -215,6 +216,23 @@
       border-color: #b7e34d66;
       background: rgb(183 227 77 / 15%);
       color: #b7e34d;
+    }
+
+
+    // v3.24: a tool a one-line text cannot use (its title says why).
+    .editor-text-bar__tool:disabled,
+    .editor-text-bar__tool:disabled:hover {
+      background: transparent;
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    // v3.24: the line between the marks and undo/redo.
+    .editor-text-bar__sep {
+      width: 1px;
+      align-self: stretch;
+      margin: 0.25rem;
+      background: #2f3e31;
     }
 
     svg {

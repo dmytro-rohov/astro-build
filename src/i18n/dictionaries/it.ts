@@ -337,5 +337,7 @@ export default {
     italic: "Corsivo",
     undo: "Annulla modifica",
     redo: "Ripeti",
+    clear: "Cancella formattazione",
+    plainOnly: "Questo testo mantiene l'aspetto del sito: senza grassetto né corsivo.",
   },
 } satisfies Dictionary;

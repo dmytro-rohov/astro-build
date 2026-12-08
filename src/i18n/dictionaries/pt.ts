@@ -337,5 +337,7 @@ export default {
     italic: "Itálico",
     undo: "Desfazer",
     redo: "Refazer",
+    clear: "Limpar formatação",
+    plainOnly: "Este texto mantém o aspeto do site: sem negrito nem itálico.",
   },
 } satisfies Dictionary;

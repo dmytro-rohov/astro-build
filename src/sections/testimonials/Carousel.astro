@@ -15,6 +15,7 @@ import { quoteSize } from "@/sections/testimonials/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_carousel.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"testimonials", "carousel">;
@@ -42,7 +43,7 @@ const listProps = count > 1 ? { label: content.title, single: true, dots: count,
               <span class="s-carousel__badge" aria-hidden="true"><QuoteMark /></span>
             )}
             {item.rating && <Stars rating={item.rating} />}
-            <blockquote class:list={["s-carousel__quote", `s-carousel__quote--${quoteSize(item.quote)}`]}><p>{item.quote}</p></blockquote>
+            <blockquote class:list={["s-carousel__quote", `s-carousel__quote--${quoteSize(item.quote)}`]}><p set:html={renderMarks(item.quote)}></p></blockquote>
             <figcaption class="s-carousel__author">
               <span class="s-carousel__name">{item.author}</span>
               {item.role && <span class="s-carousel__role">{item.role}</span>}

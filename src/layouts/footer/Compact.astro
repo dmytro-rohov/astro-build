@@ -6,6 +6,7 @@ import Socials from "./Socials.astro";
 import type { FooterProps } from "./types";
 import { site } from "virtual:site";
 import "@/styles/layouts/footer/_compact.scss";
+import { renderMarks } from "@/site/richtext";
 
 export type Props = FooterProps;
 
@@ -18,7 +19,7 @@ const allLinks = groups.flatMap((group) => group.links);
   <a class="site-footer__brand" href={brandHref}>
     <Logo size="footer" />
   </a>
-  {centered && description && <p class="site-footer__description">{description}</p>}
+  {centered && description && <p class="site-footer__description" set:html={renderMarks(description)}></p>}
   <Socials links={socialLinks} />
   <nav aria-label={brandLabel} class="site-footer__inline-nav">
     <ul class="site-footer__inline-links">

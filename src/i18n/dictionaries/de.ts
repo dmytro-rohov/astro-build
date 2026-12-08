@@ -337,5 +337,7 @@ export default {
     italic: "Kursiv",
     undo: "Rückgängig",
     redo: "Wiederholen",
+    clear: "Formatierung entfernen",
+    plainOnly: "Dieser Text behält das Aussehen der Website: ohne Fett und Kursiv.",
   },
 } satisfies Dictionary;

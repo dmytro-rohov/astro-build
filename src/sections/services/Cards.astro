@@ -10,6 +10,7 @@ import Link from "@/components/ui/Link.astro";
 import { getAsset } from "@/site/assets";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/services/_cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"services", "cards">;
@@ -33,7 +34,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
             <Stack space="sm" class="s-services__body">
               {item.icon && <Icon name={item.icon} class="s-services__icon" size="1.75rem" />}
               <ItemHeading class="s-services__title">{item.title}</ItemHeading>
-              {item.description && <p class="s-services__description">{item.description}</p>}
+              {item.description && <p class="s-services__description" set:html={renderMarks(item.description)}></p>}
               {(item.price || item.action) && (
                 <div class="s-services__footer">
                   {item.price && <p class="s-services__price">{item.price}</p>}

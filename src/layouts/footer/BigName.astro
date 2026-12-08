@@ -12,6 +12,7 @@ import Socials from "./Socials.astro";
 import type { FooterProps } from "./types";
 import { site } from "virtual:site";
 import "@/styles/layouts/footer/_big-name.scss";
+import { renderMarks } from "@/site/richtext";
 
 export type Props = FooterProps;
 
@@ -24,7 +25,7 @@ const size = word.length <= 6 ? "xl" : word.length <= 10 ? "lg" : word.length <=
 <div class="site-footer__big-top">
   {(description || socialLinks.length > 0) && (
     <div class="site-footer__big-intro">
-      {description && <p class="site-footer__description">{description}</p>}
+      {description && <p class="site-footer__description" set:html={renderMarks(description)}></p>}
       <Socials links={socialLinks} />
     </div>
   )}

@@ -15,6 +15,7 @@ import { ratingSummary } from "@/sections/testimonials/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/testimonials/_shared.scss";
 import "@/styles/sections/testimonials/_rating.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"testimonials", "rating">;
@@ -61,7 +62,7 @@ const basis = [reviews, summary?.source].filter(Boolean).join(" · ");
               </span>
               {item.rating && <Stars rating={item.rating} class="s-review__stars" />}
             </figcaption>
-            <blockquote class="s-review__quote"><p>{item.quote}</p></blockquote>
+            <blockquote class="s-review__quote"><p set:html={renderMarks(item.quote)}></p></blockquote>
           </figure>
         </li>
       ))}

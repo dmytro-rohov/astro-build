@@ -12,6 +12,7 @@ import { listClasses, stepNumber } from "@/sections/process/layout";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/process/_shared.scss";
 import "@/styles/sections/process/_chevrons.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"process">;
@@ -40,7 +41,7 @@ const last = content.steps.length - 1;
           <div class="s-process__body">
             {step.duration && <p class="s-process__duration">{step.duration}</p>}
             <StepHeading class="s-process__title">{step.title}</StepHeading>
-            <p class="s-process__description">{step.description}</p>
+            <p class="s-process__description" set:html={renderMarks(step.description)}></p>
           </div>
         </li>
       ))}

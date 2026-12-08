@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  previewLabel, richTextOf, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
+  popupPlace, previewLabel, richTextOf, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
 import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 
@@ -274,5 +274,40 @@ describe("v3.22 rich texts in place", () => {
     const shown = el("p", [text("Krok "), el("a", [text("po kroku"), el("span", [text(" (nowa karta)")], { class: "visually-hidden-inline" })], { href: "https://x.pl" }), el("br", []), text("dalej")]);
     expect(shownText(visibleText(shown))).toBe("Krok po kroku dalej");
     expect(textFieldOf(visibleText(shown), [{ path: "lead", kind: "rich", value: "Krok [po kroku](https://x.pl)\ndalej" }])?.path).toBe("lead");
+  });
+});
+
+describe("v3.24 descriptions with marks, the popup beside the panel", () => {
+  type Node = { nodeType: number; nodeName: string; nodeValue: string | null; childNodes: Node[]; getAttribute?: (name: string) => string | null };
+  const text = (value: string): Node => ({ nodeType: 3, nodeName: "#text", nodeValue: value, childNodes: [] });
+  const el = (name: string, children: Node[], attributes: Record<string, string> = {}): Node =>
+    ({ nodeType: 1, nodeName: name.toUpperCase(), nodeValue: null, childNodes: children, getAttribute: (key) => attributes[key] ?? null });
+
+  test("a description's words as shown: marks dropped, links kept as written (a description has none)", () => {
+    expect(shownText("Uczę **spokojnie** i *krok po kroku*", "textarea")).toBe("Uczę spokojnie i krok po kroku");
+    expect(shownText("**tytuł**", "text")).toBe("**tytuł**");
+    expect(textFieldOf("Uczę spokojnie", [{ path: "items[0].description", kind: "textarea", value: "Uczę **spokojnie**" }])?.path).toBe("items[0].description");
+  });
+
+  test("a description back to its marks, a link's words only", () => {
+    expect(richTextOf(el("p", [text("Uczę "), el("b", [text("spokojnie")]), text(" i "), el("a", [text("krok")], { href: "https://x.pl" })]), { links: false })).toBe("Uczę **spokojnie** i krok");
+  });
+
+  test("the popup: under the text, above it without room, beside the panel, inside the window", () => {
+    const view = { width: 1280, height: 800 };
+    const pop = { width: 480, height: 220 };
+    expect(popupPlace({ left: 100, top: 300, right: 500, bottom: 340 }, pop, view)).toEqual({ top: 350, left: 100 });
+    expect(popupPlace({ left: 100, top: 700, right: 500, bottom: 740 }, pop, view)).toEqual({ top: 470, left: 100 });
+    // The panel on the right: the popup keeps left of it.
+    const right = { left: 860, top: 0, right: 1280, bottom: 800 };
+    expect(popupPlace({ left: 700, top: 300, right: 900, bottom: 340 }, pop, view, right)).toEqual({ top: 350, left: 370 });
+    // The panel dragged to the left: the popup keeps right of it.
+    const left = { left: 0, top: 0, right: 420, bottom: 800 };
+    expect(popupPlace({ left: 100, top: 300, right: 400, bottom: 340 }, pop, view, left)).toEqual({ top: 350, left: 430 });
+    // Little room beside the panel: narrower, never over it.
+    const wide = { left: 300, top: 0, right: 1280, bottom: 800 };
+    expect(popupPlace({ left: 50, top: 300, right: 250, bottom: 340 }, pop, view, wide)).toEqual({ top: 350, left: 8, maxWidth: 282 });
+    // A panel over most of the window (a phone): the popup over the page as usual.
+    expect(popupPlace({ left: 20, top: 300, right: 300, bottom: 340 }, { width: 360, height: 200 }, { width: 390, height: 800 }, { left: 0, top: 0, right: 390, bottom: 800 })).toEqual({ top: 350, left: 20 });
   });
 });

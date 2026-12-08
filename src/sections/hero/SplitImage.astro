@@ -10,6 +10,7 @@ import Img from "@/components/media/Img.astro";
 import { getAsset } from "@/site/assets";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/hero/_split-image.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"hero">;
@@ -44,7 +45,7 @@ const layoutProps = image ? ({ ratio: "text-media", gap: "2xl", align: "center" 
 
       <Stack space="md">
         <Heading class="hero__title">{content.title}</Heading>
-        {content.description && <p class="hero__description">{content.description}</p>}
+        {content.description && <p class="hero__description" set:html={renderMarks(content.description)}></p>}
       </Stack>
 
       {hasActions && (
