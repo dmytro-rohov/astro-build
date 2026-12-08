@@ -338,6 +338,8 @@ export default {
     undo: "Geri al",
     redo: "Yinele",
     clear: "Biçimlendirmeyi temizle",
-    plainOnly: "Bu metin sitenin sabit görünümünü korur: kalın veya italik yok.",
+    plainOnly: "Bu alan veri içerir (sayı, fiyat, saat): kalın veya italik yok.",
+    done: "Tamam",
+    resize: "Panelin genişliğini değiştirmek için sürükleyin",
   },
 } satisfies Dictionary;

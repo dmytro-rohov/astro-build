@@ -9,6 +9,7 @@ import Copy from "@/sections/cta/Copy.astro";
 import Icon from "@/components/media/Icon.astro";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/cta/_gradient-cards.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"cta", "gradient-cards">;
@@ -39,7 +40,7 @@ const lines = Array.from({ length: 18 }, (_, index) => {
           <li class="s-cta-gradient__fact">
             <span class="s-cta-gradient__badge" aria-hidden="true"><Icon name="check" size="1.25rem" /></span>
             <span class="s-cta-gradient__value">{fact.value}</span>
-            <span class="s-cta-gradient__label">{fact.label}</span>
+            <span class="s-cta-gradient__label"><Fragment set:html={renderMarks(fact.label)} /></span>
           </li>
         ))}
       </ul>

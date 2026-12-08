@@ -22,7 +22,10 @@ type DirectiveName =
 /** Matches Astro's CspDirective type ("<directive> <sources>"). */
 export type Directive = `${DirectiveName}${string}`;
 
-export type SiteCsp = { directives: Directive[]; scriptResources: string[] };
+/** v3.26: style sources beyond Astro's own hashes ("attribute": style="…" attributes only). */
+export type StyleResource = string | { resource: string; kind: "element" | "attribute" | "default" };
+
+export type SiteCsp = { directives: Directive[]; scriptResources: string[]; styleResources: StyleResource[] };
 
 /** Origins of the embeds of a site (maps, booking, video). */
 export function embedOrigins(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog">>): string[] {
@@ -53,5 +56,8 @@ export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<
       // tag, where browsers ignore it. Framing is blocked by X-Frame-Options instead.
     ],
     scriptResources: ["'self'", ...(analytics ? GA.script : [])],
+    // v3.26: a preview build lets the editor's text popup set words apart in a bold heading (the browser un-bolds them with
+    // style="font-weight: …" attributes); style elements keep Astro's hashes, scripts stay as strict. Production: none.
+    styleResources: editorOrigin ? ["'self'", { resource: "'unsafe-inline'", kind: "attribute" }] : [],
   };
 }

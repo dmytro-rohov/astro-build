@@ -42,7 +42,7 @@ const counted = !content.milestones?.length;
         <li class="s-about-years__stop">
           <span class="s-about-years__year" data-counter={counted ? "" : undefined}>{stop.year}</span>
           <div class="s-about-years__text">
-            <StopHeading class="s-about-years__title">{stop.title}</StopHeading>
+            <StopHeading class="s-about-years__title"><Fragment set:html={renderMarks(stop.title)} /></StopHeading>
             {stop.text && <p class="s-about-years__desc" set:html={renderMarks(stop.text)}></p>}
           </div>
         </li>

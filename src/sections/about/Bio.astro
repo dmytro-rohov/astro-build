@@ -21,6 +21,7 @@ import { contactDetails } from "@/sections/contact/details";
 import { splitLead } from "@/sections/about/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/about/_bio.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"about", "bio">;
@@ -40,7 +41,7 @@ const story = Boolean(rest || content.highlights || content.quote);
 <SectionShell id={section.id} type="about" variant="bio" tone={props.tone} spacing={props.spacing}>
   <div class:list={["s-about-bio", (image || card) && "s-about-bio--side", image && "s-about-bio--portrait"]}>
     <div class="s-about-bio__intro">
-      {content.eyebrow && <p class="s-about-bio__eyebrow">{content.eyebrow}</p>}
+      {content.eyebrow && <p class="s-about-bio__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></p>}
       <Title title={content.title} highlight={content.titleHighlight} headingLevel={headingLevel} class="s-about-bio__name" />
       <RichText text={lead} class="s-about-bio__lead" />
     </div>
@@ -62,7 +63,7 @@ const story = Boolean(rest || content.highlights || content.quote);
                 ))}
               </ul>
             )}
-            {content.action && <Button href={content.action.href} class="s-about-bio__action">{content.action.label}</Button>}
+            {content.action && <Button href={content.action.href} class="s-about-bio__action"><Fragment set:html={renderMarks(content.action.label)} /></Button>}
           </div>
         )}
       </div>

@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/pricing/_note.scss";
 import "@/styles/sections/pricing/_plans.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"pricing">;
@@ -28,8 +29,8 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
         <li class:list={["s-plan", plan.highlighted && "s-plan--highlighted"]}>
           {plan.highlighted && <p class="s-plan__badge">{t.sections.popularPlan}</p>}
           <div class="s-plan__head">
-            <PlanHeading class="s-plan__name">{plan.name}</PlanHeading>
-            {plan.description && <p class="s-plan__description">{plan.description}</p>}
+            <PlanHeading class="s-plan__name"><Fragment set:html={renderMarks(plan.name)} /></PlanHeading>
+            {plan.description && <p class="s-plan__description"><Fragment set:html={renderMarks(plan.description)} /></p>}
           </div>
           <p class="s-plan__price">
             <span class="s-plan__amount">{plan.price}</span>
@@ -47,12 +48,12 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
           )}
           {plan.action && (
             <div class="s-plan__action">
-              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"}>{plan.action.label}</Button>
+              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
             </div>
           )}
         </li>
       ))}
     </ul>
-    {content.note && <p class="s-plans__note">{content.note}</p>}
+    {content.note && <p class="s-plans__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

@@ -29,14 +29,14 @@ const knob = href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "m
 ---
 
 <div class:list={["s-cta-copy", `s-cta-copy--${align}`, className]}>
-  {content.eyebrow && <Tag variant="primary" class="s-cta-copy__eyebrow">{content.eyebrow}</Tag>}
-  <Heading class="s-cta-copy__title">{content.title}</Heading>
+  {content.eyebrow && <Tag variant="primary" class="s-cta-copy__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></Tag>}
+  <Heading class="s-cta-copy__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
   {content.description && <p class="s-cta-copy__description" set:html={renderMarks(content.description)}></p>}
   <Cluster gap="md" justify={align === "center" ? "center" : "start"} class="s-actions s-cta-copy__actions">
     <Button href={content.primaryAction.href} size="lg" class={arrow ? "s-cta-copy__arrowed" : undefined}>
-      {content.primaryAction.label}
+      <Fragment set:html={renderMarks(content.primaryAction.label)} />
       {arrow && <span class="s-cta-copy__knob"><Icon name={knob} size="1rem" /></span>}
     </Button>
-    {content.secondaryAction && <Button href={content.secondaryAction.href} variant={secondary} size="lg">{content.secondaryAction.label}</Button>}
+    {content.secondaryAction && <Button href={content.secondaryAction.href} variant={secondary} size="lg"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
   </Cluster>
 </div>

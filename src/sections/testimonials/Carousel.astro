@@ -45,8 +45,8 @@ const listProps = count > 1 ? { label: content.title, single: true, dots: count,
             {item.rating && <Stars rating={item.rating} />}
             <blockquote class:list={["s-carousel__quote", `s-carousel__quote--${quoteSize(item.quote)}`]}><p set:html={renderMarks(item.quote)}></p></blockquote>
             <figcaption class="s-carousel__author">
-              <span class="s-carousel__name">{item.author}</span>
-              {item.role && <span class="s-carousel__role">{item.role}</span>}
+              <span class="s-carousel__name"><Fragment set:html={renderMarks(item.author)} /></span>
+              {item.role && <span class="s-carousel__role"><Fragment set:html={renderMarks(item.role)} /></span>}
             </figcaption>
           </figure>
         </li>

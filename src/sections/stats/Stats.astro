@@ -24,7 +24,7 @@ const { content, props } = section;
     <dl class:list={["s-stats__list", `s-stats__list--${variant}`, `s-stats__list--count-${content.items.length}`]}>
       {content.items.map((item) => (
         <div class="s-stats__item">
-          <dt class="s-stats__label">{item.label}</dt>
+          <dt class="s-stats__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class="s-stats__value" data-counter>{item.value}</dd>
           {variant === "cards" && item.description && <dd class="s-stats__description" set:html={renderMarks(item.description)}></dd>}
         </div>

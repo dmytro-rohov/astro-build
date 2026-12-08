@@ -46,9 +46,10 @@ const texts = JSON.stringify(t.editorPanel);
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, sectionOrder, suggestionAction, textFieldOf, textMessage,
-    visibleText, type BridgeSection, type EditableText,
+    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
+    visibleText, type BridgeSection, type EditableText, type MarkRun,
   } from "@/site/editor-bridge";
+  import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
   import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
 
@@ -183,7 +184,9 @@ const texts = JSON.stringify(t.editorPanel);
       // v3.11: what this engine's bridge can do beyond sections. v3.17: photos and texts.
       // v3.21: "inline-text": texts edited in place (factory:texts, factory:text-edit); v3.22: "inline-rich", rich ones too.
       // v3.24: "inline-marks" (descriptions take bold and italic), "inline-layout" (the footer's texts and buttons' words).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout"],
+      // v3.26: "marks-all" (every word text takes bold and italic), "inline-live" (the page shows a change at once: the
+      // editor need not reload it after saving).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -194,9 +197,9 @@ const texts = JSON.stringify(t.editorPanel);
   }
 
   type TextHit = { element: HTMLElement; section: string; field: EditableText };
-  type BarTexts = { save: string; cancel: string; bold: string; italic: string; clear: string; undo: string; redo: string; plainOnly: string };
+  type BarTexts = { done: string; cancel: string; bold: string; italic: string; clear: string; undo: string; redo: string; plainOnly: string };
   const barTexts = (): BarTexts => {
-    const fallback = { save: "Save", cancel: "Cancel", bold: "Bold", italic: "Italic", clear: "Clear formatting", undo: "Undo", redo: "Redo", plainOnly: "This text keeps the site's own look: no bold or italic." };
+    const fallback = { done: "Done", cancel: "Cancel", bold: "Bold", italic: "Italic", clear: "Clear formatting", undo: "Undo", redo: "Redo", plainOnly: "This field holds data (a number, price or time): no bold or italic." };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<BarTexts>;
       return Object.fromEntries(Object.entries(fallback).map(([key, value]) => [key, read[key as keyof BarTexts] || value])) as BarTexts;
@@ -213,18 +216,28 @@ const texts = JSON.stringify(t.editorPanel);
     redo: '<path d="m15 7.5 4.5 4.5-4.5 4.5"/><path d="M19 12H9.5a5 5 0 0 0 0 10H12"/>',
   };
 
+  /** v3.26: the nodes holding a text's words and their marks (not an icon or a note beside them). */
+  const WORD_TAGS = new Set(["STRONG", "EM", "B", "I", "A", "P", "BR", "MARK"]);
+  const isWords = (node: Node) => node.nodeType === Node.TEXT_NODE || (node instanceof HTMLElement && (WORD_TAGS.has(node.tagName) || node.classList.contains("marks")));
+  /** The field's own name ("items.2.title" → "title"): data fields (PLAIN_FIELDS) take no marks. */
+  const fieldName = (path: string) => (path.split(".").pop() ?? "").replace(/\[\d+\]$/, "");
+
   /**
    * v3.21: texts the client changes on the page. match() finds, from the element under the pointer up to its section,
    * the element whose words are one of the section's texts. v3.23: start() opens a popup next to that text (under it,
-   * above it when there is no room), the text in it, like a small word processor: a toolbar (bold and italic for a rich
-   * text, its links kept as they are; undo and redo for every text; Ctrl/Cmd+B and +I), the counter against the field's
-   * limit (richtext-lite's marks counted, as the editor's limit does), "Anuluj" and "Zapisz". Enter (one line), Ctrl/Cmd+
-   * Enter or "Zapisz" sends factory:text-edit when the words changed and shows them on the page until it is built again;
-   * Escape or "Anuluj" closes it; a click anywhere else saves. Pasted text comes in as plain words. The text on the page
-   * keeps an outline while its popup is open.
+   * above it when there is no room), the text in it, like a small word processor. v3.26: every word text takes bold and
+   * italic (a data field, PLAIN_FIELDS, keeps its words plain: the tools unavailable, saying why); the popup shows the
+   * text's own weight and slant, so a heading the site shows bold opens with "bold" pressed and words can be set apart by
+   * un-bolding them; every change shows on the page at once (renderMarks, as the built page will show it). "Gotowe"
+   * (Enter for one line, Ctrl/Cmd+Enter, a click anywhere else) keeps it and sends factory:text-edit when the words
+   * changed: the editor saves it by itself; "Anuluj" or Escape puts the text back as it was. Pasted text comes in as
+   * plain words. The text on the page keeps an outline while its popup is open.
    */
   function inlineEditor(post: (message: object) => void, texts: () => Record<string, EditableText[]>) {
-    type Editing = TextHit & { pop: HTMLElement; area: HTMLElement; count: HTMLElement; save: HTMLButtonElement; tools: Map<string, HTMLButtonElement> };
+    type Editing = TextHit & {
+      pop: HTMLElement; area: HTMLElement; count: HTMLElement; done: HTMLButtonElement; tools: Map<string, HTMLButtonElement>;
+      original: string; marks: boolean; base: { bold: boolean; italic: boolean };
+    };
     let editing: Editing | undefined;
     const words = barTexts();
 
@@ -239,15 +252,48 @@ const texts = JSON.stringify(t.editorPanel);
       }
       return undefined;
     }
-    // v3.24: bold and italic for a rich text and a description; a one-line text keeps the site's look.
-    const marked = (kind: EditableText["kind"]) => kind === "rich" || kind === "textarea";
 
-    const valueOf = (element: HTMLElement, kind: EditableText["kind"]) => {
-      if (kind === "rich") return richTextOf(element);
-      if (kind === "textarea") return richTextOf(element, { links: false });
-      const text = element.innerText.replace(/\u00a0/g, " ");
-      return kind === "text" ? text.replace(/\s+/g, " ").trim() : text.replace(/\n{3,}/g, "\n\n").trim();
-    };
+    /** The words in the popup as the field keeps them: richtext-lite for a rich text, the marks by the look of each word. */
+    function valueOf(): string {
+      if (!editing) return "";
+      const { area, field, marks, base } = editing;
+      if (field.kind === "rich") return richTextOf(area);
+      if (!marks) {
+        const text = area.innerText.replace(/\u00a0/g, " ");
+        return field.kind === "text" ? text.replace(/\s+/g, " ").trim() : text.replace(/\n{3,}/g, "\n\n").trim();
+      }
+      const runs: MarkRun[] = [];
+      const walk = (node: Node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const look = getComputedStyle(node.parentElement as Element);
+          runs.push({ text: node.nodeValue ?? "", bold: Number(look.fontWeight) >= 600, italic: look.fontStyle === "italic" });
+        } else if (node instanceof HTMLElement) {
+          const block = node !== area && ["DIV", "P", "LI"].includes(node.tagName);
+          if (node.tagName === "BR" || (block && runs.length)) runs.push({ text: "\n", bold: false, italic: false });
+          node.childNodes.forEach(walk);
+        }
+      };
+      area.childNodes.forEach(walk);
+      return runsToMarks(runs, base, { multiline: field.kind === "textarea" });
+    }
+
+    /** The words on the page as they will be built: the marks rendered, an icon beside them kept. */
+    function show(value: string) {
+      if (!editing) return;
+      const { element, area, field, marks } = editing;
+      if (field.kind === "rich") {
+        element.innerHTML = area.innerHTML;
+        return;
+      }
+      const html = marks ? renderMarks(value) : value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      const shown = [...element.childNodes].filter(isWords);
+      if (shown.length === element.childNodes.length) {
+        element.innerHTML = html;
+        return;
+      }
+      element.insertBefore(document.createRange().createContextualFragment(html), shown[0] ?? element.firstChild);
+      for (const node of shown) node.remove();
+    }
 
     /**
      * Next to the text: under it, above it when there is no room under it; v3.24 never under the editor's panel (wherever
@@ -264,50 +310,57 @@ const texts = JSON.stringify(t.editorPanel);
       Object.assign(editing.pop.style, { top: `${spot.top}px`, left: `${spot.left}px`, maxWidth: spot.maxWidth ? `${spot.maxWidth}px` : "" });
     }
 
+    /** The counter, "Gotowe" (not over the limit, not empty), the marks pressed where the caret is. */
     function count() {
       if (!editing) return;
-      const length = valueOf(editing.area, editing.field.kind).length;
+      const length = valueOf().length;
       const max = editing.field.max;
       editing.count.textContent = max ? `${length} / ${max}` : "";
       editing.count.classList.toggle("is-over", Boolean(max && length > max));
-      editing.save.disabled = Boolean((max && length > max) || length === 0);
-      // The marks where the caret is (the toolbar shows them pressed).
+      editing.done.disabled = Boolean((max && length > max) || length === 0);
       for (const name of ["bold", "italic"]) {
         const tool = editing.tools.get(name);
         if (tool && !tool.disabled) tool.setAttribute("aria-pressed", String(editing.area.contains(document.getSelection()?.anchorNode ?? null) && document.queryCommandState(name)));
       }
     }
 
-    function stop() {
+    /** A change in the popup: on the page at once. */
+    function changed() {
       if (!editing) return;
-      const { element, pop } = editing;
-      element.classList.remove("is-editor-editing");
-      pop.remove();
+      show(valueOf());
+      count();
+      place();
+    }
+
+    function close() {
+      if (!editing) return;
+      editing.element.classList.remove("is-editor-editing");
+      editing.pop.remove();
       editing = undefined;
     }
 
-    function save() {
+    /** "Anuluj": the text as it was. */
+    function cancel() {
       if (!editing) return;
-      const { element, area, field, section } = editing;
-      const value = valueOf(area, field.kind);
+      editing.element.innerHTML = editing.original;
+      close();
+    }
+
+    /** "Gotowe": kept (the editor saves it by itself); unchanged, over the limit or emptied: as it was. */
+    function done() {
+      if (!editing) return;
+      const { element, field, section, original } = editing;
+      const value = valueOf();
       const max = field.max;
-      if (!value || (max && value.length > max)) return stop();
-      if (value !== field.value) {
-        post({ type: "factory:text-edit", section, path: field.path, value });
-        // The page shows the new words until it is built again: a click finds them under the same field.
-        field.value = value;
-        if (marked(field.kind)) element.innerHTML = area.innerHTML;
-        else if (!element.children.length) element.textContent = value;
-        else {
-          // A button's words keep its icon: the words' own text changes, the rest stays.
-          const [shown, ...rest] = [...element.childNodes].filter((node) => node.nodeType === 3 && node.textContent?.trim());
-          if (shown) {
-            shown.textContent = value;
-            for (const node of rest) node.remove();
-          }
-        }
+      if (!value || (max && value.length > max) || value === field.value) {
+        element.innerHTML = original;
+        return close();
       }
-      stop();
+      post({ type: "factory:text-edit", section, path: field.path, value });
+      // The page shows the new words until it is built again: a click finds them under the same field.
+      field.value = value;
+      show(value);
+      close();
     }
 
     const toolButton = (name: string, label: string, run: () => void) => {
@@ -318,20 +371,20 @@ const texts = JSON.stringify(t.editorPanel);
       button.setAttribute("aria-label", label);
       button.title = label;
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[name]}</svg>`;
-      button.addEventListener("click", () => { editing?.area.focus(); run(); count(); });
+      button.addEventListener("click", () => { editing?.area.focus(); run(); changed(); });
       return button;
     };
 
     function start(hit: TextHit) {
-      stop();
+      close();
       const { element, field } = hit;
-      const marks = marked(field.kind);
+      const marks = field.kind === "rich" || !PLAIN_FIELDS.has(fieldName(field.path));
       const pop = document.createElement("div");
       pop.className = `editor-text-pop editor-text-pop--${field.kind}`;
       pop.setAttribute("role", "dialog");
       const tools = new Map<string, HTMLButtonElement>();
-      // v3.24: bold, italic and clearing them for a text that keeps marks (a rich text, a description); a one-line text
-      // shows them unavailable, saying why. Undo and redo for every text.
+      // Bold, italic and clearing them for every word text; a data field shows them unavailable, saying why. Undo and
+      // redo for every text.
       const command = (name: string) => () => document.execCommand(name);
       tools.set("bold", toolButton("bold", words.bold, command("bold")));
       tools.set("italic", toolButton("italic", words.italic, command("italic")));
@@ -354,16 +407,20 @@ const texts = JSON.stringify(t.editorPanel);
       toolbar.append(tools.get("bold") as HTMLElement, tools.get("italic") as HTMLElement, tools.get("clear") as HTMLElement, separator,
         tools.get("undo") as HTMLElement, tools.get("redo") as HTMLElement);
 
-      // The text to change: a rich one with its marks and links (a copy of what the page shows), a plain one as words.
+      // The text to change, with the look it has on the page (its weight and slant): a copy of its words and marks.
+      const look = getComputedStyle(element);
+      const base = { bold: Number(look.fontWeight) >= 600, italic: look.fontStyle === "italic" };
       const area = document.createElement("div");
       area.className = "editor-text-pop__area";
       area.setAttribute("role", "textbox");
       if (field.kind !== "text") area.setAttribute("aria-multiline", "true");
       if (marks) {
-        area.append(...[...element.childNodes].map((node) => node.cloneNode(true)));
+        area.style.fontWeight = look.fontWeight;
+        area.style.fontStyle = look.fontStyle;
+        area.append(...[...element.childNodes].filter(isWords).map((node) => node.cloneNode(true)));
         area.contentEditable = "true";
       } else {
-        area.textContent = valueOf(element, field.kind);
+        area.textContent = element.innerText.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
         area.contentEditable = "plaintext-only";
         if (area.contentEditable !== "plaintext-only") area.contentEditable = "true";
       }
@@ -373,20 +430,20 @@ const texts = JSON.stringify(t.editorPanel);
       const cancelButton = document.createElement("button");
       cancelButton.type = "button";
       cancelButton.textContent = words.cancel;
-      const saveButton = document.createElement("button");
-      saveButton.type = "button";
-      saveButton.dataset.save = "";
-      saveButton.textContent = words.save;
+      const doneButton = document.createElement("button");
+      doneButton.type = "button";
+      doneButton.dataset.save = "";
+      doneButton.textContent = words.done;
       const foot = document.createElement("div");
       foot.className = "editor-text-pop__foot";
-      foot.append(counter, cancelButton, saveButton);
+      foot.append(counter, cancelButton, doneButton);
       pop.append(toolbar, area, foot);
       // The toolbar's buttons keep the text focused and its selection (a press would move the focus first).
       toolbar.addEventListener("mousedown", (event) => event.preventDefault());
-      cancelButton.addEventListener("click", stop);
-      saveButton.addEventListener("click", save);
+      cancelButton.addEventListener("click", cancel);
+      doneButton.addEventListener("click", done);
 
-      editing = { ...hit, pop, area, count: counter, save: saveButton, tools };
+      editing = { ...hit, pop, area, count: counter, done: doneButton, tools, original: element.innerHTML, marks, base };
       element.classList.add("is-editor-editing");
       document.body.append(pop);
       area.focus();
@@ -405,12 +462,12 @@ const texts = JSON.stringify(t.editorPanel);
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        stop();
+        cancel();
       } else if (event.key === "Enter" && (editing.field.kind === "text" || mod)) {
         event.preventDefault();
-        save();
-      } else if (mod && ["b", "i", "u"].includes(event.key.toLowerCase()) && !marked(editing.field.kind)) {
-        // A plain text keeps no marks.
+        done();
+      } else if (mod && ["b", "i", "u"].includes(event.key.toLowerCase()) && !editing.marks) {
+        // A data field keeps no marks.
         event.preventDefault();
       } else if (mod && event.key.toLowerCase() === "u") {
         // richtext-lite has no underline.
@@ -424,7 +481,7 @@ const texts = JSON.stringify(t.editorPanel);
       const pasted = event.clipboardData?.getData("text/plain") ?? "";
       document.execCommand("insertText", false, editing.field.kind === "text" ? pasted.replace(/\s+/g, " ") : pasted);
     }, { capture: true });
-    document.addEventListener("input", (event) => { if (editing && editing.area.contains(event.target as Node)) { count(); place(); } });
+    document.addEventListener("input", (event) => { if (editing && editing.area.contains(event.target as Node)) changed(); });
     document.addEventListener("selectionchange", () => { if (editing) count(); });
     window.addEventListener("scroll", place, { passive: true, capture: true });
     window.addEventListener("resize", place);
@@ -432,8 +489,8 @@ const texts = JSON.stringify(t.editorPanel);
     return {
       match,
       start,
-      /** Ends the edit (saved when the words changed). */
-      finish: save,
+      /** Ends the edit (kept when the words changed). */
+      finish: done,
       editing: () => Boolean(editing),
       owns: (target?: Element) => Boolean(editing && target && (editing.element.contains(target) || editing.pop.contains(target))),
     };
@@ -632,18 +689,21 @@ const texts = JSON.stringify(t.editorPanel);
   const GRIP = '<svg viewBox="0 0 40 12" aria-hidden="true"><path d="M6 2 2 6l4 4M34 2l4 4-4 4"/><path d="M14 3h.01M20 3h.01M26 3h.01M14 9h.01M20 9h.01M26 9h.01"/></svg>';
   /** Where the handle left the panel, for every opening of this preview in this browser (its own origin). */
   const SHIFT_KEY = "factory-editor:panel-shift";
+  // v3.26: the panel's width the owner set (px), for the next opening.
+  const WIDTH_KEY = "factory-editor:panel-width";
   /** Let go this close (px) to an edge or the middle of the window, the panel docks there. */
   const SNAP_PX = 40;
   /** Phones: the panel takes the whole screen (as in _editor-bridge.scss) and has no handle. */
   const NARROW = "(width < 48rem)";
 
-  type Texts = { open: string; close: string; panel: string; attach: string; drag: string };
+  type Texts = { open: string; close: string; panel: string; attach: string; drag: string; resize: string };
   /** Where the panel is: nowhere (a normal site), in the page, in a window of its own (v3.20). */
   type Mode = "closed" | "page" | "window";
 
   function readTexts(): Texts {
     const fallback = {
       open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel", attach: "Bring the editing panel back to the page", drag: "Drag the panel",
+      resize: "Drag to change the panel's width",
     };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<Texts>;
@@ -782,6 +842,80 @@ const texts = JSON.stringify(t.editorPanel);
   }
 
   /**
+   * v3.26: the panel's width. Its two side edges are grips: dragged, the panel gets wider or narrower (the pointer held
+   * by the grip, the frames under it ignoring it); focused, the arrow keys widen or narrow it in steps; a double click
+   * gives it its own width back. Between 20rem and the window less 10rem; kept in localStorage for the next opening.
+   * Phones have none: the panel takes the whole screen.
+   */
+  function panelResize(panel: HTMLElement, label: string) {
+    const root = document.documentElement;
+    const narrow = matchMedia(NARROW);
+    const rtl = getComputedStyle(root).direction === "rtl";
+    let width = 0;
+    try { width = Number(localStorage.getItem(WIDTH_KEY)) || 0; } catch { /* no storage: the panel's own width */ }
+    let drag: { pointer: number; x: number; start: number; sign: number; moved: boolean } | undefined;
+
+    const fit = (value: number) => Math.min(Math.max(320, root.clientWidth - 160), Math.max(320, value));
+    function apply() {
+      if (narrow.matches || !width) root.style.removeProperty("--factory-edit-width");
+      else root.style.setProperty("--factory-edit-width", `${Math.round(fit(width))}px`);
+    }
+    function keep(next: number) {
+      width = next ? fit(next) : 0;
+      apply();
+      try {
+        if (width) localStorage.setItem(WIDTH_KEY, String(Math.round(width)));
+        else localStorage.removeItem(WIDTH_KEY);
+      } catch { /* no storage: the panel's own width next time */ }
+    }
+
+    const grips = (["start", "end"] as const).map((edge) => {
+      const grip = document.createElement("button");
+      grip.type = "button";
+      grip.className = `factory-edit-panel__resize factory-edit-panel__resize--${edge}`;
+      grip.setAttribute("aria-label", label);
+      grip.title = label;
+      // Away from the panel widens it: the start edge outward is to the left on a left-to-right page.
+      const sign = (edge === "start") !== rtl ? -1 : 1;
+      grip.addEventListener("pointerdown", (event) => {
+        if (!event.isPrimary || event.button !== 0 || narrow.matches) return;
+        grip.setPointerCapture(event.pointerId);
+        drag = { pointer: event.pointerId, x: event.clientX, start: panel.offsetWidth, sign, moved: false };
+        root.dataset.editorDrag = "";
+      });
+      grip.addEventListener("pointermove", (event) => {
+        if (!drag || event.pointerId !== drag.pointer) return;
+        const dx = event.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) < 3) return;
+        drag.moved = true;
+        width = fit(drag.start + drag.sign * dx);
+        apply();
+      });
+      const drop = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.pointer) return;
+        const { moved } = drag;
+        drag = undefined;
+        delete root.dataset.editorDrag;
+        if (moved) keep(width);
+      };
+      grip.addEventListener("pointerup", drop);
+      grip.addEventListener("pointercancel", drop);
+      grip.addEventListener("lostpointercapture", drop);
+      grip.addEventListener("dblclick", () => keep(0));
+      grip.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        keep((width || panel.offsetWidth) + sign * (event.key === "ArrowRight" ? 32 : -32));
+      });
+      return grip;
+    });
+    narrow.addEventListener("change", apply);
+    window.addEventListener("resize", apply);
+    apply();
+    return { elements: grips, dragging: () => Boolean(drag) };
+  }
+
+  /**
    * The round button and the panel it slides in (the editor's page in a frame, loaded on the first opening). v3.20: the
    * panel in a window of its own keeps the page in the editor's hands through the frame (its relay, hidden); the button
    * then brings the panel back.
@@ -801,6 +935,9 @@ const texts = JSON.stringify(t.editorPanel);
     // The handle over the editor's page (its frame comes under it on the first opening).
     const handle = panelHandle(panel, button, texts.drag);
     panel.append(handle.element);
+    // v3.26: its side edges change its width.
+    const resize = panelResize(panel, texts.resize);
+    panel.append(...resize.elements);
     let frame: HTMLIFrameElement | undefined;
     let mode: Mode = "closed";
 
@@ -808,7 +945,7 @@ const texts = JSON.stringify(t.editorPanel);
       post: (message) => frame?.contentWindow?.postMessage(message, origin),
       accepts: (event) => event.origin === origin && Boolean(frame) && event.source === frame?.contentWindow,
       // Not while the panel is dragged: nothing of the page is outlined under the pointer meanwhile.
-      active: () => mode !== "closed" && !handle.dragging(),
+      active: () => mode !== "closed" && !handle.dragging() && !resize.dragging(),
     };
     const page = connect(channel, (type) => {
       if (type === "factory:close") {

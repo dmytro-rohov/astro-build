@@ -38,8 +38,8 @@ const featured = props.highlight && props.highlight <= count ? props.highlight -
             <blockquote class="s-quote-card__quote"><p set:html={renderMarks(item.quote)}></p></blockquote>
             <figcaption class="s-quote-card__author">
               <Avatar author={item.author} avatar={item.avatar} size="4rem" widths={[128, 192]} class="s-quote-card__avatar" />
-              <span class="s-quote-card__name">{item.author}</span>
-              {item.role && <span class="s-quote-card__role">{item.role}</span>}
+              <span class="s-quote-card__name"><Fragment set:html={renderMarks(item.author)} /></span>
+              {item.role && <span class="s-quote-card__role"><Fragment set:html={renderMarks(item.role)} /></span>}
             </figcaption>
           </figure>
         </li>

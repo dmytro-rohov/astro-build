@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { renderRichTextInline, renderRichTextLite, richTextLiteToPlain, marksToPlain, renderMarks } from "../../src/site/richtext";
+import { renderRichTextInline, renderRichTextLite, richTextLiteToPlain, marksToPlain, PLAIN_FIELDS, renderMarks } from "../../src/site/richtext";
 
 test("renders paragraphs, bold, italic and links", () => {
   expect(renderRichTextLite("**A** *b* [c](/x)\n\nSecond")).toBe(
@@ -39,7 +39,15 @@ test("markers inside a link target stay in the href (QA F5)", () => {
 });
 
 test("v3.24 descriptions: escaped first, bold and italic only, no links or line breaks; their plain words", () => {
-  expect(renderMarks("Uczę **spokojnie** i *krok po kroku* <b>x</b> & [link](https://x.pl)\nnowa")).toBe("Uczę <strong>spokojnie</strong> i <em>krok po kroku</em> &lt;b&gt;x&lt;/b&gt; &amp; [link](https://x.pl)\nnowa");
+  expect(renderMarks("Uczę **spokojnie** i *krok po kroku* <b>x</b> & [link](https://x.pl)\\nnowa")).toBe('<span class="marks">Uczę <strong>spokojnie</strong> i <em>krok po kroku</em> &lt;b&gt;x&lt;/b&gt; &amp; [link](https://x.pl)\\nnowa</span>');
   expect(renderMarks(undefined)).toBe("");
   expect(marksToPlain("Uczę **spokojnie** i *krok*")).toBe("Uczę spokojnie i krok");
+});
+
+test("v3.26 marks in a span of their own (a heading's set-apart words), words without marks as they were; data fields", () => {
+  expect(renderMarks("**Buduj** szybciej")).toBe('<span class="marks"><strong>Buduj</strong> szybciej</span>');
+  expect(renderMarks("Bez znaczników & <b>")).toBe("Bez znaczników &amp; &lt;b&gt;");
+  expect(renderMarks("***oba***")).toBe('<span class="marks"><em><strong>oba</strong></em></span>');
+  expect(marksToPlain(undefined)).toBeUndefined();
+  expect(PLAIN_FIELDS.has("price") && PLAIN_FIELDS.has("value") && !PLAIN_FIELDS.has("title")).toBe(true);
 });

@@ -13,6 +13,7 @@ import { featuredOrder } from "@/site/pricing";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/pricing/_note.scss";
 import "@/styles/sections/pricing/_featured-center.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"pricing">;
@@ -33,15 +34,15 @@ const { plans, featured } = featuredOrder(content.plans);
         <li class:list={["s-tier", index === featured && "s-tier--featured"]}>
           {index === featured && plan.highlighted && <p class="s-tier__badge">{t.sections.popularPlan}</p>}
           <div class="s-tier__head">
-            <PlanHeading class="s-tier__name">{plan.name}</PlanHeading>
+            <PlanHeading class="s-tier__name"><Fragment set:html={renderMarks(plan.name)} /></PlanHeading>
             <p class="s-tier__price">
               <span class="s-tier__amount">{plan.price}</span>
               {plan.period && <span class="s-tier__period">{plan.period}</span>}
             </p>
-            {plan.description && <p class="s-tier__description">{plan.description}</p>}
+            {plan.description && <p class="s-tier__description"><Fragment set:html={renderMarks(plan.description)} /></p>}
           </div>
           {plan.action && (
-            <Button href={plan.action.href} variant={index === featured ? "primary" : "secondary"} class="s-tier__action">{plan.action.label}</Button>
+            <Button href={plan.action.href} variant={index === featured ? "primary" : "secondary"} class="s-tier__action"><Fragment set:html={renderMarks(plan.action.label)} /></Button>
           )}
           {plan.features.length > 0 && (
             <ul class="s-tier__features">
@@ -56,6 +57,6 @@ const { plans, featured } = featuredOrder(content.plans);
         </li>
       ))}
     </ul>
-    {content.note && <p class="s-plans__note">{content.note}</p>}
+    {content.note && <p class="s-plans__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

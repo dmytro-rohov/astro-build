@@ -25,7 +25,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
         <li class="s-icon-list__item">
           <span class="s-icon-list__icon" aria-hidden="true"><Icon name={item.icon ?? "check"} size="1.25rem" /></span>
           <div class="s-icon-list__text">
-            <ItemHeading class="s-icon-list__title">{item.title}</ItemHeading>
+            <ItemHeading class="s-icon-list__title"><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
             <p class="s-icon-list__description" set:html={renderMarks(item.description)}></p>
           </div>
         </li>

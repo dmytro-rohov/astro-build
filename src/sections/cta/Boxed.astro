@@ -32,16 +32,16 @@ const Heading = headingLevel;
 >
   <div class="cta__box cta__box--boxed">
     <Stack class="cta__content" space="lg">
-      {content.eyebrow && <Tag variant="primary" class="cta__eyebrow">{content.eyebrow}</Tag>}
+      {content.eyebrow && <Tag variant="primary" class="cta__eyebrow"><Fragment set:html={renderMarks(content.eyebrow)} /></Tag>}
 
       <Stack space="md">
-        <Heading class="cta__title">{content.title}</Heading>
+        <Heading class="cta__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
         {content.description && <p class="cta__description" set:html={renderMarks(content.description)}></p>}
       </Stack>
 
       <Cluster class="cta__actions" gap="md" justify={align === "center" ? "center" : "start"}>
-        <Button href={content.primaryAction.href} size="lg">{content.primaryAction.label}</Button>
-        {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg">{content.secondaryAction.label}</Button>}
+        <Button href={content.primaryAction.href} size="lg"><Fragment set:html={renderMarks(content.primaryAction.label)} /></Button>
+        {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
       </Cluster>
     </Stack>
   </div>

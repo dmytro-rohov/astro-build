@@ -338,6 +338,8 @@ export default {
     undo: "Desfazer",
     redo: "Refazer",
     clear: "Limpar formatação",
-    plainOnly: "Este texto mantém o aspeto do site: sem negrito nem itálico.",
+    plainOnly: "Este campo contém dados (número, preço, hora): sem negrito nem itálico.",
+    done: "Concluído",
+    resize: "Arraste para mudar a largura do painel",
   },
 } satisfies Dictionary;

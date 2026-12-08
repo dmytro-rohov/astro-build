@@ -338,6 +338,8 @@ export default {
     undo: "Ongedaan maken",
     redo: "Opnieuw",
     clear: "Opmaak wissen",
-    plainOnly: "Deze tekst houdt de vaste stijl van de site: geen vet of cursief.",
+    plainOnly: "Dit veld bevat gegevens (getal, prijs, tijd): geen vet of cursief.",
+    done: "Klaar",
+    resize: "Sleep om de breedte van het paneel te wijzigen",
   },
 } satisfies Dictionary;

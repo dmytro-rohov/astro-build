@@ -13,6 +13,7 @@ import { scheduleMatrix } from "@/site/schedule";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/schedule/_shared.scss";
 import "@/styles/sections/schedule/_matrix.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"schedule", "matrix">;
@@ -30,7 +31,7 @@ const lead = (item: (typeof content.items)[number]) => (matrix.by === "instructo
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "left"} />
     <table class:list={["s-matrix", `s-matrix--by-${matrix.by}`, `s-matrix--days-${matrix.days.length}`]}>
-      <caption class="visually-hidden">{content.title}</caption>
+      <caption class="visually-hidden"><Fragment set:html={renderMarks(content.title)} /></caption>
       <thead>
         <tr>
           <th scope="col" class="s-matrix__corner">{matrix.by === "instructor" ? t.sections.scheduleInstructor : t.sections.scheduleClass}</th>
@@ -40,7 +41,7 @@ const lead = (item: (typeof content.items)[number]) => (matrix.by === "instructo
       <tbody>
         {matrix.rows.map((row) => (
           <tr class="s-matrix__row">
-            <th scope="row" class="s-matrix__name">{row.label}</th>
+            <th scope="row" class="s-matrix__name"><Fragment set:html={renderMarks(row.label)} /></th>
             {row.cells.map((items, index) => (
               <td class:list={["s-matrix__cell", !items.length && "s-matrix__cell--empty"]}>
                 {items.length > 0 && <span class="s-matrix__cell-day">{t.days[matrix.days[index]].long}</span>}
@@ -61,6 +62,6 @@ const lead = (item: (typeof content.items)[number]) => (matrix.by === "instructo
         ))}
       </tbody>
     </table>
-    {content.note && <p class="s-schedule__note">{content.note}</p>}
+    {content.note && <p class="s-schedule__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

@@ -11,7 +11,7 @@ import Link from "@/components/ui/Link.astro";
 import Compare from "@/components/widgets/Compare.astro";
 import Slider from "@/components/widgets/Slider.astro";
 import { getAsset } from "@/site/assets";
-import { renderRichTextLite } from "@/site/richtext";
+import { renderRichTextLite, renderMarks } from "@/site/richtext";
 import type { CustomField, CustomItemField } from "./layout";
 import type { TemplateChild, TemplateElement } from "./template";
 
@@ -74,8 +74,8 @@ const sliderItems = (node: TemplateElement, inner: Scope) =>
     const action = inner[node.action] as { label: string; href: string } | undefined;
     if (!action) return null;
     return node.button
-      ? <Button href={action.href} variant={node.button} class={className}>{action.label}</Button>
-      : <Link href={action.href} class={className}>{action.label}</Link>;
+      ? <Button href={action.href} variant={node.button} class={className}><Fragment set:html={renderMarks(action.label)} /></Button>
+      : <Link href={action.href} class={className}><Fragment set:html={renderMarks(action.label)} /></Link>;
   }
 
   if (node.icon) {

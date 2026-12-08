@@ -15,6 +15,7 @@ import { getAsset } from "@/site/assets";
 import { giantWord } from "@/sections/hero/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/hero/_giant-word.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"hero", "giant-word">;
@@ -31,10 +32,10 @@ const eyebrow = content.word ? content.eyebrow : undefined;
 
 <SectionShell id={section.id} type="hero" variant="giant-word" tone={props.tone} spacing={props.spacing} defaultSpacing="md" width="xl">
   <div class:list={["s-hero-word", image && "s-hero-word--with-image"]}>
-    {eyebrow && <Tag variant="primary" class="s-hero-word__eyebrow">{eyebrow}</Tag>}
+    {eyebrow && <Tag variant="primary" class="s-hero-word__eyebrow"><Fragment set:html={renderMarks(eyebrow)} /></Tag>}
     {(word || image) && (
       <div class:list={["s-hero-word__stage", word && `s-hero-word__stage--${word.chars}`]}>
-        {word && <p class="s-hero-word__word">{word.text}</p>}
+        {word && <p class="s-hero-word__word"><Fragment set:html={renderMarks(word.text)} /></p>}
         {image && (
           <div class="s-hero-word__photo">
             <Img
@@ -50,7 +51,7 @@ const eyebrow = content.word ? content.eyebrow : undefined;
             />
           </div>
         )}
-        {word && image && <p class="s-hero-word__word s-hero-word__word--front" aria-hidden="true">{word.text}</p>}
+        {word && image && <p class="s-hero-word__word s-hero-word__word--front" aria-hidden="true"><Fragment set:html={renderMarks(word.text)} /></p>}
       </div>
     )}
     <Stack space="xl" class="s-hero-word__copy">

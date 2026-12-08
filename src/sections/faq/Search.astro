@@ -16,6 +16,7 @@ import { lang, t } from "@/i18n";
 import { contactHref, faqGroups } from "@/sections/faq/layout";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/faq/_search.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"faq", "search">;
@@ -48,7 +49,7 @@ const inputId = `${section.id}-search`;
           <div class="s-faq-desk__filters" role="group" aria-label={t.faq.filters}>
             <button type="button" class="s-faq-desk__filter" aria-pressed="true" data-faq-filter="">{t.faq.all}</button>
             {groups.map((group) => (
-              <button type="button" class="s-faq-desk__filter" aria-pressed="false" data-faq-filter={group.name}>{group.name}</button>
+              <button type="button" class="s-faq-desk__filter" aria-pressed="false" data-faq-filter={group.name}><Fragment set:html={renderMarks(group.name)} /></button>
             ))}
           </div>
         )}

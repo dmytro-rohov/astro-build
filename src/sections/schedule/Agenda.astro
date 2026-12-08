@@ -12,6 +12,7 @@ import { scheduleByDay } from "@/site/schedule";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/schedule/_shared.scss";
 import "@/styles/sections/schedule/_agenda.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"schedule">;
@@ -36,16 +37,16 @@ const days = scheduleByDay(content.items);
               <li class="s-agenda__item">
                 <p class="s-agenda__time"><time datetime={item.start}>{item.start}</time><span class="s-agenda__end">–<time datetime={item.end}>{item.end}</time></span></p>
                 <div class="s-agenda__body">
-                  <p class="s-agenda__title">{item.title}</p>
+                  <p class="s-agenda__title"><Fragment set:html={renderMarks(item.title)} /></p>
                   <Details parts={[item.instructor, item.room]} class="s-agenda__meta" />
                 </div>
-                {item.level && <p class="s-agenda__level">{item.level}</p>}
+                {item.level && <p class="s-agenda__level"><Fragment set:html={renderMarks(item.level)} /></p>}
               </li>
             ))}
           </ol>
         </section>
       ))}
     </div>
-    {content.note && <p class="s-schedule__note">{content.note}</p>}
+    {content.note && <p class="s-schedule__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

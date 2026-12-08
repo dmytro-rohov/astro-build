@@ -17,6 +17,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_explore.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "explore">;
@@ -52,7 +53,7 @@ const panelProps = link
           </span>
         )}
       </Panel>
-      <Lightbox label={content.title} enabled={lightbox}>
+      <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
         <ul class="s-explore__grid">
           {content.items.map((item, index) => (
             <li>
@@ -64,9 +65,9 @@ const panelProps = link
                   aspect={[4, 5]}
                   widths={[320, 480, 640]}
                   sizes={tileSizes(columns + 1, 2)}
-                  label={format(t.lightbox.item, { title: content.title, number: index + 1, count })}
+                  label={format(t.lightbox.item, { title: marksToPlain(content.title), number: index + 1, count })}
                 />
-                {item.caption && <figcaption class="s-explore__caption">{item.caption}</figcaption>}
+                {item.caption && <figcaption class="s-explore__caption"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
               </figure>
             </li>
           ))}

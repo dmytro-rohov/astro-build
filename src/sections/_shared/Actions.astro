@@ -2,6 +2,7 @@
 /** Primary button + optional secondary link, as used by many sections. */
 import Cluster from "@/components/layouts/Cluster.astro";
 import Button from "@/components/ui/Button.astro";
+import { renderMarks } from "@/site/richtext";
 
 type Action = { label: string; href: string };
 
@@ -17,7 +18,7 @@ const { primary, secondary, align = "left", size = "lg" } = Astro.props;
 
 {(primary || secondary) && (
   <Cluster gap="md" justify={align === "center" ? "center" : "start"} class="s-actions">
-    {primary && <Button href={primary.href} size={size}>{primary.label}</Button>}
-    {secondary && <Button href={secondary.href} variant="ghost" size={size}>{secondary.label}</Button>}
+    {primary && <Button href={primary.href} size={size}><Fragment set:html={renderMarks(primary.label)} /></Button>}
+    {secondary && <Button href={secondary.href} variant="ghost" size={size}><Fragment set:html={renderMarks(secondary.label)} /></Button>}
   </Cluster>
 )}

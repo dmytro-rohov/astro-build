@@ -33,12 +33,12 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
             {image && <Img src={image.image} alt={image.alt} kind={image.alt ? "content" : "decorative"} aspect={[3, 2]} focal={image.focal} sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" widths={[480, 720, 960]} class="s-services__image" />}
             <Stack space="sm" class="s-services__body">
               {item.icon && <Icon name={item.icon} class="s-services__icon" size="1.75rem" />}
-              <ItemHeading class="s-services__title">{item.title}</ItemHeading>
+              <ItemHeading class="s-services__title"><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
               {item.description && <p class="s-services__description" set:html={renderMarks(item.description)}></p>}
               {(item.price || item.action) && (
                 <div class="s-services__footer">
                   {item.price && <p class="s-services__price">{item.price}</p>}
-                  {item.action && <Link href={item.action.href}>{item.action.label}</Link>}
+                  {item.action && <Link href={item.action.href}><Fragment set:html={renderMarks(item.action.label)} /></Link>}
                 </div>
               )}
             </Stack>

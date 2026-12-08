@@ -1,6 +1,7 @@
 ---
 /** Short facts (value + label), e.g. "15 lat" / "doświadczenia". */
 import "@/styles/sections/_highlights.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   items: { id: string; value: string; label: string }[];
@@ -13,7 +14,7 @@ const { items, align = "left" } = Astro.props;
 <dl class:list={["s-highlights", `s-highlights--${align}`]}>
   {items.map((item) => (
     <div class="s-highlights__item">
-      <dt class="s-highlights__label">{item.label}</dt>
+      <dt class="s-highlights__label"><Fragment set:html={renderMarks(item.label)} /></dt>
       <dd class="s-highlights__value" data-counter>{item.value}</dd>
     </div>
   ))}

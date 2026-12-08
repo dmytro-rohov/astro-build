@@ -17,6 +17,7 @@ import Img from "@/components/media/Img.astro";
 import { getAsset } from "@/site/assets";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/about/_editorial.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"about", "editorial">;
@@ -32,7 +33,7 @@ const columns = !image && !aside && content.body.length > 600;
 ---
 
 <SectionShell id={section.id} type="about" variant="editorial" tone={props.tone} spacing={props.spacing}>
-  {content.eyebrow && <p class="s-about-ed__label"><span class="s-about-ed__label-text">{content.eyebrow}</span></p>}
+  {content.eyebrow && <p class="s-about-ed__label"><span class="s-about-ed__label-text"><Fragment set:html={renderMarks(content.eyebrow)} /></span></p>}
   <div class:list={["s-about-ed", aside && "s-about-ed--aside", columns && "s-about-ed--columns"]}>
     <div class="s-about-ed__lead">
       <Title title={content.title} highlight={content.titleHighlight} headingLevel={headingLevel} class="s-about-ed__title" />

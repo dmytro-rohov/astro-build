@@ -17,6 +17,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_masonry.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "masonry">;
@@ -38,7 +39,7 @@ const narrow = masonryLayout(ratios, 2);
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={align} />
     <div class:list={["s-masonry", `s-masonry--${columns}`]}>
-      <Lightbox label={content.title} enabled={lightbox}>
+      <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
         <ul class="s-masonry__list">
           {content.items.map((item, index) => (
             <li
@@ -58,9 +59,9 @@ const narrow = masonryLayout(ratios, 2);
                   aspect={[MASONRY_UNIT, wide[index].span - 1]}
                   widths={[320, 480, 640, 800]}
                   sizes={tileSizes(columns, 2)}
-                  label={format(t.lightbox.item, { title: content.title, number: index + 1, count })}
+                  label={format(t.lightbox.item, { title: marksToPlain(content.title), number: index + 1, count })}
                 />
-                {item.caption && <figcaption class="s-gallery__overlay">{item.caption}</figcaption>}
+                {item.caption && <figcaption class="s-gallery__overlay"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
               </figure>
             </li>
           ))}

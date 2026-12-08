@@ -23,7 +23,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.items.map((item) => (
         <li class="s-price-list__item">
           <div class="s-price-list__row">
-            <ItemHeading class="s-price-list__title">{item.title}</ItemHeading>
+            <ItemHeading class="s-price-list__title"><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
             <span class="s-price-list__leader" aria-hidden="true"></span>
             {item.price && <p class="s-price-list__price">{item.price}</p>}
           </div>

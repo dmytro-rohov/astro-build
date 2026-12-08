@@ -13,6 +13,7 @@ import { t } from "@/i18n";
 import { contactDetails, contactHeader, contactMethods } from "@/sections/contact/details";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/contact/_methods.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"contact", "methods">;
@@ -37,10 +38,10 @@ const MethodHeading = headingLevel === "h1" ? "h2" : "h3";
             <li class="s-contact-method">
               <span class="s-contact-method__icon"><Icon name={method.icon} size="1.375rem" /></span>
               <div class="s-contact-method__body">
-                <MethodHeading class="s-contact-method__title">{method.title}</MethodHeading>
+                <MethodHeading class="s-contact-method__title"><Fragment set:html={renderMarks(method.title)} /></MethodHeading>
                 {method.lines.map((line) => <p class="s-contact-method__line">{line}</p>)}
                 <Link href={method.action.href} class="s-contact-method__action">
-                  {method.action.label}<Icon name="arrow-right" size="1em" class="s-contact-method__arrow" />
+                  <Fragment set:html={renderMarks(method.action.label)} /><Icon name="arrow-right" size="1em" class="s-contact-method__arrow" />
                 </Link>
               </div>
             </li>

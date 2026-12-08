@@ -338,6 +338,8 @@ export default {
     undo: "Rückgängig",
     redo: "Wiederholen",
     clear: "Formatierung entfernen",
-    plainOnly: "Dieser Text behält das Aussehen der Website: ohne Fett und Kursiv.",
+    plainOnly: "Dieses Feld enthält Daten (Zahl, Preis, Uhrzeit): ohne Fett und Kursiv.",
+    done: "Fertig",
+    resize: "Ziehen, um die Breite des Panels zu ändern",
   },
 } satisfies Dictionary;

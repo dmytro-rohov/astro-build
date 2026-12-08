@@ -183,9 +183,9 @@ const TEXT_KINDS = ["text", "textarea", "rich"] as const;
  * space, Unicode composed.
  */
 export function shownText(value: string, kind?: EditableText["kind"]): string {
-  // v3.24: a description (textarea) carries bold and italic too (renderMarks), links only a rich text.
+  // v3.24: a description (textarea) carries bold and italic too (renderMarks), links only a rich text; v3.26 every text.
   const linked = kind === "rich" ? value.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") : value;
-  const plain = kind === "rich" || kind === "textarea" ? linked.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1") : linked;
+  const plain = linked.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1");
   return plain.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
@@ -255,6 +255,36 @@ export function richTextOf(root: MarkupNode, { links = true }: { links?: boolean
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** v3.26: a stretch of words with one look (bold or not, italic or not), as the editor's popup shows them. */
+export type MarkRun = { text: string; bold: boolean; italic: boolean };
+
+/**
+ * v3.26: words by their look back to their marks (renderMarks reads them): bold words in **…**, italic ones in *…*, both
+ * in ***…***; the marks hug the words (spaces outside them). `base`: the look the page gives the whole text. A text the
+ * site shows bold keeps no bold marks while every word is bold; with some words un-bolded, the bold ones are marked (the
+ * page shows them bold, the rest regular: .marks). A text the site shows italic keeps no italic marks. White space is one
+ * space; `multiline` keeps line breaks (one blank line at most).
+ */
+export function runsToMarks(runs: MarkRun[], base: { bold: boolean; italic: boolean }, { multiline = false }: { multiline?: boolean } = {}): string {
+  const spaced = runs.map((run) => ({ ...run, text: run.text.replace(/\u00a0/g, " ").replace(multiline ? /[^\S\n]+/g : /\s+/g, " ") }));
+  const worded = spaced.filter((run) => run.text.trim());
+  const markBold = !(base.bold && worded.length > 0 && worded.every((run) => run.bold));
+  const merged: MarkRun[] = [];
+  for (const run of spaced) {
+    const bold = markBold && run.bold;
+    const italic = !base.italic && run.italic;
+    const last = merged.at(-1);
+    if (last && (!run.text.trim() || (last.bold === bold && last.italic === italic))) last.text += run.text;
+    else merged.push({ text: run.text, bold, italic });
+  }
+  const text = merged.map(({ text, bold, italic }) => {
+    const mark = bold && italic ? "***" : bold ? "**" : italic ? "*" : "";
+    const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? ["", "", text, ""];
+    return mark && core ? `${lead}${mark}${core}${mark}${trail}` : text;
+  }).join("");
+  return multiline ? text.split("\n").map((line) => line.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim() : text.trim();
 }
 
 /** v3.24: a box on the screen (a DOMRect's sides). */

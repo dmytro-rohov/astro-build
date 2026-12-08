@@ -29,7 +29,7 @@ const allLinks = groups.flatMap((group) => group.links);
 <div class="site-footer__reach">
   {hasContact && (
     <div class="site-footer__reach-main">
-      <h2 class="site-footer__reach-title">{site.layout.footer.content.ctaTitle ?? t.footer.getInTouch}</h2>
+      <h2 class="site-footer__reach-title" set:html={renderMarks(site.layout.footer.content.ctaTitle ?? t.footer.getInTouch)}></h2>
       {(phone || email) && (
         <ul class="site-footer__reach-lines">
           {phone && (

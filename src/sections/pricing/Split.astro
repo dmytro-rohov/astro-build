@@ -10,6 +10,7 @@ import Icon from "@/components/media/Icon.astro";
 import { t } from "@/i18n";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/pricing/_split.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"pricing">;
@@ -25,17 +26,17 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
   <div class="s-plan-split">
     <div class="s-plan-split__intro">
       <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "left"} />
-      {content.note && <p class="s-plan-split__note">{content.note}</p>}
+      {content.note && <p class="s-plan-split__note"><Fragment set:html={renderMarks(content.note)} /></p>}
     </div>
     <ul class="s-plan-rows">
       {content.plans.map((plan) => (
         <li class:list={["s-plan-row", plan.highlighted && "s-plan-row--highlighted"]}>
           <div class="s-plan-row__main">
             <div class="s-plan-row__title">
-              <PlanHeading class="s-plan-row__name">{plan.name}</PlanHeading>
+              <PlanHeading class="s-plan-row__name"><Fragment set:html={renderMarks(plan.name)} /></PlanHeading>
               {plan.highlighted && <p class="s-plan-row__badge">{t.sections.popularPlan}</p>}
             </div>
-            {plan.description && <p class="s-plan-row__description">{plan.description}</p>}
+            {plan.description && <p class="s-plan-row__description"><Fragment set:html={renderMarks(plan.description)} /></p>}
             {plan.features.length > 0 && (
               <ul class="s-plan-row__features">
                 {plan.features.map((feature) => (
@@ -53,7 +54,7 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
               {plan.period && <span class="s-plan-row__period">{plan.period}</span>}
             </p>
             {plan.action && (
-              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" class="s-plan-row__action">{plan.action.label}</Button>
+              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" class="s-plan-row__action"><Fragment set:html={renderMarks(plan.action.label)} /></Button>
             )}
           </div>
         </li>

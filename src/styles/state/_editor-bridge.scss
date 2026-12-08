@@ -400,6 +400,49 @@
     }
   }
 
+  // v3.26: the panel's side edges, grabbed (or focused and moved with the arrow keys) to change its width: a thin line
+  // on hover and focus, none on phones (the panel takes the whole screen there).
+  .factory-edit-panel__resize {
+    position: absolute;
+    z-index: 1;
+    inset-block: 1.75rem 0;
+    width: 0.625rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: ew-resize;
+    touch-action: none;
+
+    &::after {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(50% - 1px);
+      width: 2px;
+      background: #b7e34d;
+      content: "";
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .factory-edit-panel__resize--start {
+    inset-inline-start: 0;
+  }
+
+  .factory-edit-panel__resize--end {
+    inset-inline-end: 0;
+  }
+
   // Under the handle, the rest of the panel's height.
   .factory-edit-panel__frame {
     display: block;
@@ -471,6 +514,10 @@
 
   // Phones: the panel takes the whole screen and closes with its own button.
   @media (width < 48rem) {
+    .factory-edit-panel__resize {
+      display: none;
+    }
+
     :root {
       --factory-edit-width: 100vw;
     }

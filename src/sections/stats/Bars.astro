@@ -27,7 +27,7 @@ const { content, props } = section;
     <dl class="s-stats-bars">
       {content.items.map((item) => (
         <div class:list={["s-stats-bars__item", { "s-stats-bars__item--plain": item.progress === undefined }]}>
-          <dt class="s-stats-bars__label">{item.label}</dt>
+          <dt class="s-stats-bars__label"><Fragment set:html={renderMarks(item.label)} /></dt>
           <dd class="s-stats-bars__value" data-counter>{item.value}</dd>
           {item.progress !== undefined && (
             <dd class="s-stats-bars__bar">

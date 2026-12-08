@@ -338,6 +338,8 @@ export default {
     undo: "Deshacer",
     redo: "Rehacer",
     clear: "Borrar formato",
-    plainOnly: "Este texto mantiene el aspecto del sitio: sin negrita ni cursiva.",
+    plainOnly: "Este campo contiene datos (número, precio, hora): sin negrita ni cursiva.",
+    done: "Listo",
+    resize: "Arrastra para cambiar el ancho del panel",
   },
 } satisfies Dictionary;

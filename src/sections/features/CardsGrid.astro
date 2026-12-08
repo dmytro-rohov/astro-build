@@ -31,8 +31,8 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.items.map((item) => (
         <Card as="li" variant="elevated" padding="lg" class="s-features-cards__item">
           {item.icon && <span class="s-features-cards__icon" aria-hidden="true"><Icon name={item.icon} size="1.5rem" /></span>}
-          {item.eyebrow && <p class="s-features-eyebrow">{item.eyebrow}</p>}
-          <ItemHeading class="s-features-cards__title" id={`${section.id}-${item.id}-title`}>{item.title}</ItemHeading>
+          {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}
+          <ItemHeading class="s-features-cards__title" id={`${section.id}-${item.id}-title`}><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
           <p class="s-features-cards__description" set:html={renderMarks(item.description)}></p>
           {item.link && <ItemLink link={item.link} describedBy={`${section.id}-${item.id}-title`} class="s-features-cards__link" />}
         </Card>

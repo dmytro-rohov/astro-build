@@ -161,7 +161,7 @@ test.describe("editor bridge", () => {
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
-    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout"]);
+    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live"]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
     await cta.click();
@@ -282,7 +282,7 @@ test.describe("editor bridge", () => {
     expect(await received(page, "factory:text-edit")).toHaveLength(1);
   });
 
-  test("texts (v3.24): a description takes bold, a one-line text cannot; the footer's texts and a button's words in the popup too", async ({ page }) => {
+  test("texts (v3.24): a description takes bold, a data field cannot; the footer's texts and a button's words in the popup too", async ({ page }) => {
     const hero = sections[0];
     const description = preview.locator(".hero__description");
     const heading = preview.locator("h1");
@@ -294,7 +294,8 @@ test.describe("editor bridge", () => {
       type: "factory:texts",
       sections: {
         [hero.id]: [
-          { path: "title", kind: "text", value: title, max: 120 },
+          // v3.26: a data field (its name in PLAIN_FIELDS) keeps its words plain (the heading's words stand in for one).
+          { path: "items.0.price", kind: "text", value: title, max: 120 },
           { path: "description", kind: "textarea", value: lead, max: 400 },
           { path: "actions[0].label", kind: "text", value: label, max: 40 },
         ],
@@ -327,7 +328,7 @@ test.describe("editor bridge", () => {
     });
     await expect(description.locator("b, strong")).toHaveText(first);
 
-    // A one-line text: the marks unavailable, saying why; undo and redo still there.
+    // A data field: the marks unavailable, saying why; undo and redo still there.
     await heading.click();
     await expect(tool("bold")).toBeDisabled();
     await expect(tool("italic")).toBeDisabled();
@@ -352,6 +353,51 @@ test.describe("editor bridge", () => {
     expect((await received(page, "factory:text-edit"))[2].data).toEqual({ type: "factory:text-edit", section: hero.id, path: "actions[0].label", value: "Zacznij teraz" });
   });
 
+  test("texts (v3.26): a bold heading opens with bold pressed, a word un-bolded shows on the page at once, Anuluj puts it back, Gotowe keeps it", async ({ page }) => {
+    const hero = sections[0];
+    const heading = preview.locator("h1");
+    const title = (await heading.textContent())!.replace(/\s+/g, " ").trim();
+    const first = title.split(" ")[0];
+    await send(page, { type: "factory:texts", sections: { [hero.id]: [{ path: "title", kind: "text", value: title, max: 120 }] } }, siteOrigin);
+    const pop = preview.locator(".editor-text-pop");
+    const area = pop.locator(".editor-text-pop__area");
+    const tool = (name: string) => pop.locator(`[data-tool="${name}"]`);
+    const selectFirst = () => area.evaluate((node, length) => {
+      const range = document.createRange();
+      range.setStart(node.firstChild!, 0);
+      range.setEnd(node.firstChild!, length);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    }, first.length);
+
+    await heading.click();
+    await expect(pop.locator("[data-save]")).toHaveText("Done");
+    await expect(tool("bold")).toBeEnabled();
+    await expect(tool("bold")).toHaveAttribute("aria-pressed", "true");
+    // The first word un-bolded: the page shows it regular at once, the rest bold, before anything is kept.
+    await selectFirst();
+    await tool("bold").click();
+    await expect(heading.locator(".marks strong")).toHaveCount(1);
+    expect(await heading.evaluate((node) => getComputedStyle(node.querySelector(".marks")!).fontWeight)).toBe("400");
+    expect(await received(page, "factory:text-edit")).toHaveLength(0);
+    // Anuluj: the heading as it was.
+    await pop.getByRole("button", { name: "Cancel" }).click();
+    await expect(pop).toHaveCount(0);
+    await expect(heading.locator(".marks")).toHaveCount(0);
+    await expect(heading).toHaveText(title);
+
+    // Again, and Gotowe: the words with their marks go to the editor, the page keeps them.
+    await heading.click();
+    await selectFirst();
+    await tool("bold").click();
+    await pop.locator("[data-save]").click();
+    await expect.poll(() => received(page, "factory:text-edit")).toHaveLength(1);
+    expect((await received(page, "factory:text-edit"))[0].data).toEqual({
+      type: "factory:text-edit", section: hero.id, path: "title", value: `${first} **${title.slice(first.length + 1)}**`,
+    });
+    await expect(heading.locator(".marks strong")).toHaveText(title.slice(first.length + 1));
+  });
+
   test("messages from another origin are ignored", async ({ page }) => {
     const ids = sections.map((section) => section.id);
     const intruder = page.frame({ url: intruderUrl })!;
@@ -374,6 +420,46 @@ test.describe("editor bridge", () => {
     const headers = (await request.get("/")).headers();
     expect(headers["content-security-policy"]).toBe(`frame-ancestors ${editorOrigin}`);
     expect(headers["x-frame-options"]).toBeUndefined();
+  });
+
+  test("the panel in a tab (v3.26): its side edge makes it wider or narrower, keys too, a double click gives its width back, kept", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(Object.assign(new URL(siteOrigin), { hostname: `${tabLabel}.preview.localhost` }).href);
+    const panel = page.locator("#factory-edit-panel");
+    await page.locator(".factory-edit-launcher").click();
+    await expect(panel).toHaveClass(/is-open/);
+    const grip = panel.locator(".factory-edit-panel__resize--start");
+    await expect(grip).toHaveAccessibleName("Drag to change the panel's width");
+    const width = async () => (await panel.boundingBox())!.width;
+    const own = await width();
+
+    // The start edge (the left one, the panel at the right edge) dragged 120 px to the left: 120 px wider, the right
+    // edge where it was.
+    const box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 120, box.y + 200, { steps: 6 });
+    await expect(page.locator("html")).toHaveAttribute("data-editor-drag", "");
+    await page.mouse.up();
+    await expect.poll(width).toBeGreaterThan(own + 115);
+    const right = (await panel.boundingBox())!.x + (await width());
+    expect(Math.abs(right - await page.evaluate(() => document.documentElement.clientWidth))).toBeLessThan(1.5);
+    expect(Number(await page.evaluate(() => localStorage.getItem("factory-editor:panel-width")))).toBeGreaterThan(own + 115);
+
+    // The arrow keys: narrower toward the panel, kept after a reload.
+    const wide = await width();
+    await grip.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(width).toBeLessThan(wide - 30);
+    const kept = await width();
+    await page.reload();
+    await page.locator(".factory-edit-launcher").click();
+    await expect.poll(width).toBe(kept);
+
+    // A double click: its own width again.
+    await panel.locator(".factory-edit-panel__resize--start").dblclick();
+    await expect.poll(width).toBe(own);
+    expect(await page.evaluate(() => localStorage.getItem("factory-editor:panel-width"))).toBeNull();
   });
 
   test("the panel in a tab: its handle drags it across the window and docks it, keys move it, its place is kept", async ({ page }) => {

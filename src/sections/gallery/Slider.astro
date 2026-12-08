@@ -16,6 +16,7 @@ import { format, t } from "@/i18n";
 import type { VariantOf } from "@/site/types";
 import "@/styles/sections/gallery/_shared.scss";
 import "@/styles/sections/gallery/_slider.scss";
+import { renderMarks, marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"gallery", "slider">;
@@ -47,7 +48,7 @@ const tiles: Record<SliderTile, { aspect: [number, number]; widths: number[]; si
 <SectionShell id={section.id} type="gallery" variant="slider" tone={props.tone} spacing={props.spacing} width="xl">
   <Stack space="xl">
     {!paged && <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={align} />}
-    <Lightbox label={content.title} enabled={lightbox}>
+    <Lightbox label={marksToPlain(content.title)} enabled={lightbox}>
       <List {...listProps}>
         {paged && (
           <Stack slot="head" space="lg">
@@ -59,8 +60,8 @@ const tiles: Record<SliderTile, { aspect: [number, number]; widths: number[]; si
           <li class:list={["s-gallery-slider__page", `s-gallery-slider__page--${page.length}`]}>
             {page.map(({ item, number }, index) => (
               <figure class="s-gallery-slider__tile">
-                <Photo image={item.image} caption={item.caption} lightbox={lightbox} {...tiles[SLIDER_TILES[page.length][index]]} label={format(t.lightbox.item, { title: content.title, number, count })} />
-                {item.caption && <figcaption class="s-gallery__overlay s-gallery-slider__caption">{item.caption}</figcaption>}
+                <Photo image={item.image} caption={item.caption} lightbox={lightbox} {...tiles[SLIDER_TILES[page.length][index]]} label={format(t.lightbox.item, { title: marksToPlain(content.title), number, count })} />
+                {item.caption && <figcaption class="s-gallery__overlay s-gallery-slider__caption"><Fragment set:html={renderMarks(item.caption)} /></figcaption>}
               </figure>
             ))}
           </li>

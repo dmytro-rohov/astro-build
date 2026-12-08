@@ -13,6 +13,7 @@ import { featureRows } from "@/site/pricing";
 import type { SectionOf } from "@/site/types";
 import "@/styles/sections/pricing/_note.scss";
 import "@/styles/sections/pricing/_table.scss";
+import { renderMarks } from "@/site/richtext";
 
 export interface Props {
   section: SectionOf<"pricing">;
@@ -31,7 +32,7 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
   <Stack space="2xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "center"} />
     <table class:list={["s-plan-table", `s-plan-table--count-${plans.length}`]}>
-      <caption class="visually-hidden">{content.title}</caption>
+      <caption class="visually-hidden"><Fragment set:html={renderMarks(content.title)} /></caption>
       <colgroup>
         <col class="s-plan-table__label-column" />
         {plans.map(() => <col />)}
@@ -42,7 +43,7 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
           {plans.map((plan, index) => (
             <th scope="col" id={planId(index)} class:list={[...cell(index), "s-plan-table__head"]}>
               {plan.highlighted && <span class="s-plan-table__badge">{t.sections.popularPlan}</span>}
-              <span class="s-plan-table__name">{plan.name}</span>
+              <span class="s-plan-table__name"><Fragment set:html={renderMarks(plan.name)} /></span>
             </th>
           ))}
         </tr>
@@ -54,7 +55,7 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
             <td class:list={cell(index)}>
               <span class="s-plan-table__amount">{plan.price}</span>
               {plan.period && <span class="s-plan-table__period">{plan.period}</span>}
-              {plan.description && <span class="s-plan-table__description">{plan.description}</span>}
+              {plan.description && <span class="s-plan-table__description"><Fragment set:html={renderMarks(plan.description)} /></span>}
             </td>
           ))}
         </tr>
@@ -75,7 +76,7 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
             {plans.map((plan, index) => (
               <td class:list={cell(index)}>
                 {plan.action && (
-                  <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" aria-describedby={planId(index)}>{plan.action.label}</Button>
+                  <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" aria-describedby={planId(index)}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
                 )}
               </td>
             ))}
@@ -83,6 +84,6 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
         )}
       </tbody>
     </table>
-    {content.note && <p class="s-plans__note">{content.note}</p>}
+    {content.note && <p class="s-plans__note"><Fragment set:html={renderMarks(content.note)} /></p>}
   </Stack>
 </SectionShell>

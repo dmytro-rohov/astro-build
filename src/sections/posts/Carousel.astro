@@ -12,6 +12,7 @@ import { postsList } from "@/sections/posts/list";
 import type { VariantOf } from "@/site/types";
 import "@/styles/blog/_card.scss";
 import "@/styles/sections/posts/_carousel.scss";
+import { marksToPlain } from "@/site/richtext";
 
 export interface Props {
   section: VariantOf<"posts", "carousel">;
@@ -29,7 +30,7 @@ const align = props.align ?? "left";
   <Stack space="xl">
     {posts.length === 0 && <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={align} />}
     <PostsFrame count={posts.length} categories={[]} perPage={Math.max(posts.length, 1)} link={content.link} align={align}>
-      <Slider label={content.title} class="s-posts-carousel">
+      <Slider label={marksToPlain(content.title)} class="s-posts-carousel">
         <SectionHeader slot="head" eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align="left" />
         {posts.map((post) => (
           <li data-post>

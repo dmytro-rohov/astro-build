@@ -338,6 +338,8 @@ export default {
     undo: "Annulla modifica",
     redo: "Ripeti",
     clear: "Cancella formattazione",
-    plainOnly: "Questo testo mantiene l'aspetto del sito: senza grassetto né corsivo.",
+    plainOnly: "Questo campo contiene dati (numero, prezzo, ora): senza grassetto né corsivo.",
+    done: "Fatto",
+    resize: "Trascina per cambiare la larghezza del pannello",
   },
 } satisfies Dictionary;
