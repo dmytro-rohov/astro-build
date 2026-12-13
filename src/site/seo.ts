@@ -78,6 +78,8 @@ export const VERIFICATION_TAGS = {
 export function verificationTags(verification: Site["meta"]["verification"]): [string, string][] {
   return (Object.keys(VERIFICATION_TAGS) as (keyof typeof VERIFICATION_TAGS)[]).flatMap((tool) => {
     const code = verification?.[tool];
-    return code ? [[VERIFICATION_TAGS[tool], code] as [string, string]] : [];
+    // v3.28: Google may have several codes (the owner's and a platform's): one tag each, repeats once.
+    const codes = [...new Set(Array.isArray(code) ? code : code ? [code] : [])];
+    return codes.map((value) => [VERIFICATION_TAGS[tool], value] as [string, string]);
   });
 }

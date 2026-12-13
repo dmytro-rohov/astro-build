@@ -342,6 +342,7 @@ export const en = {
       cookiesHeading: "Cookies and analytics",
       cookiesText: "Optional analytics cookies (Google Analytics) are used only after you give consent. You can change or withdraw your consent at any time.",
       noCookiesText: "This website does not use analytics or advertising cookies. A small entry in your browser storage may remember your cookie choice.",
+      factoryAnalyticsText: "With your consent, this website counts visits for its owner with Mytko Factory Analytics: the pages viewed, where a visit came from and clicks such as a phone number or a sent contact form. No cookies are set: a random identifier kept only in this browser tab joins the pages of one visit. Your IP address and browser details are not stored and nothing identifies you across websites. Mytko processes this data on behalf of the website's owner and keeps the detailed records for up to 13 months.",
       embedsText: "Some pages show content from {providers} (maps, booking or video). It loads only after you click it; from then on the provider receives your IP address and may set its own cookies under its own privacy policy.",
       aiText: "The texts and layout of this website were prepared with the help of artificial intelligence in Mytko Factory.",
       updated: "Last updated: {date}",

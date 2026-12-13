@@ -33,7 +33,14 @@ export function embedOrigins(site: Pick<Site, "pages"> & Partial<Pick<Site, "blo
   return [...new Set(urls.map((url) => embedProvider(url)?.origin).filter((origin): origin is string => Boolean(origin)))].sort();
 }
 
-export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog">>, gaId: string, editorOrigin = ""): SiteCsp {
+/** v3.28: the origin Factory Analytics sends to (analytics.factory.endpoint), or "". */
+export function collectOrigin(site: Partial<Pick<Site, "analytics">>): string {
+  const endpoint = site.analytics?.factory?.endpoint;
+  if (!endpoint) return "";
+  try { return new URL(endpoint).origin; } catch { return ""; }
+}
+
+export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog" | "analytics">>, gaId: string, editorOrigin = ""): SiteCsp {
   const analytics = Boolean(gaId);
   const frames = [...embedOrigins(site), ...(editorOrigin ? [editorOrigin] : [])];
   const formOrigin = site.contact.mode === "remote" ? new URL(site.contact.endpoint).origin : undefined;
@@ -45,7 +52,7 @@ export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<
     directives: [
       directive("default-src", "'self'"),
       directive("img-src", "'self'", "data:", ...(analytics ? GA.img : [])),
-      directive("connect-src", "'self'", ...(analytics ? GA.connect : []), formOrigin),
+      directive("connect-src", "'self'", ...(analytics ? GA.connect : []), formOrigin, collectOrigin(site)),
       directive("font-src", "'self'"),
       directive("manifest-src", "'self'"),
       directive("object-src", "'none'"),

@@ -291,6 +291,7 @@ export default {
       cookiesHeading: "Cookies en analyse",
       cookiesText: "Optionele analytische cookies (Google Analytics) worden pas gebruikt nadat je toestemming hebt gegeven. Je kunt je toestemming op elk moment wijzigen of intrekken.",
       noCookiesText: "Deze website gebruikt geen analytische cookies of advertentiecookies. Een kleine vermelding in de opslag van je browser kan je cookiekeuze onthouden.",
+      factoryAnalyticsText: "Met je toestemming telt deze website bezoeken voor de eigenaar met Mytko Factory Analytics: de bekeken pagina's, waar een bezoek vandaan kwam en klikken, bijvoorbeeld op een telefoonnummer of een verzonden contactformulier. Er worden geen cookies geplaatst: een willekeurige code die alleen in dit browsertabblad wordt bewaard, verbindt de pagina's van één bezoek. Je IP-adres en browsergegevens worden niet opgeslagen en niets identificeert je tussen websites. Mytko verwerkt deze gegevens namens de eigenaar van de website en bewaart de gedetailleerde gegevens tot 13 maanden.",
       embedsText: "Sommige pagina’s tonen inhoud van {providers} (kaarten, reserveringen of video). Die wordt pas geladen nadat je erop klikt; vanaf dat moment ontvangt de aanbieder je IP-adres en kan deze eigen cookies plaatsen volgens zijn eigen privacybeleid.",
       aiText: "De teksten en de opmaak van deze website zijn met hulp van kunstmatige intelligentie gemaakt in Mytko Factory.",
       updated: "Laatst bijgewerkt: {date}",

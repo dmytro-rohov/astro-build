@@ -50,12 +50,16 @@ export type ConsentPlan = {
   description?: string;
 };
 
-/** The site's consent plan. `analytics`: whether Google Analytics is on (ANALYTICS_CONFIG.enabled). */
-export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog" | "consent">>, analytics: boolean): ConsentPlan {
+/**
+ * The site's consent plan. `analytics`: the analytics providers asked about (src/config/analytics.ts
+ * analyticsProviders: Google Analytics, v3.28 Mytko Factory), or true for Google Analytics alone (before 3.28).
+ */
+export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog" | "consent">>, analytics: boolean | string[]): ConsentPlan {
   const embeds = [...new Set(siteEmbedUrls(site).flatMap((url) => embedProvider(url)?.label ?? []))].sort();
+  const analyticsProviders = analytics === true ? ["Google Analytics"] : analytics === false ? [] : analytics;
   const uses: ConsentUse[] = [
     ...(embeds.length ? [{ category: "functional" as const, providers: embeds }] : []),
-    ...(analytics ? [{ category: "analytics" as const, providers: ["Google Analytics"] }] : []),
+    ...(analyticsProviders.length ? [{ category: "analytics" as const, providers: analyticsProviders }] : []),
   ];
   const consent = site.consent ?? {};
 

@@ -487,7 +487,10 @@ const SiteBase = z
       // v3.12: the webmaster tools (src/site/seo.ts).
       verification: z
         .strictObject({
-          google: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, VERIFICATION_HINT).optional().describe("Google Search Console: the content of google-site-verification."),
+          google: z
+            .union([z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, VERIFICATION_HINT), z.array(z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, VERIFICATION_HINT)).min(1).max(3)])
+            .optional()
+            .describe("Google Search Console: the content of google-site-verification. v3.28: up to 3 codes (the owner's and a platform's), one tag each."),
           bing: z.string().regex(/^[0-9A-Fa-f]{32}$/, VERIFICATION_HINT).optional().describe("Bing Webmaster Tools: the content of msvalidate.01 (32 hexadecimal characters)."),
           yandex: z.string().regex(/^[0-9A-Fa-f]{16,32}$/, VERIFICATION_HINT).optional().describe("Yandex Webmaster: the content of yandex-verification (hexadecimal)."),
           seznam: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, VERIFICATION_HINT).optional().describe("Seznam Webmaster: the content of seznam-wmt."),
@@ -510,6 +513,14 @@ const SiteBase = z
     analytics: z
       .strictObject({
         gaId: z.string().regex(/^G-[A-Z0-9]{4,}$/, "GA4 Measurement ID, e.g. G-ABC123XYZ.").optional(),
+        factory: z
+          .strictObject({
+            endpoint: HttpsUrl.describe("Where the collector sends its events (the Factory's /api/collect)."),
+            site: z.string().regex(/^[A-Za-z0-9_-]{16,40}$/, "The site's analytics key: 16 to 40 letters, digits, _ or -.").describe("The site's public analytics key (never a secret)."),
+            mode: z.enum(["consent", "cookieless"]).default("consent").describe("consent: nothing is sent before the visitor allows the analytics category. cookieless: page views without consent, no session id (prepared, not used until a legal review)."),
+          })
+          .optional()
+          .describe("v3.28: Mytko Factory Analytics, first-party, privacy-first: page views and contact clicks, no cookies, no IP or user agent stored, no cross-site identifier."),
       })
       .default({}),
     contact: z
