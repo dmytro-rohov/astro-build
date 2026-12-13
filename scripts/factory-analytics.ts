@@ -78,7 +78,8 @@ function send() {
 function track(event: Omit<Event, "p" | "i"> & { p?: string }) {
   if (!active) return;
   queue.push({ p: location.pathname.slice(0, 300) || "/", i: random(9), ...event });
-  if (queue.length >= BATCH) send();
+  // A page view goes at once (a visitor may leave within a second); clicks wait for the batch or the page's end.
+  if (event.t === "page_view" || queue.length >= BATCH) send();
   else if (timer === undefined) timer = window.setTimeout(() => send(), FLUSH_MS);
 }
 
@@ -95,15 +96,24 @@ function onClick(event: MouseEvent) {
   if (kind) track(kind);
 }
 
-function begin(cookieless: boolean) {
-  if (active) return;
-  active = true;
+/**
+ * One page view: the tab's session (a new one after 30 minutes without a page view), and when it starts the session,
+ * where the visit came from. Also a page shown again from the back/forward cache (pageshow, persisted): the visitor
+ * sees it again, so it counts as a page view of the same session.
+ */
+function pageView(cookieless: boolean) {
   const [id, first] = session(cookieless);
   sid = id;
   const params = new URLSearchParams(location.search);
   const utm = { s: params.get("utm_source") ?? undefined, m: params.get("utm_medium") ?? undefined, c: params.get("utm_campaign") ?? undefined, ...(params.has("gclid") ? { g: 1 as const } : {}) };
   const hasUtm = Object.values(utm).some((value) => value !== undefined);
   track({ t: "page_view", ...(first ? { n: 1 as const, ...(document.referrer ? { r: document.referrer.slice(0, 2048) } : {}), ...(hasUtm ? { u: utm } : {}) } : {}) });
+}
+
+function begin(cookieless: boolean) {
+  if (active) return;
+  active = true;
+  pageView(cookieless);
 }
 
 function stop() {
@@ -135,6 +145,7 @@ export function startFactoryAnalytics(): void {
     if (detail?.kind === "video" && detail.byClick) track({ t: "video_play", ...(detail.provider ? { x: detail.provider.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) } : {}) });
   });
   window.addEventListener("pagehide", () => send());
+  window.addEventListener("pageshow", (event) => { if (event.persisted && active) pageView(cookieless); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(); });
 
   // The site's own events: window.siteAnalytics.track("name"), names of a-z 0-9 _ -, up to 20 a page.

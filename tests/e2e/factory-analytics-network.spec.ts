@@ -75,3 +75,37 @@ test("after accepting: a page view that starts the session, a started video; aft
   expect(net.bodies.length).toBe(sent);
   expect(await session(page)).toBeNull();
 });
+
+test("one visit: home, contact, blog, back, reload are five page views of one session, one start", async ({ page }) => {
+  const net = await watch(page);
+  await page.goto("/");
+  await page.locator("[data-consent-accept]").click();
+  await expect.poll(() => net.events().filter((event) => event.t === "page_view").length, { timeout: 5000 }).toBe(1);
+  for (const path of ["/contact", "/blog"]) await page.goto(path);
+  await page.goBack();
+  await page.reload();
+  await expect.poll(() => net.events().filter((event) => event.t === "page_view").length, { timeout: 8000 }).toBe(5);
+  const views = net.events().filter((event) => event.t === "page_view");
+  expect(views.map((event) => event.p)).toEqual(["/", "/contact", "/blog", "/contact", "/contact"]);
+  expect(views.filter((event) => event.n === 1)).toHaveLength(1);
+  expect(new Set(net.bodies.map((body) => body.sid)).size).toBe(1);
+});
+
+test.describe("the collector's endpoint down", () => {
+  // The browser logs the refused connection itself; that line is the only one allowed (no script error, no CSP report).
+  test.use({ allowedErrors: [/Failed to load resource: net::ERR_CONNECTION_REFUSED/] });
+  test("the site works as before, nothing breaks on the page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+  await page.route(COLLECT, (route) => route.abort("connectionrefused"));
+  await page.route(EMBEDS, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>embed</title>" }));
+  await page.goto("/");
+  await page.locator("[data-consent-accept]").click();
+  await page.goto("/contact");
+  await expect(page.locator("main")).toBeVisible();
+  await expect(page.locator("form").first()).toBeVisible();
+  await page.waitForTimeout(2500);
+  expect(errors).toEqual([]);
+});
+});
