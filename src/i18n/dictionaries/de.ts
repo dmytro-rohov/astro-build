@@ -35,6 +35,7 @@ export default {
     scheduleDay: "Tag",
     embedLoad: "Inhalt von {provider} anzeigen",
     embedNotice: "Dieser Inhalt wird von {provider} geladen. Nach dem Klick kann {provider} Cookies setzen und erhält Ihre IP-Adresse.",
+    embedRemember: "Externe Inhalte auf dieser Website ohne Nachfrage zeigen",
     embedOpen: "In {provider} öffnen",
     step: "Schritt {number}",
     directions: "Route planen",

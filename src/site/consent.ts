@@ -7,9 +7,11 @@
  * pixels and ad tags). Every technology is put in the category of what it really does; nothing optional is ever
  * "necessary".
  *
- * The banner is shown only when the site uses something that runs without a click of its own: analytics or
- * marketing. Embeds alone need no banner: each one loads only after the visitor clicks it (that click is the
- * consent for that one embed), and when the banner exists the functional category lets them load by themselves.
+ * The banner asks on a first visit only when the site uses something that runs without a click of its own: analytics
+ * or marketing. Embeds alone ask at the embed: each one loads only after the visitor clicks it (that click, after the
+ * notice of what it sends, is the consent for that one embed); "remember" stores the functional category so the next
+ * ones load by themselves, and the "Cookie settings" controls (every site with an optional category) change or
+ * withdraw it.
  */
 import { embedProvider, siteEmbedUrls } from "./embeds";
 import type { Site } from "./schema/site";
@@ -27,8 +29,13 @@ export type ConsentUse = { category: OptionalCategory; providers: string[] };
 export type ConsentPlan = {
   /** The optional categories the site uses, in a fixed order, with the providers behind each. */
   uses: ConsentUse[];
-  /** Whether the banner (and the "Cookie settings" controls) exist on the site. */
+  /** Whether the banner asks on a first visit (analytics or marketing). */
   banner: boolean;
+  /**
+   * Whether the site has consent settings at all (any optional category, embeds too): the "Cookie settings" controls,
+   * the stored choice, the embeds' "remember" box. Without a first-visit banner when only embeds ask.
+   */
+  settings: boolean;
   /**
    * What the visitor is asked about, as text ("analytics:Google Analytics|functional:YouTube"). A stored choice
    * covers the site while every entry of this scope is in the scope it was given for: a new provider or category
@@ -55,6 +62,7 @@ export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog
   return {
     uses,
     banner: uses.some((use) => BANNER_CATEGORIES.includes(use.category)),
+    settings: uses.length > 0,
     scope: scopeOf(uses),
     version: consent.version ?? 1,
     position: consent.position ?? "bottom",

@@ -37,6 +37,7 @@
     "test:outside": "bash scripts/site/test-outside.sh",
     "test:fixtures": "bash scripts/site/test-fixtures.sh",
     "test:marks": "tsx scripts/site/make-catalog.ts --out .generated/marks >/dev/null && tsx scripts/site/marks-check.ts --site .generated/marks --out .generated/marks-dist",
+    "test:consent": "tsx scripts/site/make-consent-site.ts && CI=1 CONSENT_SITE=1 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent playwright test consent-network --project=desktop && CI=1 CONSENT_SITE=1 CONSENT_GA=0 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent-embeds playwright test consent-network --project=desktop",
     "test:bridge": "CI=1 PREVIEW_EDITOR_ORIGIN=http://localhost:4339 OUT_DIR=.generated/bridge playwright test editor-bridge --project=desktop",
     "site:preview": "tsx scripts/site/preview.ts",
     "site:screenshot": "tsx scripts/site/screenshot.ts",

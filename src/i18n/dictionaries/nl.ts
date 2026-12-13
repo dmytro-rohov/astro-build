@@ -35,6 +35,7 @@ export default {
     scheduleDay: "Dag",
     embedLoad: "Inhoud van {provider} tonen",
     embedNotice: "Deze inhoud wordt geladen via {provider}. Na je klik kan {provider} cookies plaatsen en je IP-adres ontvangen.",
+    embedRemember: "Externe inhoud op deze website tonen zonder te vragen",
     embedOpen: "Openen in {provider}",
     step: "Stap {number}",
     directions: "Route plannen",

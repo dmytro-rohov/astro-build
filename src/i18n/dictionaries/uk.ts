@@ -47,6 +47,7 @@ export default {
     scheduleDay: "День",
     embedLoad: "Показати вміст із {provider}",
     embedNotice: "Цей вміст завантажується з {provider}. Після натискання {provider} може зберігати файли cookie та отримає вашу IP-адресу.",
+    embedRemember: "Показувати зовнішній вміст на цьому сайті без запиту",
     embedOpen: "Відкрити в {provider}",
     step: "Крок {number}",
     gallery: "Галерея",

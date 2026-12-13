@@ -35,6 +35,7 @@ export default {
     scheduleDay: "День",
     embedLoad: "Показать контент из сервиса {provider}",
     embedNotice: "Этот контент загружается из сервиса {provider}. После нажатия {provider} может установить файлы cookie и получит ваш IP-адрес.",
+    embedRemember: "Показывать внешний контент на этом сайте без запроса",
     embedOpen: "Открыть в {provider}",
     step: "Шаг {number}",
     directions: "Проложить маршрут",

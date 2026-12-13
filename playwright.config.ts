@@ -36,7 +36,8 @@ export default defineConfig({
       PORT: String(PORT),
       HOST: "localhost",
       SITE_URL: BASE_URL,
-      PUBLIC_GA_MEASUREMENT_ID: "G-TEST000000",
+      // v3.27: test:consent builds a site without analytics too (CONSENT_GA=0: only embeds ask).
+      PUBLIC_GA_MEASUREMENT_ID: process.env.CONSENT_GA === "0" ? "" : "G-TEST000000",
       CONTACT_DELIVERY_MODE: "console",
     },
   },

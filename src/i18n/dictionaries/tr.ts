@@ -35,6 +35,7 @@ export default {
     scheduleDay: "Gün",
     embedLoad: "{provider} içeriğini göster",
     embedNotice: "Bu içerik {provider} hizmetinden yüklenir. Tıkladıktan sonra {provider} çerez yerleştirebilir ve IP adresinizi alabilir.",
+    embedRemember: "Bu sitede harici içeriği sormadan göster",
     embedOpen: "{provider} üzerinde aç",
     step: "Adım {number}",
     directions: "Yol tarifi al",

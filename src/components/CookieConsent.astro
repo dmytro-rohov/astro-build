@@ -8,8 +8,9 @@
  * to the "Cookie settings" control it was opened from. Its title is not a heading (no h2 in the
  * page's outline): it names the region.
  *
- * v3.27 (Factory Consent, src/site/consent.ts + scripts/consent.ts): categories. Rendered only when the site uses
- * something that needs a banner (analytics, later marketing). With more than one optional category "Choose" opens
+ * v3.27 (Factory Consent, src/site/consent.ts + scripts/consent.ts): categories. Rendered when the site uses any
+ * optional category; it asks on a first visit only for analytics or marketing (data-consent-prompt), else it opens
+ * from "Cookie settings" (embeds ask at the embed). With more than one optional category "Choose" opens
  * a switch per category (none on by default, "necessary" shown as always on); Reject and Accept keep the same
  * weight. consent.position, consent.tone, consent.title and consent.description change its place, colors and
  * texts, never its choices. The plan rides in data attributes, for scripts/consent.ts.
@@ -29,12 +30,13 @@ const names = { functional: t.cookies.functional, analytics: t.cookies.analytics
 const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analyticsText, marketing: t.cookies.marketingText };
 ---
 
-{plan.banner && (
+{plan.settings && (
   <Fragment>
     <aside
       class:list={["cookie-consent", `cookie-consent--${plan.position}`, `cookie-consent--${plan.tone}`]}
       data-cookie-consent
       data-consent-version={plan.version}
+      data-consent-prompt={plan.banner ? "true" : "false"}
       data-consent-scope={plan.scope}
       data-consent-categories={choosable.map((use) => use.category).join(" ")}
       aria-labelledby="cookie-consent-title"
@@ -320,6 +322,12 @@ const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analy
         console.error("Could not initialize analytics:", error);
       }
 
+      hideBanner();
+      return;
+    }
+
+    // Embeds only: nothing runs by itself, the banner waits for "Cookie settings" (each embed asks with its notice).
+    if (banner?.dataset.consentPrompt !== "true") {
       hideBanner();
       return;
     }

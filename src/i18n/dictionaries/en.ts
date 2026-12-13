@@ -55,6 +55,7 @@ export const en = {
     scheduleDay: "Day",
     embedLoad: "Show content from {provider}",
     embedNotice: "This content is loaded from {provider}. After you click, {provider} may set cookies and receive your IP address.",
+    embedRemember: "Show external content on this site without asking",
     embedOpen: "Open in {provider}",
     step: "Step {number}",
     gallery: "Gallery",

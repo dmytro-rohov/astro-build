@@ -35,6 +35,7 @@ export default {
     scheduleDay: "Den",
     embedLoad: "Zobrazit obsah ze služby {provider}",
     embedNotice: "Tento obsah se načítá ze služby {provider}. Po kliknutí může {provider} ukládat soubory cookie a získat vaši IP adresu.",
+    embedRemember: "Zobrazovat externí obsah na tomto webu bez dotazu",
     embedOpen: "Otevřít ve službě {provider}",
     step: "Krok {number}",
     directions: "Naplánovat trasu",

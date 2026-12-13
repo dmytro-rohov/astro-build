@@ -93,7 +93,7 @@ const blogPage = blog ? site.pages.find((entry) => entry.slug === blog.path) : u
 const pageDescription = page ? (page.seo.description ?? page.description ?? (page.slug === "/" ? undefined : pageSummary(page))) : undefined;
 // v3.27: meta.seo.noindex keeps the whole site out of search results (every page and post), whatever a page asks.
 const siteHidden = site.meta.seo.noindex;
-const pageNodes = [...(jsonLd ? [jsonLd] : []), ...(page?.seo.jsonLd ?? [])];
+const pageNodes = [...(jsonLd ? [jsonLd] : []), ...((page ?? post)?.seo.jsonLd ?? [])];
 const Article = layoutComponents.article;
 ---
 
@@ -104,10 +104,13 @@ const Article = layoutComponents.article;
     description={postDescription(post)}
     image={pageImage}
     imageAlt={postImage(post) ? getAsset(postImage(post)!).alt || post.title : post.title}
-    robots={robotsContent(siteHidden || post.seo.noindex)}
+    robots={robotsContent(siteHidden || post.seo.noindex, post.seo.robots)}
+    canonical={post.seo.canonical}
+    socialTitle={post.seo.social?.title}
+    socialDescription={post.seo.social?.description}
     pageType="article"
     article={article}
-    jsonLd={jsonLd}
+    jsonLd={pageNodes.length ? pageNodes : undefined}
     breadcrumbs={[
       { name: t.nav.home, path: "/" },
       { name: blogPage?.title ?? t.blog.allPosts, path: blog.path },

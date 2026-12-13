@@ -54,10 +54,14 @@ for (const post of blog?.posts ?? []) {
 
 const siteUrl = new URL(env.SITE_URL || siteData.meta.url || "http://localhost:4321");
 
-// v3.27: indexable pages left out of the sitemap: their own choice (seo.sitemap false) or a canonical elsewhere.
-for (const page of siteData.pages) {
-  const canonicalElsewhere = page.seo.canonical && page.seo.canonical !== new URL(page.slug, siteUrl).href;
-  if (!page.seo.sitemap || canonicalElsewhere) sitemapExcludedPaths.push(page.slug);
+// v3.27: indexable pages and posts left out of the sitemap: their own choice (seo.sitemap false) or a canonical elsewhere.
+const ownEntries = [
+  ...siteData.pages.map((page) => ({ path: page.slug, seo: page.seo })),
+  ...(blog ? blog.posts.map((post) => ({ path: `${blog.path}/${post.slug}`, seo: post.seo })) : []),
+];
+for (const { path: entryPath, seo } of ownEntries) {
+  const canonicalElsewhere = seo.canonical && seo.canonical !== new URL(entryPath, siteUrl).href;
+  if (seo.sitemap === false || canonicalElsewhere) sitemapExcludedPaths.push(entryPath);
 }
 // v3.18: the URL the build is given (SITE_URL, else meta.url), "" when it falls back to localhost: the footer's
 // report link names the site by its host only when the build knows it (src/site/signature.ts reportUrl).

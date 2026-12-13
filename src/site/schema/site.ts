@@ -14,7 +14,7 @@ import { ICON_NAMES } from "../../design-system/icons/library";
 import { BlogSchema } from "./blog";
 import { contentSchemaOf, CUSTOM_TYPE, CustomLayoutSchema, CustomSectionSchema } from "../../sections/custom/layout";
 import { SEO_TITLE_MAX, TITLE_MAX } from "../seo";
-import { jsonLdProblems } from "../jsonld";
+import { JsonLdNodes, SeoControls } from "./seo";
 import { robotsTxtProblems, ROBOTS_TXT_MAX } from "../robots";
 import { AUTOCOMPLETE_TOKENS, DEFAULT_FIELDS, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, ICON_TYPES, LENGTH_TYPES, MAX_FORM_FIELDS, PLACEHOLDER_TYPES, RESERVED_FIELD_IDS, TYPE_MAX, domIdsOf, fieldsOf } from "../../lib/contact/fields";
 
@@ -318,29 +318,6 @@ export const BusinessSchema = z.strictObject({
 /** v3.12: a page's or a post's own title for search results and sharing. */
 const SEO_TITLE = `Title in search results and when shared, used as is (no site name added), at most ${SEO_TITLE_MAX} characters (v3.27; about ${TITLE_MAX} show whole in search results). Default: the title with " | site name" while the whole fits in ${TITLE_MAX} characters, else the title alone.`;
 
-/**
- * v3.27: a site's or a page's own schema.org nodes (src/site/jsonld.ts), added to the page's @graph after the
- * engine's own. Only what the page really shows: never ratings, reviews or prices that are not on it.
- */
-export const JsonLdNodes = z
-  .array(z.record(z.string(), z.unknown()))
-  .min(1)
-  .superRefine((nodes, context) => {
-    for (const message of jsonLdProblems(nodes)) context.addIssue({ code: "custom", message });
-  })
-  .describe("v3.27: extra schema.org JSON-LD nodes (objects with @type), added to the page's @graph. Only facts the page shows.");
-
-/** v3.27: optional robots directives of a page (src/site/robots.ts robotsContent). */
-const RobotsDirectivesSchema = z
-  .strictObject({
-    nofollow: z.boolean().optional(),
-    noarchive: z.boolean().optional(),
-    nosnippet: z.boolean().optional(),
-    noimageindex: z.boolean().optional(),
-    maxSnippet: z.number().int().min(-1).max(10_000).optional(),
-    maxImagePreview: z.enum(["none", "standard", "large"]).optional(),
-  })
-  .describe("v3.27: robots directives on top of index/noindex: nofollow, noarchive, nosnippet, noimageindex, max-snippet, max-image-preview.");
 
 const VERIFICATION_HINT = "Paste only the code from the content=\"…\" part of the verification meta tag.";
 
@@ -376,22 +353,9 @@ const PageSchema = z.strictObject({
       image: imageSlot(META_IMAGE_SLOTS.ogImage).optional().describe("Open Graph image for this page (1200×630)."),
       noindex: z.boolean().default(false),
       // v3.27 (src/site/robots.ts, BaseLayout): the page's canonical address, robots directives, sitemap entry, sharing texts, own nodes.
-      canonical: HttpsUrl.optional().describe(
-        "v3.27: the canonical URL of this page when it is not the page itself (an absolute https URL, another domain allowed). " +
-          "Default: the page's own address. A page whose canonical is elsewhere is left out of the sitemap.",
-      ),
-      robots: RobotsDirectivesSchema.optional(),
-      sitemap: z.boolean().default(true).describe("v3.27: false leaves an indexable page out of the sitemap."),
-      social: z
-        .strictObject({
-          title: text(SEO_TITLE_MAX).optional(),
-          description: text(300).optional(),
-        })
-        .optional()
-        .describe("v3.27: og:title / og:description (and X's) when sharing should say something else than search results."),
-      jsonLd: JsonLdNodes.optional(),
+      ...SeoControls,
     })
-    .default({ noindex: false, sitemap: true }),
+    .default({ noindex: false }),
   sections: z.array(SectionSchema).min(1).max(20),
 });
 

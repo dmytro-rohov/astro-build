@@ -1,4 +1,5 @@
 ---
+import "@/styles/sections/_embed-frame.scss";
 /**
  * Location first: one framed widget with a side panel (address, route planner, phone, grouped
  * hours) next to a large map. The map is drawn (MapArt) until the visitor clicks "Show the map":
@@ -97,6 +98,10 @@ const marker = business.address?.street ?? business.address?.city;
                 <button type="button" class="button button--primary button--sm" data-map-load hidden>{t.sections.mapLoad}</button>
                 <a class="link" href={frameUrl} target="_blank" rel="noopener noreferrer">{format(t.sections.embedOpen, vars)}<NewTab /></a>
               </p>
+              <label class="consent-remember" data-consent-remember hidden>
+                <input type="checkbox" />
+                <span>{t.sections.embedRemember}</span>
+              </label>
             </div>
           )}
         </div>
@@ -106,7 +111,7 @@ const marker = business.address?.street ?? business.address?.city;
 </SectionShell>
 
 <script>
-  import { currentConsent, onConsentChange } from "@scripts/consent";
+  import { consentPlanOfPage, currentConsent, onConsentChange, saveConsent } from "@scripts/consent";
 
   // The drawn map is swapped for the provider's frame only after a click (as the embed section), v3.27: or by
   // itself once the visitor allowed the "functional" category.
@@ -128,8 +133,15 @@ const marker = business.address?.street ?? business.address?.city;
       if (focus) frame.focus();
     };
 
+    const remember = root.querySelector<HTMLElement>("[data-consent-remember]");
+    const asks = consentPlanOfPage()?.categories.includes("functional") ?? false;
+    if (remember) remember.hidden = !asks;
+
     button.hidden = false;
-    button.addEventListener("click", () => load(true));
+    button.addEventListener("click", () => {
+      load(true);
+      if (asks && remember?.querySelector("input")?.checked) saveConsent({ ...(currentConsent() ?? {}), functional: true });
+    });
     loads.push(() => load(false));
   }
 

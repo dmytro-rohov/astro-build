@@ -68,8 +68,8 @@ const legalInBottom = !["columns", "simple", "centered"].includes(variant);
 const linkGroups = legalInBottom
   ? groups.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== privacyHref) })).filter((group) => group.links.length > 0)
   : groups;
-// v3.27: the "Cookie settings" controls exist while the consent banner does (src/site/consent.ts).
-const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).banner;
+// v3.27: the "Cookie settings" controls exist while the site has consent settings (src/site/consent.ts).
+const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).settings;
 ---
 
 <footer

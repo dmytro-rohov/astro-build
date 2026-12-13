@@ -130,18 +130,19 @@ describe("consent plan", () => {
 
   test("no analytics, no embeds: nothing to ask, no banner", () => {
     const plan = consentPlan({ pages: [{ ...site.pages[0], sections: [] }] } as never, false);
-    expect(plan).toMatchObject({ uses: [], banner: false, scope: "", version: 1, position: "bottom", tone: "inverse" });
+    expect(plan).toMatchObject({ uses: [], banner: false, settings: false, scope: "", version: 1, position: "bottom", tone: "inverse" });
   });
 
-  test("embeds alone: no banner (each loads on its own click)", () => {
+  test("embeds alone: no first-visit banner (each asks at the embed), but settings to remember, change or withdraw", () => {
     const plan = consentPlan({ pages: [{ ...site.pages[0], sections: [youtube] }] } as never, false);
     expect(plan.uses).toEqual([{ category: "functional", providers: ["YouTube"] }]);
     expect(plan.banner).toBe(false);
+    expect(plan.settings).toBe(true);
   });
 
   test("analytics asks; with embeds both categories are offered", () => {
     const plan = consentPlan({ pages: [{ ...site.pages[0], sections: [youtube] }], consent: { version: 2, position: "bottom-end", tone: "surface", title: "Cookies" } } as never, true);
-    expect(plan.banner).toBe(true);
+    expect(plan).toMatchObject({ banner: true, settings: true });
     expect(plan.uses.map((use) => use.category)).toEqual(["functional", "analytics"]);
     expect(plan.scope).toBe("functional:YouTube|analytics:Google Analytics");
     expect(plan).toMatchObject({ version: 2, position: "bottom-end", tone: "surface", title: "Cookies" });
@@ -160,3 +161,20 @@ describe("consent plan", () => {
     expect(issuesFor((site) => (site.consent = { hideReject: true }))[0]).toMatch(/^consent: Unrecognized key/);
   });
 });
+
+describe("a blog post's own SEO settings (the same controls as a page's)", () => {
+  test("canonical, directives, sitemap, social, JSON-LD, a longer description", () => {
+    expect(issuesFor((site) => {
+      site.blog.posts[0].seo = {
+        description: "Krótko.",
+        canonical: "https://example.com/original",
+        robots: { noarchive: true },
+        sitemap: false,
+        social: { title: "Shared" },
+        jsonLd: [{ "@type": "HowTo", name: "x" }],
+      };
+    })).toEqual([]);
+    expect(issuesFor((site) => (site.blog.posts[0].seo = { canonical: "http://example.com" }))[0]).toMatch(/^blog\.posts\[0\]\.seo\.canonical: /);
+  });
+});
+

@@ -47,6 +47,7 @@ export default {
     scheduleDay: "Dzień",
     embedLoad: "Pokaż treść z {provider}",
     embedNotice: "Ta treść pochodzi z serwisu {provider}. Po kliknięciu {provider} może zapisać pliki cookie i otrzyma Twój adres IP.",
+    embedRemember: "Pokazuj treści zewnętrzne na tej stronie bez pytania",
     embedOpen: "Otwórz w {provider}",
     step: "Krok {number}",
     gallery: "Galeria",
