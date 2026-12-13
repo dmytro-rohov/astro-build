@@ -1,6 +1,8 @@
 import { test, expect } from "./fixtures";
 
-const STORAGE_KEY = "site-analytics-consent";
+// v3.27: one record per site for every category (scripts/consent.ts); before it only the analytics choice.
+const STORAGE_KEY = "site-consent";
+const LEGACY_KEY = "site-analytics-consent";
 
 test.describe("cookie consent", () => {
   test("banner shows on first visit without taking focus", async ({ page }) => {
@@ -20,7 +22,7 @@ test.describe("cookie consent", () => {
     await expect(page.locator("script[data-ga-measurement-id]")).toHaveCount(0);
 
     const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-    expect(JSON.parse(stored ?? "{}").status).toBe("denied");
+    expect(JSON.parse(stored ?? "{}").categories).toEqual({ functional: false, analytics: false, marketing: false });
 
     await page.reload();
     await expect(page.locator("[data-cookie-consent]")).toBeHidden();
@@ -119,5 +121,54 @@ test.describe("cookie consent", () => {
     );
 
     expect(new Set(styles).size).toBe(1);
+  });
+
+  // v3.27: Factory Consent.
+  test("a choice stored before v3.27 still counts (analytics only)", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ status: "granted", version: 1, updatedAt: "2026-11-01T00:00:00.000Z" })), LEGACY_KEY);
+    await page.reload();
+    await expect(page.locator("[data-cookie-consent]")).toBeHidden();
+    await expect(page.locator("script[data-ga-measurement-id]")).toHaveCount(1);
+  });
+
+  test("a choice given for another version asks again", async ({ page }) => {
+    await page.goto("/");
+    const scope = await page.locator("[data-cookie-consent]").getAttribute("data-consent-scope");
+    await page.evaluate(([key, given]) => localStorage.setItem(key!, JSON.stringify({ version: 99, scope: given, categories: { functional: false, analytics: true, marketing: false }, updatedAt: "2026-12-01T00:00:00.000Z" })), [STORAGE_KEY, scope]);
+    await page.reload();
+    await expect(page.locator("[data-cookie-consent]")).toBeVisible();
+    await expect(page.locator("script[data-ga-measurement-id]")).toHaveCount(0);
+  });
+
+  test("withdrawn analytics stops: the page reloads without it and its cookies go", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("[data-consent-accept]").click();
+    await expect(page.locator("script[data-ga-measurement-id]")).toHaveCount(1);
+    await page.evaluate(() => { document.cookie = "_ga=GA1.1.1.1; Path=/"; });
+
+    await page.locator("footer [data-cookie-settings]").click();
+    await Promise.all([page.waitForEvent("load"), page.locator("[data-consent-reject]").click()]);
+    await expect(page.locator("script[data-ga-measurement-id]")).toHaveCount(0);
+    expect(await page.evaluate(() => document.cookie)).not.toContain("_ga=");
+  });
+
+  test("a script waiting for a category runs only once it is allowed", async ({ page }) => {
+    await page.route("**/consent-test.js", (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "document.documentElement.dataset.consentTest = 'ran';" }));
+    await page.goto("/");
+    await page.evaluate(() => {
+      const waiting = document.createElement("script");
+      waiting.type = "text/plain";
+      waiting.dataset.consentCategory = "analytics";
+      waiting.dataset.src = "/consent-test.js";
+      document.body.append(waiting);
+    });
+    await expect(page.locator('script[src="/consent-test.js"]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.siteConsent?.has("analytics"))).toBe(false);
+
+    await page.locator("[data-consent-accept]").click();
+    await expect(page.locator('script[src="/consent-test.js"]')).toHaveCount(1);
+    await expect(page.locator("html")).toHaveAttribute("data-consent-test", "ran");
+    expect(await page.evaluate(() => window.siteConsent?.has("analytics"))).toBe(true);
   });
 });

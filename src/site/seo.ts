@@ -8,6 +8,9 @@ import type { Page, Site } from "./schema/site";
 /** Longest title that search results show whole (about 60 characters). */
 export const TITLE_MAX = 60;
 
+/** v3.27: longest title a page may set itself (seo.title, social.title): longer ones are cut by search engines, never refused there. */
+export const SEO_TITLE_MAX = 100;
+
 /** Longest description that search results show whole (about 155 characters). */
 export const DESCRIPTION_MAX = 155;
 

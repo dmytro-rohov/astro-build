@@ -9,11 +9,13 @@ import { fontPairs, type FontPairId } from "../../design-system/fonts/library";
 import { MOTION_LEVELS, OVERRIDABLE_KEYS } from "../../design-system/theme";
 import { BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT } from "../../design-system/theme/buttons";
 import { layoutTypes, sectionTypes } from "../registry";
-import { Action, DAYS, field, HttpsUrl, Id, imageSlot, Slug, text, Time, type ImageSlot } from "./fields";
+import { Action, DAYS, field, HttpsUrl, Id, imageSlot, multilineText, Slug, text, Time, type ImageSlot } from "./fields";
 import { ICON_NAMES } from "../../design-system/icons/library";
 import { BlogSchema } from "./blog";
 import { contentSchemaOf, CUSTOM_TYPE, CustomLayoutSchema, CustomSectionSchema } from "../../sections/custom/layout";
-import { TITLE_MAX } from "../seo";
+import { SEO_TITLE_MAX, TITLE_MAX } from "../seo";
+import { jsonLdProblems } from "../jsonld";
+import { robotsTxtProblems, ROBOTS_TXT_MAX } from "../robots";
 import { AUTOCOMPLETE_TOKENS, DEFAULT_FIELDS, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, ICON_TYPES, LENGTH_TYPES, MAX_FORM_FIELDS, PLACEHOLDER_TYPES, RESERVED_FIELD_IDS, TYPE_MAX, domIdsOf, fieldsOf } from "../../lib/contact/fields";
 
 export const SCHEMA_VERSION = 1;
@@ -44,6 +46,8 @@ export const RESERVED_IDS: readonly string[] = [
   "navbar-menu",
   "cookie-consent-title",
   "cookie-consent-description",
+  // v3.27: the consent banner's categories.
+  "cookie-consent-choices",
   // v3.12: the titles of the footer's link groups (at most 4).
   "footer-group-1",
   "footer-group-2",
@@ -312,7 +316,31 @@ export const BusinessSchema = z.strictObject({
 });
 
 /** v3.12: a page's or a post's own title for search results and sharing. */
-const SEO_TITLE = `Title in search results and when shared, used as is (no site name added), at most ${TITLE_MAX} characters. Default: the title with " | site name" while the whole fits in ${TITLE_MAX} characters, else the title alone.`;
+const SEO_TITLE = `Title in search results and when shared, used as is (no site name added), at most ${SEO_TITLE_MAX} characters (v3.27; about ${TITLE_MAX} show whole in search results). Default: the title with " | site name" while the whole fits in ${TITLE_MAX} characters, else the title alone.`;
+
+/**
+ * v3.27: a site's or a page's own schema.org nodes (src/site/jsonld.ts), added to the page's @graph after the
+ * engine's own. Only what the page really shows: never ratings, reviews or prices that are not on it.
+ */
+export const JsonLdNodes = z
+  .array(z.record(z.string(), z.unknown()))
+  .min(1)
+  .superRefine((nodes, context) => {
+    for (const message of jsonLdProblems(nodes)) context.addIssue({ code: "custom", message });
+  })
+  .describe("v3.27: extra schema.org JSON-LD nodes (objects with @type), added to the page's @graph. Only facts the page shows.");
+
+/** v3.27: optional robots directives of a page (src/site/robots.ts robotsContent). */
+const RobotsDirectivesSchema = z
+  .strictObject({
+    nofollow: z.boolean().optional(),
+    noarchive: z.boolean().optional(),
+    nosnippet: z.boolean().optional(),
+    noimageindex: z.boolean().optional(),
+    maxSnippet: z.number().int().min(-1).max(10_000).optional(),
+    maxImagePreview: z.enum(["none", "standard", "large"]).optional(),
+  })
+  .describe("v3.27: robots directives on top of index/noindex: nofollow, noarchive, nosnippet, noimageindex, max-snippet, max-image-preview.");
 
 const VERIFICATION_HINT = "Paste only the code from the content=\"…\" part of the verification meta tag.";
 
@@ -341,11 +369,29 @@ const PageSchema = z.strictObject({
     .default({ show: true }),
   seo: z
     .strictObject({
-      title: text(TITLE_MAX).optional().describe(SEO_TITLE),
+      title: text(SEO_TITLE_MAX).optional().describe(SEO_TITLE),
+      description: text(300)
+        .optional()
+        .describe("v3.27: the page's own meta description, used as is (any length up to 300; about 155 characters show whole). Wins over description."),
       image: imageSlot(META_IMAGE_SLOTS.ogImage).optional().describe("Open Graph image for this page (1200×630)."),
       noindex: z.boolean().default(false),
+      // v3.27 (src/site/robots.ts, BaseLayout): the page's canonical address, robots directives, sitemap entry, sharing texts, own nodes.
+      canonical: HttpsUrl.optional().describe(
+        "v3.27: the canonical URL of this page when it is not the page itself (an absolute https URL, another domain allowed). " +
+          "Default: the page's own address. A page whose canonical is elsewhere is left out of the sitemap.",
+      ),
+      robots: RobotsDirectivesSchema.optional(),
+      sitemap: z.boolean().default(true).describe("v3.27: false leaves an indexable page out of the sitemap."),
+      social: z
+        .strictObject({
+          title: text(SEO_TITLE_MAX).optional(),
+          description: text(300).optional(),
+        })
+        .optional()
+        .describe("v3.27: og:title / og:description (and X's) when sharing should say something else than search results."),
+      jsonLd: JsonLdNodes.optional(),
     })
-    .default({ noindex: false }),
+    .default({ noindex: false, sitemap: true }),
   sections: z.array(SectionSchema).min(1).max(20),
 });
 
@@ -453,8 +499,31 @@ const SiteBase = z
         .strictObject({
           image: imageSlot(META_IMAGE_SLOTS.ogImage).optional().describe("Default Open Graph image; generated from name and colors when empty."),
           imageAlt: text(120).optional(),
+          // v3.27: the whole public site's indexing, its sitemap, its own robots.txt and structured data.
+          noindex: z
+            .boolean()
+            .default(false)
+            .describe(
+              "v3.27: true keeps the whole published site out of search results: noindex, follow on every page, no canonical, no sitemap, " +
+                "robots.txt without a Sitemap line (crawling stays allowed, so the noindex is seen). Verification tags stay. Not for previews: SITE_NOINDEX.",
+            ),
+          sitemap: z.boolean().default(true).describe("v3.27: false writes no sitemap (and no Sitemap line in robots.txt). Pages stay indexable."),
+          robotsTxt: z
+            .string()
+            .max(ROBOTS_TXT_MAX)
+            .superRefine((value, context) => {
+              for (const problem of robotsTxtProblems(value)) {
+                context.addIssue({ code: "custom", message: problem.line ? `Line ${problem.line}: ${problem.message}` : problem.message });
+              }
+            })
+            .optional()
+            .describe(
+              "v3.27: the whole robots.txt, served as written (only lines \"Field: value\", comments and blank lines). Default: allow all and the sitemap. " +
+                "Never block pages that should drop out of search: crawlers must read their noindex. Ignored in a SITE_NOINDEX build.",
+            ),
+          jsonLd: JsonLdNodes.optional(),
         })
-        .default({}),
+        .default({ noindex: false, sitemap: true }),
       privacyUpdated: z.iso
         .date()
         .optional()
@@ -499,6 +568,23 @@ const SiteBase = z
       .default({ mode: "local" }),
     // v3.16: the privacy page's processors, server logs and the AI marking (src/site/privacy.ts).
     privacy: PrivacySchema.optional(),
+    // v3.27: the consent banner's look and texts, and its version (src/config/consent.ts, CookieConsent.astro).
+    consent: z
+      .strictObject({
+        version: z
+          .number()
+          .int()
+          .min(1)
+          .max(9999)
+          .optional()
+          .describe("v3.27: raise it when what the site does with consent changes in a way visitors must be asked again about. Default 1."),
+        position: z.enum(["bottom", "bottom-start", "bottom-end"]).optional().describe("Where the banner sits: across the bottom (default) or in a bottom corner."),
+        tone: z.enum(["inverse", "surface"]).optional().describe("inverse (default): the dark band of the theme; surface: the page's own colors."),
+        title: text(80).optional().describe("The banner's title instead of the engine's text in the site's language."),
+        description: multilineText(600).optional().describe("The banner's text instead of the engine's (it must still say what the optional categories do)."),
+      })
+      .optional()
+      .describe("v3.27: the consent banner (shown only when the site uses something that needs consent: analytics or marketing). Reject is always as easy as accept."),
     layout: z.strictObject({
       navbar: layoutTypes.navbar.schema,
       footer: layoutTypes.footer.schema,

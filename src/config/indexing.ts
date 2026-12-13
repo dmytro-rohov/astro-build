@@ -10,8 +10,11 @@
  */
 export const noindexPaths = ["/contact/sent", "/contact/failed", "/privacy"];
 
-/** Pages that stay indexable but are left out of the sitemap. */
+/** Pages that stay indexable but are left out of the sitemap (v3.27: filled by astro.config.mjs from site.json). */
 export const sitemapExcludedPaths: string[] = [];
+
+/** v3.27: whether a build writes a sitemap: not for previews (SITE_NOINDEX), a site kept out of search or one without it. */
+export const hasSitemap = (buildNoindex: boolean, seo: { noindex: boolean; sitemap: boolean }) => !buildNoindex && !seo.noindex && seo.sitemap;
 
 /** v3.12: the robots meta of every page of a SITE_NOINDEX build. */
 export const NOINDEX_ROBOTS = "noindex, nofollow";

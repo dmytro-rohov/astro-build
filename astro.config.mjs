@@ -53,6 +53,12 @@ for (const post of blog?.posts ?? []) {
 }
 
 const siteUrl = new URL(env.SITE_URL || siteData.meta.url || "http://localhost:4321");
+
+// v3.27: indexable pages left out of the sitemap: their own choice (seo.sitemap false) or a canonical elsewhere.
+for (const page of siteData.pages) {
+  const canonicalElsewhere = page.seo.canonical && page.seo.canonical !== new URL(page.slug, siteUrl).href;
+  if (!page.seo.sitemap || canonicalElsewhere) sitemapExcludedPaths.push(page.slug);
+}
 // v3.18: the URL the build is given (SITE_URL, else meta.url), "" when it falls back to localhost: the footer's
 // report link names the site by its host only when the build knows it (src/site/signature.ts reportUrl).
 const givenSiteUrl = env.SITE_URL || siteData.meta.url ? siteUrl.origin : "";
@@ -171,8 +177,9 @@ export default defineConfig({
         },
       },
     },
-    // v3.12: a SITE_NOINDEX build writes no sitemap at all.
-    ...(noindex
+    // v3.12: a SITE_NOINDEX build writes no sitemap at all. v3.27: neither does a site kept out of search
+    // (meta.seo.noindex) or one whose sitemap is switched off (meta.seo.sitemap false).
+    ...(noindex || siteData.meta.seo.noindex || !siteData.meta.seo.sitemap
       ? []
       : [
           sitemap({

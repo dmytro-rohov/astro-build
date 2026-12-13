@@ -1,23 +1,42 @@
 ---
 /**
- * The analytics consent banner. v3.12 (WCAG 2.4.11 / 2.4.3): BaseLayout puts it right after the skip
+ * The consent banner. v3.12 (WCAG 2.4.11 / 2.4.3): BaseLayout puts it right after the skip
  * link, so it comes first in the Tab order; Escape minimises it to a small "Cookie settings" button
  * (for the session, no choice is made); while it is on screen the page keeps focused elements above
  * it (scroll-padding-bottom, and room under the footer so the last ones can scroll there too); it
  * never gets taller than the screen; after a choice focus goes back
  * to the "Cookie settings" control it was opened from. Its title is not a heading (no h2 in the
  * page's outline): it names the region.
+ *
+ * v3.27 (Factory Consent, src/site/consent.ts + scripts/consent.ts): categories. Rendered only when the site uses
+ * something that needs a banner (analytics, later marketing). With more than one optional category "Choose" opens
+ * a switch per category (none on by default, "necessary" shown as always on); Reject and Accept keep the same
+ * weight. consent.position, consent.tone, consent.title and consent.description change its place, colors and
+ * texts, never its choices. The plan rides in data attributes, for scripts/consent.ts.
  */
 import { ANALYTICS_CONFIG } from "@/config/analytics";
-import { t } from "@/i18n";
+import { format, t } from "@/i18n";
+import { consentPlan } from "@/site/consent";
+import { site } from "virtual:site";
+
+const plan = consentPlan(site, ANALYTICS_CONFIG.enabled);
+const choosable = plan.uses;
+const many = choosable.length > 1;
+const onlyAnalytics = choosable.length === 1 && choosable[0].category === "analytics";
+const title = plan.title ?? (onlyAnalytics ? t.cookies.title : t.cookies.titleMany);
+const description = plan.description ?? (onlyAnalytics ? t.cookies.description : t.cookies.descriptionMany);
+const names = { functional: t.cookies.functional, analytics: t.cookies.analytics, marketing: t.cookies.marketing };
+const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analyticsText, marketing: t.cookies.marketingText };
 ---
 
-{ANALYTICS_CONFIG.enabled && (
+{plan.banner && (
   <Fragment>
     <aside
-      class="cookie-consent"
+      class:list={["cookie-consent", `cookie-consent--${plan.position}`, `cookie-consent--${plan.tone}`]}
       data-cookie-consent
-      data-consent-version={ANALYTICS_CONFIG.consentVersion}
+      data-consent-version={plan.version}
+      data-consent-scope={plan.scope}
+      data-consent-categories={choosable.map((use) => use.category).join(" ")}
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-description"
       tabindex="-1"
@@ -29,14 +48,14 @@ import { t } from "@/i18n";
             id="cookie-consent-title"
             class="cookie-consent__title"
           >
-            {t.cookies.title}
+            {title}
           </p>
 
           <p
             id="cookie-consent-description"
             class="cookie-consent__description"
           >
-            {t.cookies.description}
+            {description}
           </p>
 
           <a
@@ -46,6 +65,28 @@ import { t } from "@/i18n";
             {t.cookies.privacyLink}
           </a>
         </div>
+
+        {many && (
+          <fieldset class="cookie-consent__choices" id="cookie-consent-choices" data-consent-choices hidden>
+            <legend class="cookie-consent__legend">{t.cookies.categories}</legend>
+            <div class="cookie-consent__choice">
+              <label class="cookie-consent__switch">
+                <input type="checkbox" checked disabled />
+                <span>{t.cookies.necessary}</span>
+              </label>
+              <p class="cookie-consent__hint">{t.cookies.necessaryText}</p>
+            </div>
+            {choosable.map((use) => (
+              <div class="cookie-consent__choice">
+                <label class="cookie-consent__switch">
+                  <input type="checkbox" data-consent-category={use.category} />
+                  <span>{names[use.category]}</span>
+                </label>
+                <p class="cookie-consent__hint">{format(texts[use.category], { providers: use.providers.join(", ") })}</p>
+              </div>
+            ))}
+          </fieldset>
+        )}
 
         <!-- Both choices have the same visual weight (GDPR / EDPB guidelines). -->
         <div class="cookie-consent__actions">
@@ -62,8 +103,31 @@ import { t } from "@/i18n";
             type="button"
             data-consent-accept
           >
-            {t.cookies.accept}
+            {onlyAnalytics ? t.cookies.accept : t.cookies.acceptAll}
           </button>
+
+          {many && (
+            <button
+              class="cookie-consent__button"
+              type="button"
+              data-consent-customize
+              aria-expanded="false"
+              aria-controls="cookie-consent-choices"
+            >
+              {t.cookies.customize}
+            </button>
+          )}
+
+          {many && (
+            <button
+              class="cookie-consent__button"
+              type="button"
+              data-consent-save
+              hidden
+            >
+              {t.cookies.save}
+            </button>
+          )}
         </div>
       </div>
     </aside>
@@ -82,12 +146,8 @@ import { t } from "@/i18n";
 )}
 
 <script>
-  import {
-    analyticsConsentEvents,
-    getAnalyticsConsent,
-    loadGoogleAnalytics,
-    setAnalyticsConsent,
-  } from "@scripts/analytics-consent";
+  import { applyAnalyticsConsent } from "@scripts/analytics-consent";
+  import { activateConsented, consentEvents, consentPlanOfPage, currentConsent, saveConsent, type ConsentChoices } from "@scripts/consent";
 
   // Minimised for this browser session: the next pages show only the small button.
   const MINIMISED_KEY = "site-analytics-consent-minimised";
@@ -104,6 +164,13 @@ import { t } from "@/i18n";
   const rejectButton =
     banner?.querySelector<HTMLButtonElement>("[data-consent-reject]");
 
+  // v3.27: the switch per category (sites with more than one optional category).
+  const choices = banner?.querySelector<HTMLFieldSetElement>("[data-consent-choices]");
+  const customizeButton = banner?.querySelector<HTMLButtonElement>("[data-consent-customize]");
+  const saveButton = banner?.querySelector<HTMLButtonElement>("[data-consent-save]");
+  const switches = [...(choices?.querySelectorAll<HTMLInputElement>("input[data-consent-category]") ?? [])];
+  const asked = consentPlanOfPage()?.categories ?? [];
+
   // The "Cookie settings" control the banner was opened from: focus goes back there after a choice.
   let opener: HTMLElement | undefined;
   let busy = false;
@@ -115,7 +182,7 @@ import { t } from "@/i18n";
   function setBusy(value: boolean): void {
     busy = value;
 
-    for (const button of [acceptButton, rejectButton]) {
+    for (const button of [acceptButton, rejectButton, customizeButton, saveButton]) {
       if (value) {
         button?.setAttribute("aria-disabled", "true");
       } else {
@@ -158,6 +225,7 @@ import { t } from "@/i18n";
     }
 
     setBusy(false);
+    showChoices(false);
     banner.hidden = false;
 
     if (reopenButton) {
@@ -208,21 +276,50 @@ import { t } from "@/i18n";
     returnFocus();
   }
 
-  async function initializeConsent(): Promise<void> {
-    const storedConsent = getAnalyticsConsent();
+  /** v3.27: the switches open (each set as the visitor's choice is now) or closed again. */
+  function showChoices(open: boolean): void {
+    if (!choices) return;
+    const current = currentConsent();
+    for (const input of switches) input.checked = current?.[input.dataset.consentCategory as keyof ConsentChoices] === true;
+    choices.hidden = !open;
+    customizeButton?.setAttribute("aria-expanded", String(open));
+    if (customizeButton) customizeButton.hidden = open;
+    if (saveButton) saveButton.hidden = !open;
+  }
 
-    if (storedConsent === "granted") {
+  /**
+   * Saves a choice and does what it means: analytics loaded or stopped, waiting scripts started. Something allowed
+   * before and withdrawn now that already ran (Google Analytics, an embed's frame) can only stop with a reload.
+   */
+  async function choose(categories: Partial<ConsentChoices>): Promise<void> {
+    const loaded = {
+      analytics: Boolean(document.querySelector("script[data-ga-measurement-id]")),
+      functional: Boolean(document.querySelector("[data-embed-loaded], [data-map-loaded]")),
+      marketing: Boolean(document.querySelector('script[data-consent-category="marketing"][data-consent-done]')),
+    };
+    const withdrawn = saveConsent(categories);
+    await applyAnalyticsConsent();
+    activateConsented();
+    if (withdrawn.some((category) => loaded[category])) {
+      window.location.reload();
+      return;
+    }
+    chosen();
+  }
+
+  const all = (value: boolean) => Object.fromEntries(asked.map((category) => [category, value])) as Partial<ConsentChoices>;
+
+  async function initializeConsent(): Promise<void> {
+    const storedConsent = currentConsent();
+
+    if (storedConsent) {
       try {
-        await loadGoogleAnalytics();
+        await applyAnalyticsConsent();
+        activateConsented();
       } catch (error) {
         console.error("Could not initialize analytics:", error);
       }
 
-      hideBanner();
-      return;
-    }
-
-    if (storedConsent === "denied") {
       hideBanner();
       return;
     }
@@ -243,10 +340,30 @@ import { t } from "@/i18n";
     setBusy(true);
 
     try {
-      await setAnalyticsConsent("granted");
-      chosen();
+      await choose(all(true));
     } catch (error) {
       console.error("Could not enable analytics:", error);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  customizeButton?.addEventListener("click", () => {
+    showChoices(true);
+    switches[0]?.focus();
+  });
+
+  saveButton?.addEventListener("click", async () => {
+    if (busy) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await choose(Object.fromEntries(switches.map((input) => [input.dataset.consentCategory, input.checked])) as Partial<ConsentChoices>);
+    } catch (error) {
+      console.error("Could not save the consent:", error);
     } finally {
       setBusy(false);
     }
@@ -259,23 +376,11 @@ import { t } from "@/i18n";
 
     setBusy(true);
 
-    const analyticsWasLoaded = Boolean(
-      document.querySelector(
-        'script[data-ga-measurement-id]',
-      ),
-    );
-
     try {
-      await setAnalyticsConsent("denied");
-
-      if (analyticsWasLoaded) {
-        window.location.reload();
-        return;
-      }
-
-      chosen();
+      await choose(all(false));
     } catch (error) {
       console.error("Could not disable analytics:", error);
+    } finally {
       setBusy(false);
     }
   });
@@ -298,7 +403,7 @@ import { t } from "@/i18n";
     showBanner({ focus: true });
   });
 
-  window.addEventListener(analyticsConsentEvents.openSettings, () => {
+  window.addEventListener(consentEvents.openSettings, () => {
     const active = document.activeElement;
     opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
     showBanner({ focus: true });
@@ -317,7 +422,7 @@ import { t } from "@/i18n";
       return;
     }
 
-    if (getAnalyticsConsent()) {
+    if (currentConsent()) {
       hideBanner();
     } else {
       minimiseBanner();
@@ -467,6 +572,93 @@ import { t } from "@/i18n";
     opacity: 0.65;
   }
 
+  // v3.27: consent.position, in a bottom corner instead of across the bottom.
+  .cookie-consent--bottom-start {
+    right: auto;
+    max-width: 30rem;
+  }
+
+  .cookie-consent--bottom-end {
+    left: auto;
+    max-width: 30rem;
+  }
+
+  // v3.27: consent.tone "surface": the page's own colors (contrast of the theme's text on its surface).
+  .cookie-consent--surface {
+    border-color: var(--color-border-strong);
+    background: var(--color-background-surface);
+    color: var(--color-text-primary);
+
+    .cookie-consent__content {
+      --color-focus-ring: var(--color-text-primary);
+    }
+
+    .cookie-consent__button {
+      background: var(--color-text-primary);
+      color: var(--color-background-surface);
+    }
+
+    .cookie-consent__button:focus-visible,
+    .cookie-consent__privacy-link:focus-visible {
+      outline-color: var(--color-text-primary);
+    }
+  }
+
+  // v3.27: the categories, each a checkbox with what it does.
+  .cookie-consent__choices {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cookie-consent__choices[hidden] {
+    display: none;
+  }
+
+  .cookie-consent__legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+  }
+
+  .cookie-consent__switch {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cookie-consent__switch input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: currentColor;
+  }
+
+  .cookie-consent__switch input:disabled {
+    cursor: not-allowed;
+  }
+
+  .cookie-consent__switch input:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .cookie-consent__hint {
+    max-width: 60ch;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+
+  .cookie-consent__button[hidden] {
+    display: none;
+  }
+
   // The minimised banner: a small button in the corner.
   .cookie-consent-reopen {
     position: fixed;
@@ -534,10 +726,13 @@ import { t } from "@/i18n";
 
   // Phones: closer to the screen's edges, a little more room for the text.
   @media (width < 40rem) {
-    .cookie-consent {
+    .cookie-consent,
+    .cookie-consent--bottom-start,
+    .cookie-consent--bottom-end {
       right: 0.5rem;
       bottom: 0.5rem;
       left: 0.5rem;
+      max-width: none;
     }
   }
 </style>

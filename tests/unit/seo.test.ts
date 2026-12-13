@@ -35,9 +35,10 @@ describe("titles", () => {
     expect(composeTitle(template, "x".repeat(TITLE_MAX - 4), "AB")).toBe("x".repeat(TITLE_MAX - 4));
   });
 
-  test("pages and posts may set their own title, at most 60 characters", () => {
+  test("pages and posts may set their own title: posts at most 60 characters, v3.27 pages at most 100", () => {
     expect(issuesFor((site) => (site.pages[0].seo = { title: "Studio Ania: fast websites" }))).toEqual([]);
-    expect(issuesFor((site) => (site.pages[0].seo = { title: "x".repeat(61) }))[0]).toMatch(/^pages\[0\]\.seo\.title: Too big/);
+    expect(issuesFor((site) => (site.pages[0].seo = { title: "x".repeat(61) }))).toEqual([]);
+    expect(issuesFor((site) => (site.pages[0].seo = { title: "x".repeat(101) }))[0]).toMatch(/^pages\[0\]\.seo\.title: Too big/);
     expect(issuesFor((site) => (site.blog.posts[0].seo = { title: "x".repeat(61) }))[0]).toMatch(/^blog\.posts\[0\]\.seo\.title: Too big/);
   });
 });

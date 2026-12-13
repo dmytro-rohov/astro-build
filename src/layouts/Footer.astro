@@ -11,6 +11,7 @@ import Divider from "@/components/ui/Divider.astro";
 import FactoryCredit from "@/components/FactoryCredit.astro";
 import { siteConfig } from "@/config/site";
 import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { consentPlan } from "@/site/consent";
 import { format, t } from "@/i18n";
 import type { FooterLinkGroup, SocialLink } from "@/layouts/footer/types";
 import { site } from "virtual:site";
@@ -67,6 +68,8 @@ const legalInBottom = !["columns", "simple", "centered"].includes(variant);
 const linkGroups = legalInBottom
   ? groups.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== privacyHref) })).filter((group) => group.links.length > 0)
   : groups;
+// v3.27: the "Cookie settings" controls exist while the consent banner does (src/site/consent.ts).
+const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).banner;
 ---
 
 <footer
@@ -102,7 +105,7 @@ const linkGroups = legalInBottom
           <nav class="site-footer__legal" aria-label={t.footer.legal}>
             <Link href={privacyHref} variant="muted" class="site-footer__link">{t.footer.privacyPolicy}</Link>
             {impressum && <Link href={IMPRESSUM_PATH} variant="muted" class="site-footer__link">Impressum</Link>}
-            {ANALYTICS_CONFIG.enabled && (
+            {consentBanner && (
               <button type="button" class="site-footer__cookie-settings" data-cookie-settings>{t.footer.cookieSettings}</button>
             )}
           </nav>
@@ -116,7 +119,7 @@ const linkGroups = legalInBottom
 
         <FactoryCredit />
 
-        {!legalInBottom && ANALYTICS_CONFIG.enabled && (
+        {!legalInBottom && consentBanner && (
           <button
             type="button"
             class="site-footer__cookie-settings"
