@@ -11,6 +11,7 @@ import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Link from "@/components/ui/Link.astro";
 import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { consentPlan } from "@/site/consent";
 import { format, lang, t } from "@/i18n";
 import { site } from "virtual:site";
 import { embedProvider, siteEmbedUrls } from "@/site/embeds";
@@ -39,6 +40,8 @@ const retention = [formData.length ? p.retentionText : p.retentionNoFormText, lo
 const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
   site.meta.privacyUpdated ? new Date(`${site.meta.privacyUpdated}T12:00:00`) : new Date(),
 );
+// v3.27: the "Cookie settings" controls exist while the site has consent settings (src/site/consent.ts).
+const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).settings;
 ---
 
 <BaseLayout title={p.title} description={format(p.description, { name })}>
@@ -101,9 +104,9 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
 
         <Stack space="sm">
           <h2>{p.cookiesHeading}</h2>
-          {ANALYTICS_CONFIG.enabled ? (
+          {consentBanner ? (
             <>
-              <p>{p.cookiesText}</p>
+              <p>{ANALYTICS_CONFIG.enabled ? p.cookiesText : p.noCookiesText}</p>
               <p>
                 <button type="button" class="link link--underline" data-cookie-settings>
                   {t.footer.cookieSettings}

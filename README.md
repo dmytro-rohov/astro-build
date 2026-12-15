@@ -492,7 +492,8 @@ import { t, format } from "@/i18n";
 
 ## SEO and Indexing
 
-- `robots.txt` is generated with the sitemap URL; `/api/` is disallowed.
+- `robots.txt` is generated with the sitemap URL; `/api/` is disallowed (v3.27: only on sites that have it, contact
+  mode `local`).
 - `humans.txt` names the site owner and the Factory ([Factory Signature](#factory-signature)).
 - `rss.xml` lists the blog's posts (v3.9, only on sites with posts); every page announces it with
   `<link rel="alternate" type="application/rss+xml">`. Posts are in the sitemap like pages.
@@ -527,6 +528,21 @@ import { t, format } from "@/i18n";
   (section descriptions, the about text, cut at a word to 155 characters) instead of repeating
   `meta.description` on every page; the home page keeps `meta.description`.
 - Every page has exactly one `<h1>`.
+- v3.27 the publisher's controls (the Factory's "Widoczność i SEO" panel writes them; `src/site/robots.ts`,
+  `src/site/jsonld.ts`):
+  - `meta.seo.noindex`: the whole published site out of search results: `noindex, follow` on every route, no
+    canonical, no sitemap, no `Sitemap` line; crawling stays allowed and verification tags stay (not a preview:
+    previews use `SITE_NOINDEX`).
+  - `meta.seo.sitemap: false`: no sitemap and no `Sitemap` line; pages stay indexable.
+  - `meta.seo.robotsTxt`: the whole `robots.txt`, served as written. The schema refuses what crawlers would
+    misread (a line that is no `Field: value`, Allow/Disallow before a User-agent, a path without `/` or `*`, a
+    relative Sitemap, control characters, more than 16 KB); whether the rules are wise is the publisher's call.
+    Ignored in a `SITE_NOINDEX` build.
+  - `pages[].seo.description` (up to 300 characters, wins over `description`), `pages[].seo.title` now up to 100
+    characters (about 60 show whole), `pages[].seo.canonical` (an absolute https URL, another domain allowed: the
+    page leaves the sitemap), `pages[].seo.robots` (`nofollow`, `noarchive`, `nosnippet`, `noimageindex`,
+    `maxSnippet`, `maxImagePreview`), `pages[].seo.sitemap: false` (indexable, not in the sitemap),
+    `pages[].seo.social` (`og:title`/`og:description` and X's when sharing says something else).
 
 ---
 
@@ -587,6 +603,26 @@ Extra nodes (Service, Product, Event…) can be passed with `<BaseLayout jsonLd=
 ---
 
 ## Cookies and Analytics
+
+v3.27 **Factory Consent** (`src/site/consent.ts` decides what is asked, `scripts/consent.ts` keeps the choice):
+
+- Categories: necessary (always on, never asked), functional (the site's embeds: maps, video, booking), analytics
+  (Google Analytics 4) and marketing (reserved: pixels and ad tags come later). A technology goes in the category of
+  what it does; nothing optional is "necessary".
+- The banner exists only when the site uses analytics or marketing. Embeds alone need none: each still loads only
+  after its own click; with the banner, an allowed "functional" category loads them by themselves.
+- With more than one optional category "Choose" opens a checkbox per category (all off by default, "necessary"
+  shown as always on) and "Save my choice"; Reject and Accept keep the same weight and stay on the first screen.
+- The choice: `localStorage["site-consent"] = { version, scope, categories, updatedAt }`. It is asked again when
+  `consent.version` changes or something new is asked about (a category or provider not in the stored `scope`); a
+  choice stored before v3.27 (`site-analytics-consent`) still counts on sites that ask only about analytics.
+- Withdrawing: Google is told (`analytics_storage: denied`), its `_ga*` cookies are cleared, and what already ran
+  (GA, a loaded embed, a marketing script) stops with a reload.
+- For integrations: `hasConsent(category)`, `onConsentChange(callback)` and `window.siteConsent` (`has`,
+  `onChange`, `open`); `<script type="text/plain" data-consent-category="marketing" data-src="https://…">` runs
+  once its category is allowed (the CSP still decides which hosts may run).
+- `consent` in site.json: `position` (`bottom`, `bottom-start`, `bottom-end`), `tone` (`inverse`, `surface`),
+  `title`, `description`, `version`. None of them can remove Reject or the settings.
 
 Google Analytics 4 is enabled only when `PUBLIC_GA_MEASUREMENT_ID` is set
 (build time, also as a Docker build arg). Without it the site sets no optional
@@ -1483,8 +1519,13 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.26** (`3.26.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.27** (`3.27.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.27.0: the publisher's SEO controls (whole-site noindex, sitemap off, own robots.txt, per-page description,
+canonical, robots directives, sitemap entry, sharing texts, own JSON-LD; [SEO and Indexing](#seo-and-indexing)) and
+Factory Consent (categories, embeds after functional consent, the banner's place, tone and texts, a choice API;
+[Cookies and Analytics](#cookies-and-analytics)). Existing sites build unchanged.
 
 v3.26.0: every word text takes bold and italic (headings, eyebrows, buttons' words...; data fields stay plain), the text
 popup shows the text's own look and every change on the page at once, "Gotowe" instead of "Zapisz", the editor panel's

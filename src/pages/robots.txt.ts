@@ -1,18 +1,29 @@
 import type { APIContext } from "astro";
-import { noindex } from "virtual:site";
+import { noindex, site } from "virtual:site";
+import { hasSitemap } from "@/config/indexing";
+import { normalizeRobotsTxt } from "@/site/robots";
 
 export const prerender = true;
 
-export function GET({ site }: APIContext) {
-  const sitemapUrl = new URL("/sitemap-index.xml", site);
+/**
+ * robots.txt. v3.12: a SITE_NOINDEX build has no sitemap; crawling stays allowed, as only a crawled page shows its
+ * noindex. v3.27: a published site's own text (meta.seo.robotsTxt, checked by the schema) is served as written;
+ * without it the default allows everything and names the sitemap when there is one; /api/ is blocked only where the
+ * site has one (contact mode "local").
+ */
+export function GET({ site: origin }: APIContext) {
+  const own = site.meta.seo.robotsTxt;
+  if (own !== undefined && !noindex) {
+    return new Response(normalizeRobotsTxt(own), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
 
-  // v3.12: a SITE_NOINDEX build has no sitemap. Crawling stays allowed: only a crawled page shows its noindex.
+  const sitemapUrl = new URL("/sitemap-index.xml", origin);
   const body = [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /api/",
+    ...(site.contact.mode === "local" ? ["Disallow: /api/"] : []),
     "",
-    ...(noindex ? [] : [`Sitemap: ${sitemapUrl.href}`, ""]),
+    ...(hasSitemap(noindex, site.meta.seo) ? [`Sitemap: ${sitemapUrl.href}`, ""] : []),
   ].join("\n");
 
   return new Response(body, {

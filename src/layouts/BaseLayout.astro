@@ -17,6 +17,7 @@ import { getAsset } from "@/site/assets";
 import { ogImageOf } from "@/site/og";
 import { FACTORY_URL, GENERATOR, sourceComment } from "@/site/signature";
 import { verificationTags } from "@/site/seo";
+import { graphNode } from "@/site/jsonld";
 import { aiMetaOf } from "@/site/privacy";
 import {
   breadcrumbSchema,
@@ -39,6 +40,11 @@ export interface Props {
   seoTitle?: string;
   description?: string;
   canonicalPath?: string;
+  /** v3.27: the page's canonical URL when it is not the page itself (pages[].seo.canonical, absolute). */
+  canonical?: string;
+  /** v3.27: og:title / og:description (and X's) when sharing says something else than search results. */
+  socialTitle?: string;
+  socialDescription?: string;
   image?: string;
   imageAlt?: string;
   robots?: string;
@@ -69,6 +75,9 @@ const {
   image: imageProp,
   imageAlt = siteConfig.seo.imageAlt,
   canonicalPath = Astro.url.pathname,
+  canonical,
+  socialTitle,
+  socialDescription,
   robots: robotsProp = "index, follow",
   pageType = "website",
   article,
@@ -92,7 +101,9 @@ const hasFeed = Boolean(siteConfig.blogFeed);
 
 const fullTitle = seoTitle ?? (titleIsFull && title ? title : pageTitle(title));
 // v3.12: a SITE_NOINDEX build (the factory's previews) hides every page, whatever the page asks for.
-const robots = siteNoindex ? NOINDEX_ROBOTS : isNoindexPath(Astro.url.pathname) ? "noindex, follow" : robotsProp;
+// v3.27: so does meta.seo.noindex on a published site (noindex, follow: links are still followed), the engine's pages too.
+const siteHidden = site.meta.seo.noindex && !robotsProp.startsWith("noindex");
+const robots = siteNoindex ? NOINDEX_ROBOTS : isNoindexPath(Astro.url.pathname) || siteHidden ? "noindex, follow" : robotsProp;
 const lang = siteConfig.lang;
 // Every Open Graph image is 1200×630 (generated or cropped at build time).
 const isDefaultImage = true;
@@ -108,7 +119,12 @@ const breadcrumbItems: BreadcrumbItem[] | false =
 const breadcrumbNode = isIndexable && breadcrumbItems
   ? breadcrumbSchema(breadcrumbItems, canonicalUrl.toString(), siteUrl)
   : undefined;
-const extraNodes = jsonLd ? [jsonLd].flat() : [];
+// v3.27: the site's own nodes (meta.seo.jsonLd) on every page, then the page's, each without its own @context.
+const extraNodes = [...(site.meta.seo.jsonLd ?? []), ...(jsonLd ? [jsonLd].flat() : [])].map(graphNode);
+// v3.27: the canonical address (the page's own unless it names another) and the sharing texts.
+const canonicalHref = canonical ?? canonicalUrl.toString();
+const ogTitle = socialTitle ?? fullTitle;
+const ogDescription = socialDescription ?? description;
 
 // v3.12: the owner's logo (none for a monogram), a photo of the business (not the text card) and the person's portrait
 // (a personal site's blog author photo).
@@ -173,7 +189,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
       <meta name="theme-color" content={colorScheme === "dark" ? siteTheme.dark.action.primary : siteTheme.light.action.primary} />
     )}
     
-    {isIndexable && <link rel="canonical" href={canonicalUrl.toString()} />}
+    {isIndexable && <link rel="canonical" href={canonicalHref} />}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     {hasSvgFavicon
       ? <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -191,9 +207,9 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
     <!-- Open Graph -->
     <meta property="og:type" content={ogType}/>
     <meta property="og:site_name" content={siteConfig.name}/>
-    <meta property="og:title" content={fullTitle}/>
-    <meta property="og:description" content={description}/>
-    <meta property="og:url" content={canonicalUrl}/>
+    <meta property="og:title" content={ogTitle}/>
+    <meta property="og:description" content={ogDescription}/>
+    <meta property="og:url" content={canonicalHref}/>
     <meta property="og:image" content={socialImageUrl}/>
     <meta property="og:image:alt" content={imageAlt}/>
     {isDefaultImage && (
@@ -215,8 +231,8 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
 
     <!-- Twitter/X -->
     <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content={fullTitle}/>
-    <meta name="twitter:description" content={description}/>
+    <meta name="twitter:title" content={ogTitle}/>
+    <meta name="twitter:description" content={ogDescription}/>
     <meta name="twitter:image" content={socialImageUrl}/>
     <meta name="twitter:image:alt" content={imageAlt}/>
 

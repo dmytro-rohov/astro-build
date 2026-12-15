@@ -17,6 +17,7 @@ import { getAsset } from "@/site/assets";
 import { getImage } from "astro:assets";
 import { t } from "@/i18n";
 import { pageSummary } from "@/site/seo";
+import { robotsContent } from "@/site/robots";
 import { isoDateTime } from "@/site/dates";
 import { timeZoneOf } from "@/site/hours";
 
@@ -88,7 +89,11 @@ if (post && blog) {
 
 const blogPage = blog ? site.pages.find((entry) => entry.slug === blog.path) : undefined;
 // v3.12: a subpage without its own description says what its sections say, not the site's description again.
-const pageDescription = page ? (page.description ?? (page.slug === "/" ? undefined : pageSummary(page))) : undefined;
+// v3.27: the page's own seo.description wins over both.
+const pageDescription = page ? (page.seo.description ?? page.description ?? (page.slug === "/" ? undefined : pageSummary(page))) : undefined;
+// v3.27: meta.seo.noindex keeps the whole site out of search results (every page and post), whatever a page asks.
+const siteHidden = site.meta.seo.noindex;
+const pageNodes = [...(jsonLd ? [jsonLd] : []), ...((page ?? post)?.seo.jsonLd ?? [])];
 const Article = layoutComponents.article;
 ---
 
@@ -99,10 +104,13 @@ const Article = layoutComponents.article;
     description={postDescription(post)}
     image={pageImage}
     imageAlt={postImage(post) ? getAsset(postImage(post)!).alt || post.title : post.title}
-    robots={post.seo.noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}
+    robots={robotsContent(siteHidden || post.seo.noindex, post.seo.robots)}
+    canonical={post.seo.canonical}
+    socialTitle={post.seo.social?.title}
+    socialDescription={post.seo.social?.description}
     pageType="article"
     article={article}
-    jsonLd={jsonLd}
+    jsonLd={pageNodes.length ? pageNodes : undefined}
     breadcrumbs={[
       { name: t.nav.home, path: "/" },
       { name: blogPage?.title ?? t.blog.allPosts, path: blog.path },
@@ -119,8 +127,11 @@ const Article = layoutComponents.article;
     description={pageDescription}
     image={pageImage}
     imageAlt={page!.seo.image ? getAsset(page!.seo.image).alt || page!.title : undefined}
-    robots={page!.seo.noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}
-    jsonLd={jsonLd}
+    robots={robotsContent(siteHidden || page!.seo.noindex, page!.seo.robots)}
+    canonical={page!.seo.canonical}
+    socialTitle={page!.seo.social?.title}
+    socialDescription={page!.seo.social?.description}
+    jsonLd={pageNodes.length ? pageNodes : undefined}
   >
     <SectionRenderer sections={page!.sections} />
   </BaseLayout>

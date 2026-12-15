@@ -1,12 +1,12 @@
+/**
+ * Google Analytics 4 behind the visitor's consent. v3.27: the choice itself lives in scripts/consent.ts (the
+ * "analytics" category of Factory Consent); this module loads gtag.js once it is allowed and clears its cookies when
+ * it is withdrawn.
+ */
 import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { consentEvents, hasConsent, openConsentSettings, saveConsent } from "@scripts/consent";
 
 export type AnalyticsConsentStatus = "granted" | "denied";
-
-interface StoredAnalyticsConsent {
-  status: AnalyticsConsentStatus;
-  version: number;
-  updatedAt: string;
-}
 
 declare global {
   interface Window {
@@ -15,59 +15,11 @@ declare global {
   }
 }
 
-const CONSENT_EVENT = "site:analytics-consent-change";
-const OPEN_SETTINGS_EVENT = "site:open-cookie-settings";
-
 let analyticsLoadPromise: Promise<void> | null = null;
 
-function isStoredConsent(value: unknown): value is StoredAnalyticsConsent {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const consent = value as Partial<StoredAnalyticsConsent>;
-
-  return (
-    (consent.status === "granted" || consent.status === "denied") &&
-    consent.version === ANALYTICS_CONFIG.consentVersion &&
-    typeof consent.updatedAt === "string"
-  );
-}
-
-export function getAnalyticsConsent(): AnalyticsConsentStatus | null {
-  try {
-    const rawValue = localStorage.getItem(
-      ANALYTICS_CONFIG.consentStorageKey,
-    );
-
-    if (!rawValue) {
-      return null;
-    }
-
-    const parsedValue: unknown = JSON.parse(rawValue);
-
-    if (!isStoredConsent(parsedValue)) {
-      localStorage.removeItem(ANALYTICS_CONFIG.consentStorageKey);
-      return null;
-    }
-
-    return parsedValue.status;
-  } catch {
-    return null;
-  }
-}
-
-function saveAnalyticsConsent(status: AnalyticsConsentStatus): void {
-  const consent: StoredAnalyticsConsent = {
-    status,
-    version: ANALYTICS_CONFIG.consentVersion,
-    updatedAt: new Date().toISOString(),
-  };
-
-  localStorage.setItem(
-    ANALYTICS_CONFIG.consentStorageKey,
-    JSON.stringify(consent),
-  );
+/** The analytics choice: granted only once the visitor allowed the category. */
+export function getAnalyticsConsent(): AnalyticsConsentStatus {
+  return hasConsent("analytics") ? "granted" : "denied";
 }
 
 function initializeDataLayer(): void {
@@ -82,7 +34,7 @@ function initializeDataLayer(): void {
   }
 }
 
-function setGoogleConsent(status: AnalyticsConsentStatus): void {
+export function setGoogleConsent(status: AnalyticsConsentStatus): void {
   if (!window.gtag) {
     return;
   }
@@ -95,7 +47,7 @@ function setGoogleConsent(status: AnalyticsConsentStatus): void {
   });
 }
 
-function clearAnalyticsCookies(): void {
+export function clearAnalyticsCookies(): void {
   const cookieNames = document.cookie
     .split(";")
     .map((cookie) => cookie.trim().split("=")[0])
@@ -226,35 +178,28 @@ export function loadGoogleAnalytics(): Promise<void> {
   return analyticsLoadPromise;
 }
 
-export async function setAnalyticsConsent(
-  status: AnalyticsConsentStatus,
-): Promise<void> {
-  const previousStatus = getAnalyticsConsent();
+/** Only analytics allowed or refused (the other categories keep their choice). */
+export async function setAnalyticsConsent(status: AnalyticsConsentStatus): Promise<void> {
+  saveConsent({ functional: hasConsent("functional"), marketing: hasConsent("marketing"), analytics: status === "granted" });
+  await applyAnalyticsConsent();
+}
 
-  saveAnalyticsConsent(status);
-
-  if (status === "granted") {
+/** Analytics as the visitor's choice says: loaded when allowed, Google told and its cookies cleared when not. */
+export async function applyAnalyticsConsent(): Promise<void> {
+  if (!ANALYTICS_CONFIG.enabled) return;
+  if (hasConsent("analytics")) {
     await loadGoogleAnalytics();
   } else {
     setGoogleConsent("denied");
     clearAnalyticsCookies();
   }
-
-  window.dispatchEvent(
-    new CustomEvent(CONSENT_EVENT, {
-      detail: {
-        status,
-        previousStatus,
-      },
-    }),
-  );
 }
 
 export function trackAnalyticsEvent(
   eventName: string,
   parameters: Record<string, string | number | boolean> = {},
 ): void {
-  if (getAnalyticsConsent() !== "granted") {
+  if (!hasConsent("analytics")) {
     return;
   }
 
@@ -265,11 +210,6 @@ export function trackAnalyticsEvent(
   window.gtag("event", eventName, parameters);
 }
 
-export function openCookieSettings(): void {
-  window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_EVENT));
-}
+export const openCookieSettings = openConsentSettings;
 
-export const analyticsConsentEvents = {
-  change: CONSENT_EVENT,
-  openSettings: OPEN_SETTINGS_EVENT,
-} as const;
+export const analyticsConsentEvents = consentEvents;

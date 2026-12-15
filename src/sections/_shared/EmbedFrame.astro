@@ -2,7 +2,8 @@
 /**
  * Click-to-load frame of an allowed embed (src/site/embeds.ts), used by the embed section and
  * the contact map. Nothing is loaded from the provider until the visitor clicks (privacy);
- * without JavaScript the link opens it in a new tab. Styles: _embed-frame.scss.
+ * without JavaScript the link opens it in a new tab. v3.27: or until they allow the "functional"
+ * category in the consent banner (scripts/consent.ts). Styles: _embed-frame.scss.
  */
 import Stack from "@/components/layouts/Stack.astro";
 import NewTab from "@/components/ui/NewTab.astro";
@@ -30,17 +31,27 @@ const frameClass = { "16:9": "wide", "4:3": "standard", tall: "tall" }[provider.
   <Stack space="md" class="s-embed__placeholder">
     <p class="s-embed__notice">{format(t.sections.embedNotice, vars)}</p>
     <button type="button" class="button button--primary button--md" data-embed-load hidden>{format(t.sections.embedLoad, vars)}</button>
+    <!-- v3.27: on a site with consent settings, the click can also allow every embed from now on (the functional category). -->
+    <label class="consent-remember" data-consent-remember hidden>
+      <input type="checkbox" />
+      <span>{t.sections.embedRemember}</span>
+    </label>
     <a class="link" href={frameUrl} target="_blank" rel="noopener noreferrer">{format(t.sections.embedOpen, vars)}<NewTab /></a>
   </Stack>
 </div>
 
 <script>
+  import { consentPlanOfPage, currentConsent, onConsentChange, saveConsent } from "@scripts/consent";
+
+  // v3.27: a visitor who allowed the "functional" category (the consent banner) gets the embeds without a click.
+  const loads: (() => void)[] = [];
+
   for (const root of document.querySelectorAll<HTMLElement>("[data-embed]")) {
     const button = root.querySelector<HTMLButtonElement>("[data-embed-load]");
     if (!button) continue;
 
-    button.hidden = false;
-    button.addEventListener("click", () => {
+    const load = (focus: boolean) => {
+      if (root.dataset.embedLoaded !== undefined) return;
       const frame = document.createElement("iframe");
       frame.src = root.dataset.embedSrc ?? "";
       frame.title = root.dataset.embedTitle ?? "";
@@ -49,7 +60,23 @@ const frameClass = { "16:9": "wide", "4:3": "standard", tall: "tall" }[provider.
       if (root.dataset.embedKind === "video") frame.allow = "fullscreen; picture-in-picture; encrypted-media";
       root.replaceChildren(frame);
       root.dataset.embedLoaded = "";
-      frame.focus();
+      if (focus) frame.focus();
+    };
+
+    const remember = root.querySelector<HTMLElement>("[data-consent-remember]");
+    const asks = consentPlanOfPage()?.categories.includes("functional") ?? false;
+    if (remember) remember.hidden = !asks;
+
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      load(true);
+      if (asks && remember?.querySelector("input")?.checked) saveConsent({ ...(currentConsent() ?? {}), functional: true });
     });
+    loads.push(() => load(false));
   }
+
+  if (currentConsent()?.functional) for (const load of loads) load();
+  onConsentChange((categories) => {
+    if (categories.functional) for (const load of loads) load();
+  });
 </script>
