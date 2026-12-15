@@ -202,7 +202,7 @@ export default {
     addressLabel: "Adresa",
     subjectLabel: "Předmět",
     messageLabel: "Zpráva",
-    honeypotLabel: "Webová stránka",
+    honeypotLabel: "Toto pole nechte prázdné",
     selectPlaceholder: "Vyberte…",
     privacyBefore: "Souhlasím se",
     privacyLink: "zásadami ochrany osobních údajů",

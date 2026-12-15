@@ -1,0 +1,91 @@
+---
+/**
+ * v3.27.2: one field of the contact form (ContactForm.astro; its markup as it was there): the label (a checkbox: its
+ * text) with the required mark, the control with its icon, the hint and the error line, tied together by their ids
+ * (contact-<id>, contact-<id>-hint, contact-<id>-error). A preview build for the factory editor also draws one field
+ * of each type in a <template>, which the editor bridge fills in to show the editor's form live (EditorBridge.astro).
+ */
+import Icon from "@/components/media/Icon.astro";
+
+import FormField from "@/components/form/FormField.astro";
+import Label from "@/components/form/Label.astro";
+import FieldHint from "@/components/form/FieldHint.astro";
+import FieldError from "@/components/form/FieldError.astro";
+import Input from "@/components/form/Input.astro";
+import Textarea from "@/components/form/Textarea.astro";
+import Checkbox from "@/components/form/Checkbox.astro";
+import Select from "@/components/form/Select.astro";
+
+import { autocompleteOf, hasHint, maxLengthOf, type FormField as Field } from "@/lib/contact/fields";
+import { fieldLabel } from "@/lib/contact/validateContactForm";
+import { t } from "@/i18n";
+
+export interface Props {
+  field: Field;
+}
+
+const { field } = Astro.props;
+const m = t.contactForm;
+
+/** The hint under a field: its own, or the dictionary's for the default e-mail field. A minimum length is the server's
+ * to check (its message speaks the site's language; a minlength attribute would bring the browser's own). */
+const hint = field.hint ?? (hasHint(field) ? m.emailHint : undefined);
+const describedBy = [hint ? `contact-${field.id}-hint` : "", `contact-${field.id}-error`].filter(Boolean).join(" ");
+const INPUT_TYPES = ["text", "email", "tel", "date", "number"] as const;
+---
+
+<FormField class:list={[field.width === "half" && "contact-form__field--half", `contact-form__field--${field.type}`]}>
+  {field.type === "checkbox" ? (
+    <Checkbox id={`contact-${field.id}`} name={field.id} required={field.required} describedby={describedBy}>
+      {fieldLabel(field)}{field.required && <span class="contact-form__required" aria-hidden="true"> *</span>}
+    </Checkbox>
+  ) : (
+    <Fragment>
+      <Label for={`contact-${field.id}`} required={field.required}>
+        {fieldLabel(field)}
+      </Label>
+
+      <div class:list={["contact-form__control", field.icon && "contact-form__control--icon"]}>
+        {field.icon && <Icon name={field.icon} class="contact-form__icon" />}
+
+        {field.type === "textarea" ? (
+          <Textarea
+            id={`contact-${field.id}`}
+            name={field.id}
+            rows={6}
+            placeholder={field.placeholder}
+            maxlength={maxLengthOf(field)}
+            required={field.required}
+            describedby={describedBy}
+          />
+        ) : field.type === "select" ? (
+          <Select id={`contact-${field.id}`} name={field.id} required={field.required} describedby={describedBy}>
+            <option value="">{field.placeholder ?? m.selectPlaceholder}</option>
+            {(field.options ?? []).map((option) => <option value={option}>{option}</option>)}
+          </Select>
+        ) : (
+          <Input
+            id={`contact-${field.id}`}
+            name={field.id}
+            type={(INPUT_TYPES as readonly string[]).includes(field.type) ? (field.type as (typeof INPUT_TYPES)[number]) : "text"}
+            inputmode={field.type === "number" ? "decimal" : undefined}
+            step={field.type === "number" ? "any" : undefined}
+            placeholder={field.placeholder}
+            autocomplete={autocompleteOf(field)}
+            maxlength={field.type === "date" || field.type === "number" ? undefined : maxLengthOf(field)}
+            required={field.required}
+            describedby={describedBy}
+          />
+        )}
+      </div>
+    </Fragment>
+  )}
+
+  {hint && (
+    <FieldHint id={`contact-${field.id}-hint`}>
+      {hint}
+    </FieldHint>
+  )}
+
+  <FieldError id={`contact-${field.id}-error`} class="contact-form__error" data-error-for={field.id} />
+</FormField>

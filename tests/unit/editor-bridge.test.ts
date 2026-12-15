@@ -3,7 +3,7 @@ import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
   popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
-import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
+import { customCssUpdate, panelShift, parseContactForm, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -381,5 +381,78 @@ describe("v3.27.1 the site's own button CSS live, a kind's button scrolled to", 
     expect(scrollTarget({ top: 1000, height: 44 }, view, "center")).toBe(922);
     expect(scrollTarget({ top: -250, height: 44 }, view, "center")).toBe(0);
     expect(scrollTarget({ top: 10, height: 100 }, { scrollY: 0, height: 800 }, "start")).toBe(10);
+  });
+});
+
+describe("v3.27.2 the contact form shown live", () => {
+  const email = { id: "email", type: "email", label: "E-mail", required: true, width: "half", icon: "mail" };
+  const service = { id: "service", type: "select", label: "Usługa", options: ["Bukiet", "Wesele"], placeholder: "Wybierz…" };
+
+  test("a form as the schema takes it: values trimmed, the schema's defaults, keys it does not know left out", () => {
+    expect(parseContactForm({
+      enabled: true,
+      fields: [{ ...email, label: "  E-mail  ", extra: "x" }, service, { id: "callback", type: "checkbox", label: "Proszę o telefon", required: false }],
+      submitLabel: " Wyślij zapytanie ",
+      successMessage: "Dziękujemy! Odezwiemy się jutro.",
+      theme: "dark",
+    })).toEqual({
+      enabled: true,
+      fields: [
+        { ...email },
+        { ...service, required: false, width: "full" },
+        { id: "callback", type: "checkbox", label: "Proszę o telefon", required: false, width: "full" },
+      ],
+      submitLabel: "Wyślij zapytanie",
+      successMessage: "Dziękujemy! Odezwiemy się jutro.",
+    });
+    // Without fields: the default form; enabled is on unless it says otherwise.
+    expect(parseContactForm({})).toEqual({ enabled: true });
+    expect(parseContactForm({ enabled: false, fields: [{ id: "note", type: "text", label: "Uwagi" }] })).toEqual({
+      enabled: false, fields: [{ id: "note", type: "text", label: "Uwagi", required: false, width: "full" }],
+    });
+  });
+
+  test("anything the schema would refuse drops the whole form: the preview never shows what cannot be saved", () => {
+    const refused: unknown[] = [
+      null, "form", [], { enabled: "yes" }, { fields: [] }, { fields: email },
+      { fields: Array.from({ length: 13 }, (_, index) => ({ ...email, id: `e${index}` })) },
+      { fields: [{ ...email, id: "Bad Id" }] },
+      { fields: [{ ...email, type: "url" }] },
+      { fields: [{ ...email, label: "" }] },
+      { fields: [{ ...email, label: "x".repeat(81) }] },
+      { fields: [{ ...email, label: "E-\nmail" }] },
+      { fields: [{ ...email, label: "E-mail\u202e" }] },
+      { fields: [{ ...email, icon: "rocket-ship" }] },
+      { fields: [{ ...email, placeholder: null }] },
+      { fields: [{ ...email, width: "third" }] },
+      { fields: [{ ...email, required: "true" }] },
+      { fields: [{ ...email, maxLength: 1.5 }] },
+      { fields: [{ ...email, autocomplete: "password" }] },
+      { fields: [email, { ...service, options: ["Bukiet"] }] },
+      { fields: [email, { ...service, options: ["Bukiet", "x".repeat(81)] }] },
+      // The fields together (formProblems): reserved ids, ids twice, options and icons where they do not fit, a reply field.
+      { fields: [email, { id: "challenge", type: "text", label: "Wyzwanie" }] },
+      { fields: [email, { id: "action", type: "text", label: "Akcja" }] },
+      { fields: [email, { ...email, label: "Drugi" }] },
+      { fields: [email, { id: "hp", type: "text", label: "Moc" }] },
+      { fields: [email, { ...service, options: undefined }] },
+      { fields: [email, { id: "note", type: "textarea", label: "Uwagi", icon: "user" }] },
+      { fields: [{ ...email, required: false }] },
+      { submitLabel: "x".repeat(41) },
+      { successMessage: "x".repeat(201) },
+      { successMessage: "Dziękujemy!\nDo jutra." },
+      { successMessage: 3 },
+    ];
+    for (const form of refused) expect(parseContactForm(form), JSON.stringify(form)).toBeUndefined();
+  });
+
+  test("messages: the form (refused: no message at all) and the scroll to it", () => {
+    expect(parseEditorMessage({ type: "factory:contact-form", form: { fields: [email], successMessage: "Dzięki!" } })).toEqual({
+      type: "factory:contact-form", form: { enabled: true, fields: [email], successMessage: "Dzięki!" },
+    });
+    expect(parseEditorMessage({ type: "factory:contact-form", form: { fields: [{ ...email, id: "nonce" }] } })).toBeUndefined();
+    expect(parseEditorMessage({ type: "factory:contact-form" })).toBeUndefined();
+    expect(parseEditorMessage({ type: "factory:focus-form" })).toEqual({ type: "factory:focus-form" });
+    expect(parseEditorMessage({ type: "factory:contact-form-applied", forms: 1 })).toBeUndefined();
   });
 });

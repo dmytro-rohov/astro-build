@@ -5,9 +5,12 @@ import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Button from "@/components/ui/Button.astro";
 import { t } from "@/i18n";
+import { site } from "virtual:site";
 
-// Shown after the contact form is submitted without JavaScript.
+// Shown after the contact form is submitted without JavaScript. v3.27.2: with the site's own text once the message is
+// sent (contact.form.successMessage), as the form shows it with JavaScript.
 const page = t.pages.contactSent;
+const message = site.contact.form?.successMessage ?? page.description;
 ---
 
 <BaseLayout title={page.title} description={page.description}>
@@ -15,7 +18,7 @@ const page = t.pages.contactSent;
     <Container size="md">
       <Stack space="lg">
         <h1>{page.heading}</h1>
-        <p>{page.description}</p>
+        <p>{message}</p>
         <div>
           <Button href="/">{t.common.backToHome}</Button>
         </div>

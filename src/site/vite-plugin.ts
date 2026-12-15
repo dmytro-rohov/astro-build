@@ -15,6 +15,8 @@
  *   cascade layer (src/site/custom-css.ts), imported by BaseLayout after the engine's styles; "" without one
  * - "virtual:editor-bridge"       → { EditorBridge, editorOrigin }: the editor preview bridge, only
  *   when the build has an editor origin (v3.6); otherwise null and the bridge is not even imported
+ * - "virtual:form-icons"           → v3.27.2 { formIcons }: the drawing of every icon a contact form field may show, by
+ *   name (src/site/form-icons.ts), for a preview build's form (ContactForm.astro); {} in other builds
  * The site is re-validated whenever site.json or assets.json change (dev server).
  */
 import path from "node:path";
@@ -23,6 +25,7 @@ import { layoutComponentPaths, navbarStylePaths, sectionComponentPaths } from ".
 import { loadSite } from "./loader";
 import { compileCss } from "../sections/custom/css";
 import { customCssModule, siteButtonsCss } from "./custom-css";
+import { formIconDrawings } from "./form-icons";
 import { CUSTOM_TYPE } from "../sections/custom/layout";
 import type { Site } from "./schema/site";
 
@@ -34,7 +37,8 @@ const NAVBAR_STYLE_ID = "virtual:navbar-style";
 const EDITOR_BRIDGE_ID = "virtual:editor-bridge";
 const CUSTOM_CSS_ID = "virtual:custom-layouts.css";
 const SITE_CSS_ID = "virtual:custom-css.css";
-const IDS = [SITE_ID, ANALYTICS_ID, COMPONENTS_ID, LAYOUT_COMPONENTS_ID, NAVBAR_STYLE_ID, EDITOR_BRIDGE_ID, CUSTOM_CSS_ID, SITE_CSS_ID];
+const FORM_ICONS_ID = "virtual:form-icons";
+const IDS = [SITE_ID, ANALYTICS_ID, COMPONENTS_ID, LAYOUT_COMPONENTS_ID, NAVBAR_STYLE_ID, EDITOR_BRIDGE_ID, CUSTOM_CSS_ID, SITE_CSS_ID, FORM_ICONS_ID];
 const CUSTOM_COMPONENT = "@/sections/custom/Custom.astro";
 
 /** v3.13: the names of the custom layouts the site's sections use. */
@@ -122,6 +126,11 @@ export function siteVitePlugin(siteDir: string, options: { gaId: string; editorO
         return options.editorOrigin
           ? `export { default as EditorBridge } from "@/components/EditorBridge.astro";\nexport const editorOrigin = ${JSON.stringify(options.editorOrigin)};`
           : `export const EditorBridge = null;\nexport const editorOrigin = "";`;
+      }
+
+      if (id === resolved(FORM_ICONS_ID)) {
+        // v3.27.2: preview builds only; a production page has no icon templates.
+        return `export const formIcons = ${JSON.stringify(options.editorOrigin ? formIconDrawings() : {})};`;
       }
 
       if (id === resolved(CUSTOM_CSS_ID)) {

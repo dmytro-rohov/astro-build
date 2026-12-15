@@ -898,7 +898,10 @@ limits (also `maxlength` in the form), privacy consent, honeypot, line breaks re
 single-line values (email header safety) and a rate limit of 5 valid messages per 10 minutes
 per IP (invalid attempts do not count). The pure check is `src/lib/contact/checkSubmission.ts`
 (no Astro: a form service can use it with the site's field list and a dictionary).
-A filled honeypot gets a normal "sent" answer and nothing is sent.
+A filled honeypot gets a normal "sent" answer and nothing is sent. v3.27.2: the honeypot is `contact_hp` (id
+`contact-hp`, its label "Leave this field empty" in the site's language, off-screen, `aria-hidden`, `tabindex="-1"`,
+`autocomplete="off"`): some browsers' autofill filled the old `website` field in for real visitors. A filled
+`website` still counts as a bot (`HONEYPOT_FIELDS`: a page built before 3.27.2, from a cache, sends that one).
 
 Without JavaScript the form still works: the browser posts it natively and the
 visitor is redirected to `/contact/sent` or `/contact/failed`. v3.12: the "failed" page links back
@@ -945,6 +948,7 @@ not in the browser console.
   "mode": "local",
   "form": {
     "submitLabel": "Poproś o wycenę",
+    "successMessage": "Dziękujemy! Oddzwonimy w ciągu jednego dnia roboczego.",
     "fields": [
       { "id": "name", "type": "text", "label": "Imię", "required": true, "width": "half", "icon": "user" },
       { "id": "phone", "type": "tel", "label": "Telefon", "required": true, "width": "half", "icon": "phone" },
@@ -971,11 +975,15 @@ not in the browser console.
   `postal-code`, `address-level2`, `country-name`, `bday`, `off`…); without it the engine picks one by type
   (email, tel) and by id in English and Polish (`company`/`firma`, `city`/`miasto`, `postal-code`/`kod-pocztowy`,
   `last-name`/`nazwisko`…; `src/lib/contact/fields.ts` `AUTOCOMPLETE_BY_ID`). Not on checkbox and select.
+- `successMessage` (v3.27.2): the site's own text under the form once the message is sent, one line, at most 200
+  characters (`SUCCESS_MESSAGE_MAX`); also on `/contact/sent`, the page a visitor without JavaScript lands on. It wins
+  over the server's or the form service's `message` (a bot's fake success reads the same); without it the
+  dictionary's text, or the answer's `message` when there is one. Errors stay the engine's own texts.
 - Rules: at most 12 fields; `id`s unique, of lowercase letters, digits and `-`, starting with a letter,
-  at most 32 characters; none of the form's own names (`website`, `privacy`, `siteid`, `lang`, `form`,
-  `fields`) or the form element's properties a control would shadow (`action`, `method`, `submit`,
+  at most 32 characters; none of the form's own names (`website`, `contact_hp`, `privacy`, `siteid`, `lang`, `form`,
+  `fields`, v3.27.2 `challenge`, `nonce`) or the form element's properties a control would shadow (`action`, `method`, `submit`,
   `reset`, `elements`, `length`, `target`, `enctype`, `encoding`, `dataset`); no field id may produce
-  another's DOM id (`email` and `email-error`); at least one **required** `email` or `tel` field so the
+  another's DOM id (`email` and `email-error`; v3.27.2 nor the honeypot's `contact-hp`: no field `hp`); at least one **required** `email` or `tel` field so the
   reply can reach the visitor. Section ids cannot take the fields' DOM ids (`contact-<id>`,
   `contact-<id>-error`, `contact-<id>-hint` when the field has a hint).
 - `"enabled": false`: no form on the site. Every contact variant shows the heading and the contact
@@ -992,7 +1000,10 @@ rules, autofill, the default form, and the messages and e-mail texts of every la
 (`lib/contact/fields.ts` + `checkSubmission.ts` as one plain ES module, no imports). A form service imports
 `form-check.mjs` and runs `checkSubmission(body, site's fields or defaultFields, messages[lang])` with any
 body that has `get(name)` (a `FormData`, a `URLSearchParams`): it judges a submission exactly as this engine's
-own `/api/contact` does. Both files are regenerated with the catalog; never edit them.
+own `/api/contact` does. Both files are regenerated with the catalog; never edit them. v3.27.2: `form-check.mjs` also
+has `formProblems(form)` (the fields' rules together, each problem with its path and message: the schema's own check)
+and `isHoneypotFilled` takes both names; `form-contract.json` has `honeypotFields`, `successMessageMax` and `challenge`
+(what the form sends for the service's challenge).
 
 #### Contact API contract (for the shared form service)
 
@@ -1004,10 +1015,26 @@ own `/api/contact` does. Both files are regenerated with the catalog; never edit
 | `lang` | yes | site language, for messages and emails |
 | the form's fields | as set | one value per field `id` of `contact.form.fields` (checked by their rules: the service keeps the site's field list, given with the site, and runs `checkSubmission`); without a list the default form: `name` (2–100 chars, single line), `email` (valid, ≤ 254), `subject` (optional, ≤ 150, single line), `message` (10–5000) |
 | `privacy` | yes | non-empty (checkbox `on`) |
-| `website` | — | honeypot: when filled, answer like a success and send nothing |
+| `contact_hp` | no | v3.27.2 honeypot: when filled, answer like a success and send nothing |
+| `website` | no | the honeypot of pages built before 3.27.2 (cached ones still send it): the same |
+| `challenge`, `nonce` | no | v3.27.2: the service's challenge token and its solution (below); missing when the challenge could not be fetched |
 | `returnTo` | no | v3.12: the path of the form on the site with its section (`/#kontakt`, `/kontakt#form`): where a "failed" answer may send the visitor back (a path only; the service puts the site's domain in front) |
 
 The request comes from the site's origin (`Origin` header): allow it with CORS and reject other origins.
+
+**The challenge (v3.27.2)**: an invisible check without cookies or third parties (`src/lib/contact/challenge.ts`). At
+the visitor's first touch of a field (focus or input, not on load) the form asks `GET <origin of the endpoint>/v1/challenge?site=<siteId>`
+(no credentials; `connect-src` already allows the service's origin) and expects `200 { "token": "<opaque>",
+"difficulty": <bits> }` (14 in production; the form solves at most 24). It finds the smallest whole `nonce` from 0
+whose SHA-256 of the UTF-8 string `<token>:<nonce>` starts with `difficulty` zero bits (Web Crypto, in batches of 1024,
+about a quarter of a second for 14 bits) and sends `challenge` (the token) and `nonce` with the message. A send before
+it is solved waits for it under the usual "Sending…" line. A token goes with one message: after any answer it is
+dropped, and after a refusal (any answer without success, maybe the token's: too early, used, expired) a new one is
+fetched and solved at once, so it is ready and old enough when the visitor sends again; after a success the next
+touch fetches one. No challenge (an older service, an error, no network, a wrong answer): the form is sent without
+the two fields, the visitor is never held back. The service judges the token (its signature, its age, once only), the
+proof and the time to fill in; its refusal text is its own `message`, shown in the status line. Local mode has no
+challenge.
 
 Responses when the request has `Accept: application/json` (the form's JavaScript):
 
@@ -1225,7 +1252,8 @@ npm run test:catalog     # generated min/max catalog in all 8 archetypes
 npm run test:fixtures    # the six fixture sites (+ report gates for three of them)
 npm run test:bridge      # editor preview bridge: the demo built for an editor, in its iframe
 npm run test:custom-css  # v3.27.1: the site's own button CSS in a real build (in its layer, refused CSS left out)
-npm run ci               # validate + broken-site + remote + outside + custom-css + e2e + Lighthouse + bridge
+npm run test:contact-remote # v3.27.2: the demo's form in remote mode against a played form service (the challenge)
+npm run ci               # validate + broken-site + remote + outside + custom-css + e2e + Lighthouse + bridge + contact-remote
 npm run test:docker      # production Docker image smoke test (needs Docker)
 ```
 
@@ -1240,7 +1268,11 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
 - **contact** — successful send, field errors (focus on the first invalid field),
   consent and length validation, rate limit, honeypot, header injection, no-JS
   redirect, `405` with `Allow`; v3.12: the form's own check in the site's language
-  (`novalidate`), the required note, focus on the status line after sending
+  (`novalidate`), the required note, focus on the status line after sending; v3.27.2: the site's own text once
+  sent (also on `/contact/sent`), the honeypot `contact_hp` (and `website`)
+- **contact-remote** (`npm run test:contact-remote`, v3.27.2): the demo in remote mode, the form service played by
+  the test: the challenge asked for at the first touch (not on load), solved (the smallest nonce) and sent with the
+  message, a new one at once after a refusal, the form sent without one when the service has none
 - **keyboard** — skip link, mobile menu (Enter, Tab into links, Escape returns focus,
   outside click closes; v3.12: the page behind is inert, a section link focuses the
   section's heading), navigation without JavaScript, visible focus
@@ -1252,7 +1284,10 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
   tiny editor page on another port: ready, layout, focus, select, links do not navigate, messages
   of another origin ignored, `frame-ancestors`; without the variable: no bridge in the build. v3.27.1: a kind's
   button scrolled to and a section in focus move the frame only (the editor's page has room to scroll and stays),
-  the site's own button CSS live (a constructed sheet, refused CSS answered with its problems, removed)
+  the site's own button CSS live (a constructed sheet, refused CSS answered with its problems, removed). v3.27.2:
+  the contact form live (fields added, removed, reordered, typed values kept, the button's words, the text once sent,
+  the form's own check on the new fields, a refused form not shown, off and on), the preview scrolled to the form;
+  without the variable: no templates in the form
 - **site** (`SITE_SMOKE=1`, any `SITE_DIR`) — one `<h1>` and valid JSON-LD per page,
   nothing overflows and no section container collapses at 320/768/1440 px, axe clean;
   used by the catalog and fixture tests
@@ -1349,6 +1384,9 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:focus-buttons", kind, scroll? }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it. v3.27.1, `scroll: true`: the first button of the kind the page shows (not in a hidden section or the closed phone menu) in the middle of the frame's own window (it stays put in the sticky header) and a pulse in the focus ring's color for 1.6 s (`.is-editor-button-pulse`; a static outline with reduced motion) |
 | editor → preview | `{ type: "factory:custom-css", scope: "buttons", css }` | v3.27.1: the site's own button CSS ([Own button CSS](#own-button-css-themecustomcss-since-3271)) shown live, checked with `checkButtonsCss` first. Passed, it is the scope's one constructed style sheet (`buttonsCssSheet`: as the build puts it, scoped out of the header) in `document.adoptedStyleSheets` (in the layer `custom.buttons`), replaced by every message; `""` (or `null`) removes it; refused, the page keeps what it shows. The first message takes the built CSS out of the page, so what the developer deletes goes at once too |
 | preview → editor | `{ type: "factory:custom-css-applied", scope, ok, problems }` | v3.27.1: after every custom-css message: `ok` and the `problems` of `checkButtonsCss` (`[{ line, column, code, detail? }]`) |
+| editor → preview | `{ type: "factory:contact-form", form: { enabled, fields?, submitLabel?, successMessage? } }` | v3.27.2: the "Formularz" tab's `contact.form` shown live, without a rebuild ([Contact form live](#contact-form-live-v3272)). Checked with the schema's rules first (`parseContactForm`: every value as `contact.form` takes it, then `formProblems`); a form the schema would refuse is dropped and not answered |
+| preview → editor | `{ type: "factory:contact-form-applied", forms }` | v3.27.2: after every contact-form message the page shows: how many forms of the page show it (`0`: a page without a form, also a site built with the form off: the change shows after the next build) |
+| editor → preview | `{ type: "factory:focus-form" }` | v3.27.2: the frame's own window scrolls to the page's first contact form, its top under the sticky header (a form switched off: its section); no highlight |
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
 | preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
@@ -1363,7 +1401,26 @@ window with the editor's origin. The editor sends its messages after `factory:re
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
 then), `["buttons", "images", "text"]` since 3.17. v3.27.1 adds `custom-css` (`factory:custom-css`) and `buttons-scroll`
-(`factory:focus-buttons` with `scroll: true`).
+(`factory:focus-buttons` with `scroll: true`), v3.27.2 `contact-form` (`factory:contact-form`, `factory:focus-form`).
+
+#### Contact form live (v3.27.2)
+
+A preview build (`PREVIEW_EDITOR_ORIGIN`, the builds with the bridge) draws, inside every contact form, a hidden
+`<div data-contact-prototypes>` (with the dictionary's button words, text once sent, e-mail hint and select
+placeholder) holding one `<template data-field-prototype="<type>">` per field type, made by the same
+`ContactField.astro` as the real fields (a label with the required mark, the control, a placeholder, a hint, the error
+line), and one `<template data-icon-prototype="<name>">` per icon a field may show (every icon of the set, drawn inline
+from lucide-static by `virtual:form-icons`, `src/site/form-icons.ts`: the site's sprite has only the icons it uses).
+Production builds have neither (their form's HTML is as before, apart from the honeypot).
+
+`factory:contact-form` rebuilds the form's fields from those templates in the form's order (none: the default form
+with the dictionary's labels): ids, names, `label for`, the required mark (`aria-hidden`), `required`, placeholder,
+hint (`aria-describedby` with the error line, as the build sets it), width (`half`), the icon, a select's options, the
+browser's autofill and length. What the visitor typed into a field stays while its id and type stay. The button's
+words (none: the dictionary's), `data-msg-success` with `data-own-success` (the form's script reads them when the
+message is sent) and `data-check-fields` (the form's own check reads them when it is sent) follow. `enabled: false`
+hides the form, with its box when that holds nothing else (`data-editor-form-off`; an approximation: the section's
+layout without a form, its other description, come with the next build); `enabled: true` shows it again.
 
 **Photos and texts (v3.17).** In a preview build every photo of the site that `Img.astro` draws (the
 section photos, gallery items, post covers, team and testimonial portraits, raster partner logos) carries
@@ -1578,8 +1635,17 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.27** (`3.27.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.27** (`3.27.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.27.2: the contact form in the editor's "Formularz" tab shows live (`factory:contact-form`: the fields rebuilt from a
+preview build's templates, the button, the text once sent, off and on; `factory:focus-form`; [Contact form
+live](#contact-form-live-v3272)). The site's own text once the message is sent (`contact.form.successMessage`, at most
+200 characters, also on `/contact/sent`) wins over the server's. The honeypot is `contact_hp` with a label that says to
+leave it empty (autofill filled `website` in; a filled `website` still counts). A remote form solves the form service's
+challenge and sends `challenge` and `nonce` ([the challenge](#contact-api-contract-for-the-shared-form-service)).
+`contact_hp`, `challenge` and `nonce` are reserved field ids, and no field may be `hp` (its DOM id would be the
+honeypot's). Existing sites build unchanged; sites that set `successMessage` should ask for `"engine": "^3.27.2"`.
 
 v3.27.1: the site's own CSS for its buttons (`theme.customCss.buttons`, the Factory's "Zaawansowane" field; [Own button
 CSS](#own-button-css-themecustomcss-since-3271)): one check (`checkButtonsCss`, also in the catalog's `button-styles.mjs`),

@@ -4,7 +4,7 @@
  * site's /api/contact uses it through validateContactForm, a form service and the tests directly.
  */
 import type { ContactFormData, ContactFormValue, ContactValidationError, ContactValidationResult } from "./contact.types";
-import { DATE, EMAIL, NUMBER, TEL, maxLengthOf, type FormField } from "./fields";
+import { DATE, EMAIL, HONEYPOT_FIELDS, NUMBER, TEL, maxLengthOf, type FormField } from "./fields";
 
 /** The part of a language dictionary the form's messages come from. */
 export type FormMessages = {
@@ -31,8 +31,11 @@ function singleLine(formData: Submission, key: string) {
   return stringValue(formData, key).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 }
 
-/** True when the hidden honeypot field was filled in (a bot). */
-export const isHoneypotFilled = (formData: Submission) => stringValue(formData, "website") !== "";
+/**
+ * True when a hidden honeypot field was filled in (a bot). v3.27.2: either name of HONEYPOT_FIELDS, "contact_hp" of the
+ * form now or "website" of a page built before.
+ */
+export const isHoneypotFilled = (formData: Submission) => HONEYPOT_FIELDS.some((name) => stringValue(formData, name) !== "");
 
 /** The field's label: its own, or the dictionary's for the default fields (name, e-mail, subject, message). */
 export function labelOf(field: FormField, messages: FormMessages) {

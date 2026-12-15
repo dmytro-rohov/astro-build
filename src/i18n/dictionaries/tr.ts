@@ -202,7 +202,7 @@ export default {
     addressLabel: "Adres",
     subjectLabel: "Konu",
     messageLabel: "Mesaj",
-    honeypotLabel: "Web sitesi",
+    honeypotLabel: "Bu alanı boş bırakın",
     selectPlaceholder: "Seçin…",
     privacyBefore: "Okudum ve",
     privacyLink: "gizlilik politikasını",

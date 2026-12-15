@@ -7,6 +7,11 @@
     display: none !important;
   }
 
+  // v3.27.2: a contact form the editor switched off (factory:contact-form), with its box when that holds nothing else.
+  [data-editor-form-off] {
+    display: none !important;
+  }
+
   // The section open in the editor panel, until the editor focuses another one or clears it.
   // Inside the section box: full-width sections would clip an outer outline.
   .s.is-editor-focus {

@@ -6,6 +6,7 @@
  * Pure Zod — no Astro imports — so the schema also runs in Node scripts and Vitest.
  */
 import { z } from "zod";
+import { UNSAFE_CHARACTERS } from "./characters";
 
 /** How a field is edited in the future site editor. */
 export type FieldType = "text" | "textarea" | "richtext-lite" | "image" | "link" | "list" | "select" | "toggle";
@@ -24,12 +25,7 @@ export function field<T extends z.ZodType>(schema: T, meta: FieldMeta & { descri
   return schema.describe(description).meta({ editor: { editable: true, ...editor } }) as T;
 }
 
-/**
- * Control characters (except tab and line breaks), zero-width space, LRM/RLM and
- * bidi overrides/isolates: invisible, break HTML parsing or spoof text direction.
- */
-// eslint-disable-next-line no-control-regex -- matching control characters is the point
-const UNSAFE_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+// The characters no text may hold: ./characters.ts (v3.27.2 a module without Zod, the editor bridge checks with it too).
 const UNSAFE_MESSAGE = "Contains invisible control or text-direction characters — remove them.";
 
 /** Plain single-line text with a character limit. Line breaks are not allowed. */
