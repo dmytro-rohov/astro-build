@@ -7,6 +7,7 @@
 import http from "node:http";
 import type { Frame, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { buttonsCssSheet } from "../../src/design-system/theme/buttons-css";
 
 const editorOrigin = process.env.PREVIEW_EDITOR_ORIGIN ?? "";
 // The editor page server under another host name: another origin.
@@ -21,7 +22,8 @@ declare global {
   }
 }
 
-const editorPage = (siteUrl: string) => `<!doctype html>
+// v3.27.1 `tall`: room above and below the frame, so the editor's page itself can scroll (it must not, when the preview does).
+const editorPage = (siteUrl: string, tall = false) => `<!doctype html>
 <html lang="en">
 <title>Editor</title>
 <link rel="icon" href="data:,">
@@ -29,8 +31,10 @@ const editorPage = (siteUrl: string) => `<!doctype html>
   window.received = [];
   addEventListener("message", (event) => received.push({ origin: event.origin, data: event.data }));
 </script>
+${tall ? '<div style="height: 400px"></div>' : ""}
 <iframe id="preview" title="Preview" src="${siteUrl}" width="1200" height="600"></iframe>
 <iframe id="intruder" title="Intruder" src="${intruderUrl}" width="100" height="100"></iframe>
+${tall ? '<div style="height: 3000px"></div>' : ""}
 </html>`;
 
 const intruderPage = `<!doctype html><html lang="en"><title>Intruder</title><link rel="icon" href="data:,"></html>`;
@@ -70,7 +74,7 @@ test.describe("editor bridge", () => {
     editor = http.createServer((request, response) => {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       const url = request.url ?? "/";
-      response.end(url === "/intruder" ? intruderPage : url.startsWith(`/edycja/${tabLabel}`) ? tabPage(url) : editorPage(`${siteOrigin}/`));
+      response.end(url === "/intruder" ? intruderPage : url.startsWith(`/edycja/${tabLabel}`) ? tabPage(url) : editorPage(`${siteOrigin}/`, url === "/tall"));
     });
     await new Promise<void>((resolve) => editor.listen(Number(new URL(editorOrigin).port), "127.0.0.1", resolve));
   });
@@ -161,7 +165,9 @@ test.describe("editor bridge", () => {
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
-    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual(["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live"]);
+    expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual([
+      "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll",
+    ]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
     await cta.click();
@@ -193,6 +199,179 @@ test.describe("editor bridge", () => {
     await send(page, { type: "factory:button-style", styles: null }, siteOrigin);
     await expect.poll(async () => (await received(page, "factory:button-style-applied")).length).toBe(3);
     await expect.poll(shown).not.toBe("#123456");
+  });
+
+  test("scrolling (v3.27.1): a kind's first button in the middle of the frame, pulsing for a moment; the editor's page never moves", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${editorOrigin}/tall`);
+    await expect.poll(() => received(page, "factory:ready")).toHaveLength(1);
+    const frame = page.frame({ url: `${siteOrigin}/` })!;
+    const editorScroll = () => page.evaluate(() => window.scrollY);
+
+    // A kind whose first button that shows is below the frame's first screen (not in the sticky header).
+    const kind = await frame.evaluate(() =>
+      ["ghost", "secondary", "primary"].find((name) => {
+        const first = [...document.querySelectorAll(`.button--${name}`)].find((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible");
+        return first && first.getBoundingClientRect().top > document.documentElement.clientHeight;
+      }),
+    );
+    expect(kind, "a kind with its first button below the first screen").toBeTruthy();
+
+    await send(page, { type: "factory:focus-buttons", kind, scroll: true }, siteOrigin);
+    const pulsing = frame.locator(".is-editor-button-pulse");
+    await expect(pulsing).toHaveCount(1);
+    await expect(frame.locator("html")).toHaveAttribute("data-editor-buttons", kind!);
+    // The first button of the kind the page shows, in the middle of the frame's window.
+    expect(await pulsing.evaluate((element, name) => {
+      const shown = [...document.querySelectorAll(`.button--${name}`)].filter((button) => button.getClientRects().length > 0 && getComputedStyle(button).visibility === "visible");
+      return shown[0] === element;
+    }, kind)).toBe(true);
+    const placed = await pulsing.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const root = document.documentElement;
+      return { middle: box.top + box.height / 2, height: root.clientHeight, scrolled: window.scrollY, end: root.scrollHeight - root.clientHeight };
+    });
+    expect(placed.scrolled).toBeGreaterThan(0);
+    // In the middle, unless the page ends first.
+    expect(Math.abs(placed.middle - placed.height / 2) < 2 || Math.abs(placed.scrolled - placed.end) < 2, JSON.stringify(placed)).toBe(true);
+    expect(await editorScroll(), "the editor's page stays").toBe(0);
+    // For a moment only.
+    await expect(pulsing).toHaveCount(0, { timeout: 4000 });
+
+    // A section in focus: the frame scrolls, under the sticky header, the editor's page does not (scrollIntoView moved it).
+    const last = sections.at(-1)!.id;
+    await send(page, { type: "factory:focus", id: last }, siteOrigin);
+    await expect(frame.locator(`#${last}`)).toHaveClass(/\bis-editor-focus\b/);
+    await expect(frame.locator(`#${last}`)).toBeInViewport();
+    expect(await editorScroll(), "the editor's page stays").toBe(0);
+
+    // With motion too (a smooth scroll): the editor's page stays where it is.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await send(page, { type: "factory:focus", id: sections[1].id }, siteOrigin);
+    await send(page, { type: "factory:focus-buttons", kind, scroll: true }, siteOrigin);
+    await expect(frame.locator(".is-editor-button-pulse")).toHaveCount(1);
+    await page.waitForTimeout(1200);
+    expect(await editorScroll(), "the editor's page stays").toBe(0);
+    // Without scroll: only the highlight, the frame stays where it is.
+    const at = await frame.evaluate(() => window.scrollY);
+    await send(page, { type: "factory:focus-buttons", kind: "primary" }, siteOrigin);
+    await expect(frame.locator("html")).toHaveAttribute("data-editor-buttons", "primary");
+    expect(await frame.evaluate(() => window.scrollY)).toBe(at);
+  });
+
+  test("custom CSS (v3.27.1): checked, shown live in a constructed style sheet, refused CSS answered with its problems, removed", async ({ page }) => {
+    await preview.locator("[data-consent-reject]").click();
+    const primary = preview.locator("main a.button--primary").first();
+    const ghost = preview.locator("main a.button--ghost").first();
+    const spacing = (button: typeof primary) => button.evaluate((element) => getComputedStyle(element).letterSpacing);
+    const sheets = () => preview.evaluate(() => ({ adopted: document.adoptedStyleSheets.length, inline: document.querySelectorAll("style").length }));
+    const answers = async () => (await received(page, "factory:custom-css-applied")).map((message) => message.data);
+    const [own, start] = [await spacing(primary), await sheets()];
+
+    // The site's built CSS (theme.customCss in its cascade layer) stands in: a rule in that layer of the page's style sheet.
+    await preview.evaluate(() => {
+      const sheet = [...document.styleSheets].find((item) => item.href)!;
+      sheet.insertRule("@layer custom.buttons { .button--ghost { letter-spacing: 3px } }", sheet.cssRules.length);
+    });
+    expect(await spacing(ghost)).toBe("3px");
+
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: ".button--primary { letter-spacing: 7px }" }, siteOrigin);
+    await expect.poll(answers).toEqual([{ type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] }]);
+    await expect.poll(() => spacing(primary)).toBe("7px");
+    // It replaces the built CSS whole (what the developer deleted is gone too); a constructed sheet, never a <style>.
+    expect(await spacing(ghost)).not.toBe("3px");
+    expect(await sheets()).toEqual({ adopted: start.adopted + 1, inline: start.inline });
+
+    // Refused: the problems in the answer, the page keeps what it shows.
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: ".button--primary { letter-spacing: 1px }\nbody { display: none }" }, siteOrigin);
+    await expect.poll(async () => (await answers()).length).toBe(2);
+    expect((await answers())[1]).toEqual({ type: "factory:custom-css-applied", scope: "buttons", ok: false, problems: [{ line: 2, column: 1, code: "not-buttons", detail: "body" }] });
+    expect(await spacing(primary)).toBe("7px");
+    expect(await preview.locator("body").evaluate((body) => getComputedStyle(body).display)).not.toBe("none");
+
+    // Another one: the same sheet, replaced.
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: ".button--primary { letter-spacing: 5px }" }, siteOrigin);
+    await expect.poll(() => spacing(primary)).toBe("5px");
+    expect(await sheets()).toEqual({ adopted: start.adopted + 1, inline: start.inline });
+
+    // None: the sheet goes, the engine's own look is back.
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: "" }, siteOrigin);
+    await expect.poll(() => spacing(primary)).toBe(own);
+    expect(await sheets()).toEqual(start);
+    expect((await answers()).at(-1)).toEqual({ type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] });
+  });
+
+  test("consent (v3.27.1): the most the site's button CSS may do never covers the banner or Cookie settings; the header keeps the theme's buttons", async ({ page }) => {
+    // What the check lets through at its limits: buttons and their ::after taken out of the flow, z-index 10, huge.
+    const cover = `.button { position: absolute; z-index: 10; inset: 0; width: 1000vw; height: 2000vh; padding: 50vh; }
+.button::after { content: ""; position: absolute; z-index: 10; inset: -300vh -300vw; }`;
+    const answers = async () => (await received(page, "factory:custom-css-applied")).map((message) => message.data);
+    /** What a click at the middle of the element reaches (elementFromPoint): "self", "button" (a site button) or "other". */
+    const hitAt = (frame: Frame, selector: string) =>
+      frame.locator(selector).first().evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return hit && (hit === element || element.contains(hit)) ? "self" : hit?.closest(".button") ? "button" : "other";
+      });
+    const centre = (frame: Frame, selector: string) =>
+      frame.locator(selector).first().evaluate((element) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - window.innerHeight / 2, behavior: "instant" }));
+    // The demo's header has no button: one like the navbar's (cta), and a button next to "Cookie settings" (a footer
+    // with a button, like cta-band's).
+    const addButtons = () => {
+      const make = (className: string) => Object.assign(document.createElement("a"), { href: "#", className, textContent: "Button" });
+      document.querySelector(".site-header .navbar")!.append(make("button button--primary button--sm navbar__cta"));
+      const settings = document.querySelector("main [data-cookie-settings], .site-footer [data-cookie-settings]")!;
+      settings.parentElement!.append(make("button button--primary"));
+    };
+    /** The header's button as it shows: the theme's look. */
+    const headerLook = (frame: Frame) =>
+      frame.locator(".site-header .navbar__cta").evaluate((element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        return { position: style.position, zIndex: style.zIndex, width: box.width, height: box.height, after: getComputedStyle(element, "::after").content };
+      });
+
+    await preview.evaluate(addButtons);
+    const theme = await headerLook(preview);
+
+    // Every button: they cover the page (its heading), the banner (fixed, z-index 500) stays over them.
+    await expect(preview.locator("[data-consent-accept]")).toBeVisible();
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: cover }, siteOrigin);
+    await expect.poll(answers).toEqual([{ type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] }]);
+    await expect.poll(() => hitAt(preview, "h1")).toBe("button");
+    expect(await hitAt(preview, "[data-consent-accept]")).toBe("self");
+    expect(await hitAt(preview, "[data-consent-reject]")).toBe("self");
+    // The header's button keeps the theme's look (the CSS never reaches the header).
+    expect(await headerLook(preview)).toEqual(theme);
+
+    // The footer: the button next to "Cookie settings" (the page's own layer, z-index at most 10) covers the footer's
+    // other links, "Cookie settings" (z-index 20) stays over it, the header's button covers nothing. The banner out of
+    // the way first, by its own button.
+    await preview.locator("[data-consent-reject]").click();
+    await expect(preview.locator("[data-cookie-consent]")).toBeHidden();
+    await centre(preview, ".site-footer [data-cookie-settings]");
+    await expect(preview.locator(".site-footer [data-cookie-settings]").first()).toBeInViewport();
+    expect(await hitAt(preview, ".site-footer a[href]")).toBe("button");
+    expect(await hitAt(preview, ".site-footer [data-cookie-settings]")).toBe("self");
+    expect(await headerLook(preview)).toEqual(theme);
+
+    // The privacy page's "Cookie settings", the same CSS as the build puts it (its layer, scoped out of the header).
+    // The choice made in the frame holds here (the same site): no banner.
+    await page.goto(`${siteOrigin}/privacy`);
+    await expect(page.locator("[data-cookie-consent]")).toBeHidden();
+    const own = page.mainFrame();
+    await page.evaluate(addButtons);
+    const privacyTheme = await headerLook(own);
+    await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, buttonsCssSheet(cover));
+    await centre(own, "main [data-cookie-settings]");
+    // The paragraph before it is covered.
+    expect(await hitAt(own, "main p:has(+ p > [data-cookie-settings])")).toBe("button");
+    expect(await hitAt(own, "main [data-cookie-settings]")).toBe("self");
+    expect(await headerLook(own)).toEqual(privacyTheme);
   });
 
   test("photos (v3.17): a click selects the section and reports the photo's asset id, nothing else happens", async ({ page, baseURL }) => {

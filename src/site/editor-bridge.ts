@@ -10,11 +10,14 @@
  * the editor's page) and the page talks to that frame the same way; the editor's page says whether the visitor may
  * edit (factory:access) and asks for the page's sections (factory:hello), to load the page again (factory:reload) or
  * to close the panel (factory:close).
+ * v3.27.1: a developer's own button CSS shown live (factory:custom-css, checked like the build checks it), and the
+ * preview scrolled to a kind's first button (factory:focus-buttons with scroll).
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
   type ButtonColors, type ButtonKind, type ButtonStyle, type ButtonStyles,
 } from "../design-system/theme/buttons";
+import { buttonsCssSheet, checkButtonsCss, type ButtonsCssProblem } from "../design-system/theme/buttons-css";
 
 /** A section of the current page as the editor panel lists it. */
 export type BridgeSection = { id: string; type: string; variant: string; title: string | null };
@@ -38,14 +41,23 @@ export type EditableText = { path: string; kind: "text" | "textarea" | "rich"; v
 /** v3.21: a text changed in place: the section, the field's path and the new words. */
 export type TextEditMessage = { type: "factory:text-edit"; section: string; path: string; value: string };
 
+/** v3.27.1: what the site's own CSS styles (theme.customCss): only its buttons. */
+export const CUSTOM_CSS_SCOPES = ["buttons"] as const;
+export type CustomCssScope = (typeof CUSTOM_CSS_SCOPES)[number];
+
+/** v3.27.1: the answer to factory:custom-css: whether the CSS passed the check (then the page shows it) and its problems. */
+export type CustomCssAppliedMessage = { type: "factory:custom-css-applied"; scope: CustomCssScope; ok: boolean; problems: ButtonsCssProblem[] };
+
 /** Messages from the editor; anything else is ignored. */
 export type EditorMessage =
   | { type: "factory:layout"; order: string[]; hidden: string[] }
   | { type: "factory:focus"; id: string | null }
   /** v3.11: a button style shown live (null: back to the built one). */
   | { type: "factory:button-style"; styles: ButtonStyles | null }
-  /** v3.11: the buttons of a kind highlighted (null: none). */
-  | { type: "factory:focus-buttons"; kind: ButtonKind | null }
+  /** v3.11: the buttons of a kind highlighted (null: none). v3.27.1 scroll: the preview scrolls to the kind's first button. */
+  | { type: "factory:focus-buttons"; kind: ButtonKind | null; scroll?: true }
+  /** v3.27.1: the site's own CSS shown live, checked first ("" removes it). */
+  | { type: "factory:custom-css"; scope: CustomCssScope; css: string }
   /** v3.19, the panel beside a page in its own tab: the page's factory:ready again (the panel loads after the page). */
   | { type: "factory:hello" }
   /** v3.19: the site was built again: the page loads again, the panel open. */
@@ -383,7 +395,11 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
   }
 
   if (message.type === "factory:focus-buttons" && (isKind(message.kind) || message.kind === null)) {
-    return { type: "factory:focus-buttons", kind: message.kind };
+    return message.scroll === true ? { type: "factory:focus-buttons", kind: message.kind, scroll: true } : { type: "factory:focus-buttons", kind: message.kind };
+  }
+
+  if (message.type === "factory:custom-css" && CUSTOM_CSS_SCOPES.includes(message.scope as CustomCssScope) && (typeof message.css === "string" || message.css === null)) {
+    return { type: "factory:custom-css", scope: message.scope as CustomCssScope, css: message.css ?? "" };
   }
 
   if (message.type === "factory:texts") {
@@ -396,6 +412,27 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
   }
 
   return undefined;
+}
+
+/**
+ * v3.27.1: what the bridge does with the site's own CSS from the editor: checked like the build checks it
+ * (checkButtonsCss); `sheet` is what the page shows then ("" nothing: the CSS removed), null when it fails the check
+ * (the page keeps what it shows); `reply` answers the editor.
+ */
+export function customCssUpdate(scope: CustomCssScope, css: string): { sheet: string | null; reply: CustomCssAppliedMessage } {
+  const { ok, problems } = checkButtonsCss(css);
+  return { sheet: ok ? buttonsCssSheet(css) : null, reply: { type: "factory:custom-css-applied", scope, ok, problems } };
+}
+
+/**
+ * v3.27.1: where the preview's own window scrolls to show a box (its getBoundingClientRect()): "start", its top under
+ * the sticky header (`paddingTop`: the page's scroll-padding-top, what scrollIntoView kept clear), or "center", its
+ * middle in the middle of the window. Never above the page. The frame's own window only: scrollIntoView would also
+ * scroll the editor's page around the frame.
+ */
+export function scrollTarget(box: { top: number; height: number }, view: { scrollY: number; height: number; paddingTop?: number }, block: "start" | "center"): number {
+  const offset = block === "center" ? box.top + box.height / 2 - view.height / 2 : box.top - (view.paddingTop ?? 0);
+  return Math.max(0, Math.round(view.scrollY + offset));
 }
 
 /**

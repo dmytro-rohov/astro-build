@@ -19,6 +19,7 @@ import { contentSchemaOf, CUSTOM_TYPE } from "../sections/custom/layout";
 import { fontFamilies, fontPairs, pairScripts, scriptsForLanguage } from "../design-system/fonts/library";
 import { checkContrast, resolveTheme } from "../design-system/theme";
 import { BUTTON_KINDS, buttonIssues, fixButtonStyles, type ButtonIssue, type ButtonPalette } from "../design-system/theme/buttons";
+import { siteButtonsCss } from "./custom-css";
 
 export const DEFAULT_SITE_DIR = "sites/_demo";
 
@@ -247,6 +248,7 @@ export function loadSite(dir = resolveSiteDir()): LoadedSite {
     throw new SiteValidationError("site.json", issues);
   }
 
+  const buttonsCssWarning = siteButtonsCss(site.theme).warning;
   const warnings = [
     "privacy: the privacy policy is generated from a template — have it reviewed (controller, legal bases, retention) before launch.",
     ...(site.business.email ? [] : ["business.email: no public email — the privacy policy and contact sections show no email address."]),
@@ -257,6 +259,8 @@ export function loadSite(dir = resolveSiteDir()): LoadedSite {
     // the site shows first); where a kind would vanish, the theme's adapted buttons stay (cssVars.ts).
     // v3.12: the build fixes those colors (cssVars.ts) unless the operator keeps them; the warning says which.
     ...buttonWarnings(site.theme, theme[theme.colorScheme === "dark" ? "dark" : "light"]),
+    // v3.27.1: the site's own button CSS that fails the check is left out of the build (src/site/custom-css.ts).
+    ...(buttonsCssWarning ? [buttonsCssWarning] : []),
     // Only the schemes the site can show (both for "auto").
     ...theme.adjustments
       .filter((adjustment) => theme.colorScheme === "auto" || adjustment.scheme === theme.colorScheme)

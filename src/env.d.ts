@@ -51,6 +51,9 @@ declare module "virtual:navbar-style";
 /** v3.13: the CSS of the site's custom layouts (src/sections/custom/css.ts). */
 declare module "virtual:custom-layouts.css";
 
+/** v3.27.1: the site's own button CSS (theme.customCss.buttons, src/site/custom-css.ts), "" without one. */
+declare module "virtual:custom-css.css";
+
 declare module "virtual:editor-bridge" {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type BridgeComponent = (props: any) => any;

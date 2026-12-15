@@ -380,7 +380,59 @@ is not styled by sites). Every property is optional; what is not set stays the t
   narrow pricing table keeps its own side padding.
 - `npm run catalog` writes `dist-catalog/button-styles.mjs` (the same code bundled into one plain ES
   module) for an editor: the properties and ranges, `buttonVars`, `buttonIssues`, `fixContrast` and
-  `buttonDefaults(theme)` (each kind's colors in both schemes, the page, the theme's radius).
+  `buttonDefaults(theme)` (each kind's colors in both schemes, the page, the theme's radius). v3.27.1: also
+  `checkButtonsCss` and `BUTTONS_CSS_MAX` ([Own button CSS](#own-button-css-themecustomcss-since-3271)).
+
+#### Own button CSS (`theme.customCss`, since 3.27.1)
+
+For developers (the Factory panel's "Zaawansowane" field), never from a brief: CSS of the site's own for its buttons,
+put after the engine's button styles. The buttons of the site's header (every navbar variant, its phone menu too) keep
+the theme's look: the CSS never reaches them.
+
+```json
+"theme": {
+  "archetype": "warm",
+  "customCss": {
+    "buttons": ".button--primary:hover { letter-spacing: 0.08em; }\n.button--ghost .icon { transition: transform 0.2s; }\n@keyframes button-shine { from { opacity: 1 } to { opacity: 0.85 } }"
+  }
+}
+```
+
+One check for everyone: `checkButtonsCss(css)` (`src/design-system/theme/buttons-css.ts`: the build, the editor bridge and,
+through the catalog's `button-styles.mjs`, the Factory) returns `{ ok, problems: [{ line, column, code, detail? }] }`
+(line and column from 1; `detail`: the token, at-rule, selector or declaration). It refuses and never strips: CSS with
+any problem is not used at all.
+
+| Code | Refused |
+|---|---|
+| `forbidden-token` | anywhere, also in comments and strings, any case: `url(`, `@import`, `@font-face`, `@charset`, `@namespace`, `expression(`, `javascript:`, `behavior:`, `-moz-binding`, `</`, `<`, a backslash (an escape could spell any of them), `image-set(`, `image(`, `cross-fade(`, `element(`, `src(`, `paint(`, `attr(` |
+| `unbalanced`, `unterminated` | braces, parentheses and brackets; comments and strings |
+| `at-rule` | anything but `@media`, `@supports` and `@container` around rules and `@keyframes` whose name starts with `button` (a button may animate) |
+| `not-buttons` | a selector whose subject (its last compound) is not a button (the class `.button` or `.button--<kind>`, or `:is()`/`:where()` of those) and does not lie inside one: `.button--primary:hover`, `.section .button--ghost`, `.button--primary .icon`, `.button--secondary::after` pass; `body`, `.navbar`, `*`, `.cookie-consent`, `.button ~ .cookie-consent`, `body:has(.button) .x`, `:not(.button)` do not. No `+` or `~`; `:has()`, `:not()`, `:is()`, `:where()` of button classes only; of the other functional pseudo-classes only `:nth-*()`, `:lang()`, `:dir()`. The page, the consent banner and its "Cookie settings" link are never selected |
+| `position`, `z-index` | overlays: a `position` other than static, relative or absolute (fixed, sticky, inherit, `var()`); a `z-index` above 10 (or other than a number or auto) |
+| `content` | text drawn by CSS (it could fake a word such as "Akceptuj" on a button): `content` other than `""`, `''` or `none`; a string in `list-style`, `text-overflow`, `hyphenate-character`, `text-emphasis` |
+| `syntax` | what the build's CSS minifier could not read: a declaration outside a rule or without a colon, a nested rule, a keyframe other than from, to or a percentage, a selector going on after a pseudo-element, a condition of `@media`, `@supports` or `@container` that does not read (`(min-width 40rem)`, `and` with `or`), a second `!` |
+| `too-long` | more than `BUTTONS_CSS_MAX` (4096) characters; nothing else is checked then |
+
+- **Out of the header**: one transform for the build and the editor (`buttonsCssSheet`, `scopeButtonsCss`) gives the
+  subject of every selector `:not(.site-header *)`, before a pseudo-element, also inside `@media`, `@supports` and
+  `@container` (keyframes, comments and strings stay as they are): `.button--primary::after` is put on the page as
+  `.button--primary:not(.site-header *)::after`. The header is a layer of its own over the page (z-index 200), so a
+  button there could otherwise cover anything; its buttons follow `theme.buttons` only.
+- **In the build** (`src/site/custom-css.ts`): CSS that passes, and that the build's CSS minifier (Lightning CSS) reads
+  too, goes into the site's style sheet (`virtual:custom-css.css`, imported by BaseLayout after the engine's styles) in
+  the cascade layer `custom.buttons`. `custom` is the last layer (`src/styles/abstracts/_layers.scss`), so the CSS wins
+  over the engine's button styles and the sections' own. Never an inline `<style>`: the CSP stays strict. CSS that fails
+  is left out with a warning (the build output and the site report's warnings); the build never fails on it. A site
+  without it builds exactly as before.
+- **In the editor**: `factory:custom-css` shows it live, checked the same way ([Editor Preview Bridge](#editor-preview-bridge)).
+- **Consent stays reachable**: the controls that open the consent choices (`[data-cookie-settings]`: "Cookie settings" in
+  the footer and on the privacy page) and an embed's "remember my choice" are `position: relative; z-index: 20`
+  (important, in the layer `state`: `src/styles/state/_state.scss`), over anything this CSS may draw in the page
+  (`BUTTONS_CSS_Z_INDEX_MAX`, 10); the banner and its minimised button (fixed, z-index 500) stay over everything; the
+  header's buttons are out of the CSS's reach. The bridge e2e suite pins it with every button and its `::after` at the
+  check's limits (absolute, z-index 10, huge), a header button among them.
+- `npm run test:custom-css` builds the demo with valid and with refused CSS.
 
 #### Entrance animations (`theme.motion`, since 3.14)
 
@@ -635,7 +687,8 @@ With analytics enabled:
 - The banner does not steal focus on page load.
 - "Cookie settings" in the footer (and on the privacy page) reopens the banner,
   so consent can be withdrawn at any time. Any element with
-  `data-cookie-settings` does the same.
+  `data-cookie-settings` does the same. v3.27.1: these controls (and an embed's "remember my choice") stay over
+  what a site's own button CSS may draw ([Own button CSS](#own-button-css-themecustomcss-since-3271)).
 - v3.12 (WCAG 2.4.11, 2.4.3): the banner comes right after the skip link (first in the Tab
   order); Escape minimises it to a small "Cookie settings" button for the session (no choice
   is stored); while it shows, focused elements scroll above it (`scroll-padding-bottom` and
@@ -1171,7 +1224,8 @@ npm run test:outside     # builds into a folder outside the project, both contac
 npm run test:catalog     # generated min/max catalog in all 8 archetypes
 npm run test:fixtures    # the six fixture sites (+ report gates for three of them)
 npm run test:bridge      # editor preview bridge: the demo built for an editor, in its iframe
-npm run ci               # validate + broken-site + remote + e2e + Lighthouse + bridge
+npm run test:custom-css  # v3.27.1: the site's own button CSS in a real build (in its layer, refused CSS left out)
+npm run ci               # validate + broken-site + remote + outside + custom-css + e2e + Lighthouse + bridge
 npm run test:docker      # production Docker image smoke test (needs Docker)
 ```
 
@@ -1196,7 +1250,9 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
   `unsafe-inline`, immutable assets/fonts/sprite, `/_image` disabled, no inline `style`
 - **editor-bridge** (`npm run test:bridge`, `PREVIEW_EDITOR_ORIGIN`) — the demo in an iframe of a
   tiny editor page on another port: ready, layout, focus, select, links do not navigate, messages
-  of another origin ignored, `frame-ancestors`; without the variable: no bridge in the build
+  of another origin ignored, `frame-ancestors`; without the variable: no bridge in the build. v3.27.1: a kind's
+  button scrolled to and a section in focus move the frame only (the editor's page has room to scroll and stays),
+  the site's own button CSS live (a constructed sheet, refused CSS answered with its problems, removed)
 - **site** (`SITE_SMOKE=1`, any `SITE_DIR`) — one `<h1>` and valid JSON-LD per page,
   nothing overflows and no section container collapses at 320/768/1440 px, axe clean;
   used by the catalog and fixture tests
@@ -1285,12 +1341,14 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:ready", page, sections: [{ id, type, variant, title }] }` | on load: the page path (`/`, `/contact`) and its sections in DOM order; `title` is the section's heading text or `null` |
 | editor → preview | `{ type: "factory:layout", order: [ids], hidden: [ids] }` | sections in `<main>` reordered without a reload: the listed ids first, the others after them in their order, unknown ids ignored; the first section stays first (it has the page's only `<h1>`); `hidden` ones get the `hidden` attribute, the others lose it |
 | preview → editor | `{ type: "factory:layout-applied" }` | after every layout message |
-| editor → preview | `{ type: "factory:focus", id }` | smooth scroll to the section (instant with reduced motion) and an outline (`.is-editor-focus`) until the next focus; `id: null` clears it |
+| editor → preview | `{ type: "factory:focus", id }` | smooth scroll to the section (instant with reduced motion) and an outline (`.is-editor-focus`) until the next focus; `id: null` clears it. v3.27.1: the frame's own window scrolls (`window.scrollTo`, the section under the sticky header); the editor's page around the frame never moves |
 | preview → editor | `{ type: "factory:select", id }` | the visitor clicked inside a section |
 | preview → editor | `{ type: "factory:button", kind, section }` | v3.11: a click on a button the site styles (`primary`, `secondary`, `ghost`): nothing else happens (no link, no form, no frame); its kind is highlighted; `section` is the section's id or `null` (header, footer) |
 | editor → preview | `{ type: "factory:button-style", styles }` | v3.11: a `theme.buttons` value shown live, without a rebuild: checked value by value (anything else dropped) and set as the same custom properties the build makes, with the same rule for parts with their own palette; `styles: null` goes back to the built style |
 | preview → editor | `{ type: "factory:button-style-applied" }` | after every style message |
-| editor → preview | `{ type: "factory:focus-buttons", kind }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it |
+| editor → preview | `{ type: "factory:focus-buttons", kind, scroll? }` | v3.11: a dashed outline on every button of the kind; `kind: null` clears it. v3.27.1, `scroll: true`: the first button of the kind the page shows (not in a hidden section or the closed phone menu) in the middle of the frame's own window (it stays put in the sticky header) and a pulse in the focus ring's color for 1.6 s (`.is-editor-button-pulse`; a static outline with reduced motion) |
+| editor → preview | `{ type: "factory:custom-css", scope: "buttons", css }` | v3.27.1: the site's own button CSS ([Own button CSS](#own-button-css-themecustomcss-since-3271)) shown live, checked with `checkButtonsCss` first. Passed, it is the scope's one constructed style sheet (`buttonsCssSheet`: as the build puts it, scoped out of the header) in `document.adoptedStyleSheets` (in the layer `custom.buttons`), replaced by every message; `""` (or `null`) removes it; refused, the page keeps what it shows. The first message takes the built CSS out of the page, so what the developer deletes goes at once too |
+| preview → editor | `{ type: "factory:custom-css-applied", scope, ok, problems }` | v3.27.1: after every custom-css message: `ok` and the `problems` of `checkButtonsCss` (`[{ line, column, code, detail? }]`) |
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
 | preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
@@ -1304,7 +1362,8 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:access", edit }` | v3.19, in a tab: the answer of the editor's `/edycja/<label>/dostep` page in a hidden frame; `edit: true` only for the order's owner, signed in |
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
-then), `["buttons", "images", "text"]` since 3.17.
+then), `["buttons", "images", "text"]` since 3.17. v3.27.1 adds `custom-css` (`factory:custom-css`) and `buttons-scroll`
+(`factory:focus-buttons` with `scroll: true`).
 
 **Photos and texts (v3.17).** In a preview build every photo of the site that `Img.astro` draws (the
 section photos, gallery items, post covers, team and testimonial portraits, raster partner logos) carries
@@ -1519,8 +1578,16 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.27** (`3.27.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.27** (`3.27.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.27.1: the site's own CSS for its buttons (`theme.customCss.buttons`, the Factory's "Zaawansowane" field; [Own button
+CSS](#own-button-css-themecustomcss-since-3271)): one check (`checkButtonsCss`, also in the catalog's `button-styles.mjs`),
+in the built style sheet after the engine's button styles (the cascade layer `custom`, the last one), never on the
+header's buttons, refused CSS left out with a warning, consent controls kept over it, shown live in the editor (`factory:custom-css`). The editor scrolls the preview to a kind's first button
+(`factory:focus-buttons` with `scroll: true`), and every scroll of the preview stays in its frame (`factory:focus` used
+`scrollIntoView`, which moved the editor's page by about 200 px). Existing sites build unchanged; sites that set
+`theme.customCss` should ask for `"engine": "^3.27.1"`.
 
 v3.27.0: the publisher's SEO controls (whole-site noindex, sitemap off, own robots.txt, per-page description,
 canonical, robots directives, sitemap entry, sharing texts, own JSON-LD; [SEO and Indexing](#seo-and-indexing)) and

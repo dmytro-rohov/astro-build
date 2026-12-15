@@ -1,7 +1,7 @@
 {
   "name": "astro-starter",
   "type": "module",
-  "version": "3.27.0",
+  "version": "3.27.1",
   "engines": {
     "node": ">=24.16.0 <25",
     "npm": ">=11"
@@ -26,7 +26,7 @@
     "test:e2e": "playwright test",
     "test:lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "test": "npm run test:e2e && npm run test:lighthouse",
-    "ci": "npm run validate && npm run test:broken-site && npm run test:remote && npm run test:outside && npm run test && npm run test:bridge",
+    "ci": "npm run validate && npm run test:broken-site && npm run test:remote && npm run test:outside && npm run test:custom-css && npm run test && npm run test:bridge",
     "test:docker": "bash scripts/docker-smoke.sh",
     "test:unit": "vitest run",
     "site:validate": "tsx scripts/site/validate.ts",
@@ -39,6 +39,7 @@
     "test:marks": "tsx scripts/site/make-catalog.ts --out .generated/marks >/dev/null && tsx scripts/site/marks-check.ts --site .generated/marks --out .generated/marks-dist",
     "test:consent": "tsx scripts/site/make-consent-site.ts && CI=1 CONSENT_SITE=1 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent playwright test consent-network --project=desktop && CI=1 CONSENT_SITE=1 CONSENT_GA=0 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent-embeds playwright test consent-network --project=desktop",
     "test:bridge": "CI=1 PREVIEW_EDITOR_ORIGIN=http://localhost:4339 OUT_DIR=.generated/bridge playwright test editor-bridge --project=desktop",
+    "test:custom-css": "bash scripts/site/test-custom-css.sh",
     "site:preview": "tsx scripts/site/preview.ts",
     "site:screenshot": "tsx scripts/site/screenshot.ts",
     "site:report": "tsx scripts/site/report.ts",

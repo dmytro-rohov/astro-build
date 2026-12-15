@@ -48,6 +48,17 @@
 }
 
 @layer state {
+  // v3.27.1: the controls that open the consent choices ("Cookie settings" in the footer and on the privacy page, any
+  // [data-cookie-settings]) and an embed's "remember my choice" stay over anything a site's own button CSS can draw
+  // (theme.customCss: z-index at most 10, never fixed or sticky; buttons-css.ts). Important in this layer: no later
+  // layer moves them (and that CSS cannot select them). The banner and its minimised button (fixed, z-index toast, 500)
+  // stay over these; the minimised button keeps its own fixed place.
+  [data-cookie-settings]:not([data-cookie-reopen]),
+  [data-consent-remember] {
+    position: relative !important;
+    z-index: 20 !important;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
