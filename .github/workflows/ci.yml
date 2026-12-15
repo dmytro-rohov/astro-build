@@ -41,6 +41,9 @@ jobs:
       - name: Builds into a folder outside the project (orchestrator workspace)
         run: npm run test:outside
 
+      - name: The site's own button CSS in a real build (theme.customCss)
+        run: npm run test:custom-css
+
       # Builds the site with test values and runs the browser tests.
       - name: End-to-end and accessibility tests
         run: npm run test:e2e

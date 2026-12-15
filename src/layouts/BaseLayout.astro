@@ -31,6 +31,8 @@ import {
 import "@/styles/main.scss";
 // v3.5: the navbar variant's own styles, after main.scss (they refine the shared header).
 import "virtual:navbar-style";
+// v3.27.1: the site's own button CSS (theme.customCss.buttons), checked, after the engine's styles, in the last layer.
+import "virtual:custom-css.css";
 
 export interface Props {
   title?: string;

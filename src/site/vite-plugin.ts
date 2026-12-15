@@ -11,6 +11,8 @@
  * - "virtual:navbar-style"         → imports the style file of the site's navbar variant (v3.5)
  * - "virtual:custom-layouts.css"  → v3.13: the checked, scoped CSS of the custom layouts the site's sections use
  *   (src/sections/custom/css.ts), imported by the custom section's component
+ * - "virtual:custom-css.css"      → v3.27.1: the site's own checked button CSS (theme.customCss.buttons) in the last
+ *   cascade layer (src/site/custom-css.ts), imported by BaseLayout after the engine's styles; "" without one
  * - "virtual:editor-bridge"       → { EditorBridge, editorOrigin }: the editor preview bridge, only
  *   when the build has an editor origin (v3.6); otherwise null and the bridge is not even imported
  * The site is re-validated whenever site.json or assets.json change (dev server).
@@ -20,6 +22,7 @@ import type { Plugin } from "vite";
 import { layoutComponentPaths, navbarStylePaths, sectionComponentPaths } from "./components";
 import { loadSite } from "./loader";
 import { compileCss } from "../sections/custom/css";
+import { customCssModule, siteButtonsCss } from "./custom-css";
 import { CUSTOM_TYPE } from "../sections/custom/layout";
 import type { Site } from "./schema/site";
 
@@ -30,7 +33,8 @@ const LAYOUT_COMPONENTS_ID = "virtual:layout-components";
 const NAVBAR_STYLE_ID = "virtual:navbar-style";
 const EDITOR_BRIDGE_ID = "virtual:editor-bridge";
 const CUSTOM_CSS_ID = "virtual:custom-layouts.css";
-const IDS = [SITE_ID, ANALYTICS_ID, COMPONENTS_ID, LAYOUT_COMPONENTS_ID, NAVBAR_STYLE_ID, EDITOR_BRIDGE_ID, CUSTOM_CSS_ID];
+const SITE_CSS_ID = "virtual:custom-css.css";
+const IDS = [SITE_ID, ANALYTICS_ID, COMPONENTS_ID, LAYOUT_COMPONENTS_ID, NAVBAR_STYLE_ID, EDITOR_BRIDGE_ID, CUSTOM_CSS_ID, SITE_CSS_ID];
 const CUSTOM_COMPONENT = "@/sections/custom/Custom.astro";
 
 /** v3.13: the names of the custom layouts the site's sections use. */
@@ -124,6 +128,13 @@ export function siteVitePlugin(siteDir: string, options: { gaId: string; editorO
         return usedCustomLayouts(site)
           .map((name) => compileCss(name, site.customLayouts?.[name]?.css ?? "").css)
           .join("\n");
+      }
+
+      if (id === resolved(SITE_CSS_ID)) {
+        // v3.27.1: CSS that fails the check is left out; the build says so (and report.json, the loader's warnings).
+        const buttonsCss = siteButtonsCss(site.theme);
+        if (buttonsCss.warning) this.warn(buttonsCss.warning);
+        return customCssModule(buttonsCss);
       }
 
       if (id === resolved(COMPONENTS_ID)) {

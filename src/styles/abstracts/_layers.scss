@@ -2,4 +2,6 @@
 // imports, so a sheet loaded in any order still lands in the right layer. It is the order the
 // layers have always had in the bundle (first use in main.scss), so nothing moves.
 // v3.14: "motion" last: the entrance animations (components/_reveal.scss) over a section's own styles.
-@layer reset, base, components, layout, utilities, state, widgets, tokens, motion;
+// v3.27.1: "custom" after it: the site's own CSS (theme.customCss, "custom.buttons"), over the engine's button styles
+// (CSS_LAYER_ORDER in src/site/custom-css.ts is the same rule).
+@layer reset, base, components, layout, utilities, state, widgets, tokens, motion, custom;

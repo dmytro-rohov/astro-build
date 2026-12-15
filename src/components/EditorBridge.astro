@@ -20,6 +20,9 @@
  * (factory:text-edit), Escape restores it. v3.22: a rich text too, in place, with a toolbar like a word processor's
  * (bold, italic, undo, redo; its links stay as they are) saved as richtext-lite. v3.23: the text is edited in a popup
  * next to it (the words in it, the toolbar over them, the counter, "Anuluj" and "Zapisz"), not in the page itself.
+ * v3.27.1: a developer's own button CSS shown live (factory:custom-css: checked, then one constructed style sheet per
+ * scope, never an inline style), the preview scrolled to a kind's first button that shows (factory:focus-buttons with
+ * scroll: true) with a short pulse, and every scroll in the frame's own window (scrollIntoView moved the editor's page).
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -50,8 +53,9 @@ const texts = JSON.stringify(t.editorPanel);
     visibleText, type BridgeSection, type EditableText, type MarkRun,
   } from "@/site/editor-bridge";
   import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
-  import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
-  import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
+  import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
+  import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonKind, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
+  import { BUTTONS_CSS_LAYER } from "@/design-system/theme/buttons-css";
 
   const FOCUS = "is-editor-focus";
   const SECTION = "main > [data-section-type]";
@@ -177,6 +181,98 @@ const texts = JSON.stringify(t.editorPanel);
     else delete document.documentElement.dataset.editorButtons;
   }
 
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /**
+   * v3.27.1: scrolls the page's own window to an element (scrollTarget): its top under the sticky header (the page's
+   * scroll-padding-top, the element's scroll-margin-top) or its middle in the middle. Not scrollIntoView: in the
+   * editor's frame it also scrolled the editor's page around the frame.
+   */
+  function scrollToElement(element: Element, block: "start" | "center") {
+    const root = document.documentElement;
+    const px = (value: string) => Number.parseFloat(value) || 0;
+    const paddingTop = block === "start" ? px(getComputedStyle(root).scrollPaddingTop) + px(getComputedStyle(element).scrollMarginTop) : 0;
+    const top = scrollTarget(element.getBoundingClientRect(), { scrollY: window.scrollY, height: root.clientHeight, paddingTop }, block);
+    window.scrollTo({ top, behavior: reducedMotion() ? "instant" : "smooth" });
+  }
+
+  /** v3.27.1: an element the page shows: not in a hidden section, not in the closed phone menu (visibility: hidden). */
+  function shown(element: Element) {
+    if (!element.getClientRects().length || element.closest("[hidden]")) return false;
+    return typeof element.checkVisibility === "function"
+      ? element.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true })
+      : getComputedStyle(element).visibility === "visible";
+  }
+
+  /** v3.27.1: in a bar that stays on the screen (the sticky header, a fixed bar): no scrolling brings it anywhere else. */
+  function pinned(element: Element) {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (["fixed", "sticky"].includes(getComputedStyle(node).position)) return true;
+    }
+    return false;
+  }
+
+  // v3.27.1: the button the editor scrolled to pulses for a moment (_editor-bridge.scss).
+  const PULSE = "is-editor-button-pulse";
+  const PULSE_MS = 1600;
+  let pulse: { button: Element; timer: number } | undefined;
+
+  /** v3.27.1: the first button of a kind the page shows, in the middle of the window (unless it is in a bar that stays), pulsing. */
+  function scrollToButtons(kind: ButtonKind) {
+    const button = [...document.querySelectorAll(`.button--${kind}`)].find(shown);
+    if (!button) return;
+    if (pulse) {
+      window.clearTimeout(pulse.timer);
+      pulse.button.classList.remove(PULSE);
+      // The animation starts again on the same button.
+      void pulse.button.getBoundingClientRect();
+    }
+    if (!pinned(button)) scrollToElement(button, "center");
+    button.classList.add(PULSE);
+    pulse = { button, timer: window.setTimeout(() => { button.classList.remove(PULSE); pulse = undefined; }, PULSE_MS) };
+  }
+
+  // v3.27.1: the site's own CSS shown live, one constructed style sheet per scope (a CSP without 'unsafe-inline' allows
+  // those, not a <style>). The built one (theme.customCss, its cascade layer in the site's style sheet) leaves the page
+  // at the first message, so what the developer deletes goes at once too.
+  const customSheets = new Map<string, CSSStyleSheet>();
+  let builtCustomCss = true;
+
+  function showCustomCss(scope: string, css: string) {
+    if (builtCustomCss) {
+      builtCustomCss = false;
+      for (const sheet of document.styleSheets) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (let index = rules.length - 1; index >= 0; index--) {
+          const rule = rules[index];
+          if (typeof CSSLayerBlockRule !== "undefined" && rule instanceof CSSLayerBlockRule && rule.name === BUTTONS_CSS_LAYER) sheet.deleteRule(index);
+        }
+      }
+    }
+
+    const current = customSheets.get(scope);
+    if (!css) {
+      if (current) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== current);
+      customSheets.delete(scope);
+      return;
+    }
+    try {
+      const sheet = current ?? new CSSStyleSheet();
+      sheet.replaceSync(css);
+      if (!current) {
+        customSheets.set(scope, sheet);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      }
+    } catch {
+      // No constructed style sheets (Safari before 16.4): the editor's preview shows the built CSS only.
+    }
+  }
+
   function readyMessage() {
     return {
       type: "factory:ready",
@@ -186,7 +282,8 @@ const texts = JSON.stringify(t.editorPanel);
       // v3.24: "inline-marks" (descriptions take bold and italic), "inline-layout" (the footer's texts and buttons' words).
       // v3.26: "marks-all" (every word text takes bold and italic), "inline-live" (the page shows a change at once: the
       // editor need not reload it after saving).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live"],
+      // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -538,8 +635,8 @@ const texts = JSON.stringify(t.editorPanel);
         focused?.classList.remove(FOCUS);
         focused = sections().find((section) => section.id === message.id);
         focused?.classList.add(FOCUS);
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        focused?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        // v3.27.1: the frame's own window only (scrollIntoView moved the editor's page too).
+        if (focused) scrollToElement(focused, "start");
       }
 
       if (message?.type === "factory:button-style") {
@@ -547,7 +644,17 @@ const texts = JSON.stringify(t.editorPanel);
         post({ type: "factory:button-style-applied" });
       }
 
-      if (message?.type === "factory:focus-buttons") highlightButtons(message.kind);
+      if (message?.type === "factory:focus-buttons") {
+        highlightButtons(message.kind);
+        if (message.scroll && message.kind) scrollToButtons(message.kind);
+      }
+
+      if (message?.type === "factory:custom-css") {
+        const { sheet, reply } = customCssUpdate(message.scope, message.css);
+        if (sheet !== null) showCustomCss(message.scope, sheet);
+        post(reply);
+      }
+
       if (message?.type === "factory:texts") texts = message.sections;
     });
 

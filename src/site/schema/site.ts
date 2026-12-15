@@ -8,6 +8,7 @@ import { ARCHETYPE_IDS } from "../../design-system/archetypes";
 import { fontPairs, type FontPairId } from "../../design-system/fonts/library";
 import { MOTION_LEVELS, OVERRIDABLE_KEYS } from "../../design-system/theme";
 import { BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT } from "../../design-system/theme/buttons";
+import { BUTTONS_CSS_MAX } from "../../design-system/theme/buttons-css";
 import { layoutTypes, sectionTypes } from "../registry";
 import { Action, DAYS, field, HttpsUrl, Id, imageSlot, multilineText, Slug, text, Time, type ImageSlot } from "./fields";
 import { ICON_NAMES } from "../../design-system/icons/library";
@@ -416,6 +417,18 @@ const ThemeSchema = z.strictObject({
     .enum(MOTION_LEVELS)
     .optional()
     .describe("v3.14: how the sections come in while the page scrolls: none, subtle (the default: a short rise with a fade) or lively (more movement, pictures grow in, out at the top and back). Never for visitors who reduce motion, in the editor or in print."),
+  // v3.27.1: no length limit here: CSS that is too long or fails the check is left out with a warning, never a failed build.
+  customCss: z
+    .strictObject({
+      buttons: z
+        .string()
+        .optional()
+        .describe(
+          `The site's own CSS for its buttons, at most ${BUTTONS_CSS_MAX} characters, after the engine's button styles (cascade layer custom.buttons). Every selector styles a button (.button, .button--primary, .button--secondary, .button--ghost...) or what lies inside one; no url(), @import, + or ~, fixed or sticky position, z-index above 10, text in content; @media, @supports, @container and @keyframes button-... only. CSS that fails the check (checkButtonsCss) is left out with a warning.`,
+        ),
+    })
+    .optional()
+    .describe("v3.27.1, developers only (the Factory panel's \"Zaawansowane\"), never from a brief: the site's own CSS by what it styles."),
 });
 
 const NavigationSchema = z.strictObject({

@@ -3,7 +3,7 @@ import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
   popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
-import { panelShift, parsePanelShift, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
+import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -336,5 +336,50 @@ describe("v3.26 every text with marks: the popup's look back to the marks", () =
   test("the words as the page shows them: marks dropped for matching, every kind", () => {
     expect(shownText("**Buduj** szybciej", "text")).toBe("Buduj szybciej");
     expect(textFieldOf("Buduj szybciej", [{ path: "title", kind: "text", value: "**Buduj** szybciej" }])?.path).toBe("title");
+  });
+});
+
+describe("v3.27.1 the site's own button CSS live, a kind's button scrolled to", () => {
+  test("focus-buttons: scroll passes through only as true", () => {
+    expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "primary", scroll: true })).toEqual({ type: "factory:focus-buttons", kind: "primary", scroll: true });
+    expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "ghost", scroll: "yes" })).toEqual({ type: "factory:focus-buttons", kind: "ghost" });
+    expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "secondary", scroll: false })).toEqual({ type: "factory:focus-buttons", kind: "secondary" });
+    expect(parseEditorMessage({ type: "factory:focus-buttons", kind: null, scroll: true })).toEqual({ type: "factory:focus-buttons", kind: null, scroll: true });
+    expect(parseEditorMessage({ type: "factory:focus-buttons", kind: "danger", scroll: true })).toBeUndefined();
+  });
+
+  test("custom-css: the scope buttons and a string (null: none); anything else is ignored", () => {
+    expect(parseEditorMessage({ type: "factory:custom-css", scope: "buttons", css: ".button { color: red }" })).toEqual({ type: "factory:custom-css", scope: "buttons", css: ".button { color: red }" });
+    expect(parseEditorMessage({ type: "factory:custom-css", scope: "buttons", css: "" })).toEqual({ type: "factory:custom-css", scope: "buttons", css: "" });
+    expect(parseEditorMessage({ type: "factory:custom-css", scope: "buttons", css: null })).toEqual({ type: "factory:custom-css", scope: "buttons", css: "" });
+    for (const data of [
+      { type: "factory:custom-css", scope: "page", css: "body { color: red }" },
+      { type: "factory:custom-css", css: ".button { color: red }" },
+      { type: "factory:custom-css", scope: "buttons", css: 3 },
+      { type: "factory:custom-css", scope: "buttons" },
+      { type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] },
+    ]) {
+      expect(parseEditorMessage(data), JSON.stringify(data)).toBeUndefined();
+    }
+  });
+
+  test("custom-css: checked like the build checks it; valid CSS in its layer, \"\" removes it, invalid keeps what the page shows", () => {
+    expect(customCssUpdate("buttons", ".button { color: red }")).toEqual({
+      sheet: "@layer custom.buttons {\n.button { color: red }\n}\n",
+      reply: { type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] },
+    });
+    expect(customCssUpdate("buttons", "")).toEqual({ sheet: "", reply: { type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] } });
+    expect(customCssUpdate("buttons", ".button { color: red }\nbody { display: none }")).toEqual({
+      sheet: null,
+      reply: { type: "factory:custom-css-applied", scope: "buttons", ok: false, problems: [{ line: 2, column: 1, code: "not-buttons", detail: "body" }] },
+    });
+  });
+
+  test("the frame's own window: a section's top under the sticky header, a button in the middle, never above the page", () => {
+    const view = { scrollY: 300, height: 800, paddingTop: 80 };
+    expect(scrollTarget({ top: 1000, height: 400 }, view, "start")).toBe(1220);
+    expect(scrollTarget({ top: 1000, height: 44 }, view, "center")).toBe(922);
+    expect(scrollTarget({ top: -250, height: 44 }, view, "center")).toBe(0);
+    expect(scrollTarget({ top: 10, height: 100 }, { scrollY: 0, height: 800 }, "start")).toBe(10);
   });
 });

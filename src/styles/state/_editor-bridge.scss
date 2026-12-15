@@ -28,6 +28,31 @@
     outline-offset: 2px;
   }
 
+  // v3.27.1: the button the editor scrolled to (factory:focus-buttons with scroll), for a moment (the bridge takes the
+  // class away after 1.6 s): a ring that pulses out of it, a static outline with reduced motion. !important: a site's
+  // own button CSS (theme.customCss, the later layer "custom") never hides it.
+  .button.is-editor-button-pulse {
+    outline: 3px solid var(--color-focus-ring) !important;
+    outline-offset: 3px !important;
+    animation: editor-button-pulse 0.8s ease-out 2 !important;
+  }
+
+  @keyframes editor-button-pulse {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-focus-ring) 70%, transparent);
+    }
+
+    to {
+      box-shadow: 0 0 0 0.875rem color-mix(in srgb, var(--color-focus-ring) 0%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button.is-editor-button-pulse {
+      animation: none !important;
+    }
+  }
+
   // v3.17: the photo under the pointer, which a click lets the editor change: one box over the page,
   // placed by the bridge (a photo may lie under an overlay or a card's link), and a hand for a pointer.
   // v3.19.1: under the editor's panel and its button (the preview in its own tab), over everything of the site.
