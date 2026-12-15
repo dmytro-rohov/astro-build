@@ -51,7 +51,8 @@ const PROPERTY = /^(?:--[A-Za-z0-9_-]+|-?[A-Za-z_][A-Za-z0-9_-]*)$/;
 const IMPORTANT = /\s*!\s*important\s*$/i;
 const POSITIONS = new Set(["static", "relative", "absolute", "initial", "unset", "revert", "revert-layer"]);
 const Z_INDEX_KEYWORDS = new Set(["auto", "initial", "unset", "revert", "revert-layer"]);
-const Z_INDEX_MAX = 10;
+/** The highest z-index the CSS may set (the consent controls sit at 20, src/styles/state/_state.scss). */
+export const BUTTONS_CSS_Z_INDEX_MAX = 10;
 const CONTENT_VALUES = new Set(['""', "''", "none"]);
 // Properties that can draw a text of their own (a list marker, the end of a cut text, a hyphen, emphasis marks).
 const TEXT_PROPERTIES = new Set(["list-style", "list-style-type", "text-overflow", "hyphenate-character", "text-emphasis", "text-emphasis-style"]);
@@ -195,7 +196,7 @@ export function checkButtonsCss(css: string): ButtonsCssCheck {
     // Another "!" (a second !important, an old browser hack): the build's CSS minifier cannot read it.
     if (value.includes("!")) report(start, "syntax", shown(start, end));
     if (name === "position" && !POSITIONS.has(value)) report(start, "position", shown(start, end));
-    if (name === "z-index" && !Z_INDEX_KEYWORDS.has(value) && !(/^[+-]?\d+$/.test(value) && Number(value) <= Z_INDEX_MAX)) report(start, "z-index", shown(start, end));
+    if (name === "z-index" && !Z_INDEX_KEYWORDS.has(value) && !(/^[+-]?\d+$/.test(value) && Number(value) <= BUTTONS_CSS_Z_INDEX_MAX)) report(start, "z-index", shown(start, end));
     if (name === "content" && !CONTENT_VALUES.has(value)) report(start, "content", shown(start, end));
     if (TEXT_PROPERTIES.has(name) && /"_+"|'_+'/.test(value)) report(start, "content", shown(start, end));
   };

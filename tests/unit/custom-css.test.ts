@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { BUTTONS_CSS_Z_INDEX_MAX, checkButtonsCss } from "../../src/design-system/theme/buttons-css";
+import { zIndex } from "../../src/design-system/tokens/core/zindex";
 import { CSS_LAYER_ORDER, customCssModule, siteButtonsCss } from "../../src/site/custom-css";
 import { loadSite } from "../../src/site/loader";
 import { SiteSchema } from "../../src/site/schema/site";
@@ -78,5 +80,34 @@ describe("v3.27.1 theme.customCss.buttons in the build", () => {
       fs.rmSync(valid, { recursive: true, force: true });
       fs.rmSync(invalid, { recursive: true, force: true });
     }
+  });
+
+  test("the consent controls stay over the most the CSS may draw, the banner over them", () => {
+    const state = fs.readFileSync("src/styles/state/_state.scss", "utf8");
+    const rule = /\[data-cookie-settings\]:not\(\[data-cookie-reopen\]\),\s*\[data-consent-remember\]\s*\{([^}]*)\}/.exec(state);
+    expect(rule, "the guarantee rule in _state.scss").not.toBeNull();
+    // In the layer "state" (before "custom"), important: no later layer moves them.
+    const layer = state.slice(0, rule!.index).match(/@layer\s+([\w-]+)\s*\{/g)?.at(-1);
+    expect(layer).toBe("@layer state {");
+    const layers = CSS_LAYER_ORDER.replace(/^@layer |;$/g, "").split(", ");
+    expect(layers.indexOf("state")).toBeLessThan(layers.indexOf("custom"));
+    expect(rule![1]).toMatch(/position:\s*relative\s*!important/);
+    const z = Number(/z-index:\s*(\d+)\s*!important/.exec(rule![1])?.[1]);
+    expect(z).toBeGreaterThan(BUTTONS_CSS_Z_INDEX_MAX);
+    expect(z).toBeLessThan(Number(zIndex.toast));
+    expect(checkButtonsCss(`.button { z-index: ${BUTTONS_CSS_Z_INDEX_MAX} }`).ok).toBe(true);
+    expect(checkButtonsCss(`.button { z-index: ${BUTTONS_CSS_Z_INDEX_MAX + 1} }`).ok).toBe(false);
+
+    // Every control that opens the consent choices: the footer's and the privacy page's (the rule above) and the
+    // minimised banner, fixed at the toast level like the banner. A new one: check that it is covered, then list it.
+    const files = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+    const controls = files("src").filter((file) => file.endsWith(".astro") && fs.readFileSync(file, "utf8").includes("data-cookie-settings"));
+    expect(controls.sort()).toEqual(["src/components/CookieConsent.astro", "src/layouts/Footer.astro", "src/pages/privacy.astro"]);
+    const consent = fs.readFileSync("src/components/CookieConsent.astro", "utf8");
+    for (const name of ["cookie-consent", "cookie-consent-reopen"]) {
+      expect(consent, name).toMatch(new RegExp(`\\.${name} \\{\\s*position: fixed;\\s*z-index: var\\(--z-index-toast\\);`));
+    }
+    expect(consent).toMatch(/class="cookie-consent-reopen"[^>]*data-cookie-reopen/s);
   });
 });

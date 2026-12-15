@@ -420,6 +420,13 @@ any problem is not used at all.
   is left out with a warning (the build output and the site report's warnings); the build never fails on it. A site
   without it builds exactly as before.
 - **In the editor**: `factory:custom-css` shows it live, checked the same way ([Editor Preview Bridge](#editor-preview-bridge)).
+- **Consent stays reachable**: the controls that open the consent choices (`[data-cookie-settings]`: "Cookie settings" in
+  the footer and on the privacy page) and an embed's "remember my choice" are `position: relative; z-index: 20`
+  (important, in the layer `state`: `src/styles/state/_state.scss`), over anything this CSS may draw in the page
+  (`BUTTONS_CSS_Z_INDEX_MAX`, 10); the banner and its minimised button (fixed, z-index 500) stay over everything. The
+  bridge e2e suite pins it with buttons and their `::after` at the check's limits (absolute, z-index 10, huge). A
+  button inside the sticky header draws in the header's own layer (z-index 200), so the guarantee is for the page's
+  buttons (sections, footer), not the header's.
 - `npm run test:custom-css` builds the demo with valid and with refused CSS.
 
 #### Entrance animations (`theme.motion`, since 3.14)
@@ -675,7 +682,8 @@ With analytics enabled:
 - The banner does not steal focus on page load.
 - "Cookie settings" in the footer (and on the privacy page) reopens the banner,
   so consent can be withdrawn at any time. Any element with
-  `data-cookie-settings` does the same.
+  `data-cookie-settings` does the same. v3.27.1: these controls (and an embed's "remember my choice") stay over
+  what a site's own button CSS may draw ([Own button CSS](#own-button-css-themecustomcss-since-3271)).
 - v3.12 (WCAG 2.4.11, 2.4.3): the banner comes right after the skip link (first in the Tab
   order); Escape minimises it to a small "Cookie settings" button for the session (no choice
   is stored); while it shows, focused elements scroll above it (`scroll-padding-bottom` and

@@ -300,6 +300,66 @@ test.describe("editor bridge", () => {
     expect((await answers()).at(-1)).toEqual({ type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] });
   });
 
+  test("consent (v3.27.1): the most the site's button CSS may do never covers the banner or Cookie settings", async ({ page }) => {
+    // What the check lets through at its limits: buttons and their ::after taken out of the flow, z-index 10, huge.
+    const cover = (selector: string) =>
+      `${selector} { position: absolute; z-index: 10; inset: 0; width: 1000vw; height: 2000vh; padding: 50vh; }\n` +
+      `${selector.split(", ").map((one) => `${one}::after`).join(", ")} { content: ""; position: absolute; z-index: 10; inset: -300vh -300vw; }`;
+    const answers = async () => (await received(page, "factory:custom-css-applied")).map((message) => message.data);
+    /** What a click at the middle of the element reaches (elementFromPoint): "self", "button" (a site button) or "other". */
+    const hitAt = (frame: Frame, selector: string) =>
+      frame.locator(selector).first().evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return hit && (hit === element || element.contains(hit)) ? "self" : hit?.closest(".button") ? "button" : "other";
+      });
+    const centre = (frame: Frame, selector: string) =>
+      frame.locator(selector).first().evaluate((element) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - window.innerHeight / 2, behavior: "instant" }));
+
+    // Every button: they cover the page (its heading), the banner (fixed, z-index 500) stays over them, the header's too.
+    await expect(preview.locator("[data-consent-accept]")).toBeVisible();
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: cover(".button") }, siteOrigin);
+    await expect.poll(answers).toEqual([{ type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] }]);
+    await expect.poll(() => hitAt(preview, "h1")).toBe("button");
+    expect(await hitAt(preview, "[data-consent-accept]")).toBe("self");
+    expect(await hitAt(preview, "[data-consent-reject]")).toBe("self");
+
+    // A button next to "Cookie settings" (a footer with a button, like cta-band's), in the page's own layer (z-index
+    // at most 10): it covers the footer's other links, "Cookie settings" (z-index 20) stays over it. The banner out of
+    // the way first, by its own button.
+    await preview.locator("[data-consent-reject]").click();
+    await expect(preview.locator("[data-cookie-consent]")).toBeHidden();
+    const besideSettings = () => {
+      const settings = document.querySelector("main [data-cookie-settings], .site-footer [data-cookie-settings]")!;
+      settings.parentElement!.append(Object.assign(document.createElement("a"), { href: "#", className: "button button--primary", textContent: "Button" }));
+    };
+    await preview.evaluate(besideSettings);
+    const pageButtons = cover("main .button, .site-footer .button");
+    await send(page, { type: "factory:custom-css", scope: "buttons", css: pageButtons }, siteOrigin);
+    await expect.poll(async () => (await answers()).length).toBe(2);
+    expect((await answers())[1]).toMatchObject({ ok: true });
+    await centre(preview, ".site-footer [data-cookie-settings]");
+    await expect(preview.locator(".site-footer [data-cookie-settings]").first()).toBeInViewport();
+    expect(await hitAt(preview, ".site-footer a[href]")).toBe("button");
+    expect(await hitAt(preview, ".site-footer [data-cookie-settings]")).toBe("self");
+
+    // The privacy page's "Cookie settings", the same CSS in its cascade layer (as the build puts it).
+    // The choice made in the frame holds here (the same site): no banner.
+    await page.goto(`${siteOrigin}/privacy`);
+    await expect(page.locator("[data-cookie-consent]")).toBeHidden();
+    await page.evaluate(besideSettings);
+    await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`@layer custom.buttons {\n${css}\n}`);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, pageButtons);
+    const own = page.mainFrame();
+    await centre(own, "main [data-cookie-settings]");
+    // The paragraph before it is covered.
+    expect(await hitAt(own, "main p:has(+ p > [data-cookie-settings])")).toBe("button");
+    expect(await hitAt(own, "main [data-cookie-settings]")).toBe("self");
+  });
+
   test("photos (v3.17): a click selects the section and reports the photo's asset id, nothing else happens", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
     const photo = preview.locator("main > [data-section-type] img[data-asset]:not([alt=''])").first();
