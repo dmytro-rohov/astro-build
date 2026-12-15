@@ -19,6 +19,8 @@
  *   rule, a keyframe that is not from, to or a %, a selector going on after a pseudo-element, a condition of @media,
  *   @supports or @container that does not read ("(min-width 40rem)", "and" and "or" together), a second "!";
  * - too-long: more than BUTTONS_CSS_MAX characters (nothing else is checked then).
+ * In the page (buttonsCssSheet, the build's and the bridge's one transform) every selector is scoped out of the site's
+ * header (scopeButtonsCss): its buttons keep the theme's look.
  */
 
 /** At most this many characters (theme.customCss.buttons). */
@@ -65,14 +67,45 @@ const ATTRIBUTE = /^\[\s*-?[A-Za-z_][A-Za-z0-9_-]*\s*(?:[~|^$*]?=\s*(?:"[^"]*"|'
 const isButtonClass = (name: string) => name === "button" || (name.startsWith("button--") && name.length > "button--".length);
 const isSpace = (char: string | undefined) => char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
 
-/** The CSS as the build and the bridge put it on the page: in its cascade layer; "" for none. */
+/**
+ * What every selector's subject gets in the page: the site's header (src/layouts/Header.astro: every navbar variant and
+ * its phone menu are inside it) keeps the theme's buttons, so this CSS never draws there (the header is a layer of its
+ * own over the page, z-index 200: a button there could cover the consent controls).
+ */
+export const BUTTONS_CSS_OUTSIDE = ":not(.site-header *)";
+
+/**
+ * The CSS as the build and the bridge put it on the page (one transform for both): every selector of a rule scoped out
+ * of the site's header (scopeButtonsCss), in its cascade layer; "" for none. Only for CSS that passed checkButtonsCss.
+ */
 export function buttonsCssSheet(css: string): string {
-  return css.trim() ? `@layer ${BUTTONS_CSS_LAYER} {\n${css}\n}\n` : "";
+  return css.trim() ? `@layer ${BUTTONS_CSS_LAYER} {\n${scopeButtonsCss(css)}\n}\n` : "";
+}
+
+/**
+ * Every selector of every rule (also inside @media, @supports and @container; not the keyframes) with
+ * BUTTONS_CSS_OUTSIDE on its subject, before a pseudo-element: `.button--primary::after` becomes
+ * `.button--primary:not(.site-header *)::after`, `.button .icon` becomes `.button .icon:not(.site-header *)`.
+ * Comments and strings stay as they are. CSS that fails checkButtonsCss is returned unchanged (it is never used).
+ */
+export function scopeButtonsCss(css: string): string {
+  const { problems, subjects } = analyse(css);
+  if (problems.length) return css;
+  let scoped = css;
+  for (const at of [...subjects].sort((a, b) => b - a)) scoped = `${scoped.slice(0, at)}${BUTTONS_CSS_OUTSIDE}${scoped.slice(at)}`;
+  return scoped;
 }
 
 /** v3.27.1: checks a developer's CSS for the site's buttons (see above). Empty or white space only is fine. */
 export function checkButtonsCss(css: string): ButtonsCssCheck {
+  const { problems } = analyse(css);
+  return { ok: problems.length === 0, problems };
+}
+
+/** The check's problems (in the order of the text) and, for scopeButtonsCss, where each selector's subject ends. */
+function analyse(css: string): { problems: ButtonsCssProblem[]; subjects: number[] } {
   const problems: ButtonsCssProblem[] = [];
+  const subjects: number[] = [];
   const lineStarts = [0];
   // Lines up to the limit only (a longer text is refused at the limit).
   for (let index = 0; index < Math.min(css.length, BUTTONS_CSS_MAX + 1); index++) if (css[index] === "\n") lineStarts.push(index + 1);
@@ -81,9 +114,9 @@ export function checkButtonsCss(css: string): ButtonsCssCheck {
     while (line + 1 < lineStarts.length && lineStarts[line + 1] <= index) line++;
     problems.push({ line: line + 1, column: index - lineStarts[line] + 1, code, ...(detail ? { detail } : {}) });
   };
-  const done = (): ButtonsCssCheck => {
+  const done = () => {
     problems.sort((a, b) => a.line - b.line || a.column - b.column);
-    return { ok: problems.length === 0, problems };
+    return { problems, subjects };
   };
 
   if (css.length > BUTTONS_CSS_MAX) {
@@ -217,11 +250,33 @@ export function checkButtonsCss(css: string): ButtonsCssCheck {
     }
   };
 
+  /**
+   * Where a selector's subject ends: before its first pseudo-element, else after its last character. The subject is
+   * the last compound: after the last white space or `>` outside parentheses and brackets (`+` and `~` are refused).
+   */
+  const subjectEnd = (from: number, to: number) => {
+    let end = to;
+    while (end > from && isSpace(text[end - 1])) end--;
+    let compound = from;
+    for (let index = from; index < end; index++) {
+      const char = text[index];
+      if (char === "(" || char === "[") index = pairs.get(index)!;
+      else if (isSpace(char) || char === ">") compound = index + 1;
+    }
+    for (let index = compound; index < end; index++) {
+      const char = text[index];
+      if (char === "(" || char === "[") index = pairs.get(index)!;
+      else if (char === ":" && (text[index + 1] === ":" || LEGACY_PSEUDO_ELEMENT.test(text.slice(index)))) return index;
+    }
+    return end;
+  };
+
   const selectors = (start: number, end: number) => {
     for (const [from, to] of commaParts(start, end)) {
       const at = skipSpace(from, to);
       const verdict = selectorVerdict(text.slice(from, to));
       if (verdict !== "ok") report(at, verdict, shown(from, to));
+      else subjects.push(subjectEnd(from, to));
     }
   };
 
@@ -398,6 +453,7 @@ type SelectorVerdict = "ok" | "not-buttons" | "syntax";
 const NOT_BUTTONS = -2;
 const UNREADABLE = -1;
 const LEGACY_PSEUDO_ELEMENTS = new Set(["before", "after", "first-line", "first-letter"]);
+const LEGACY_PSEUDO_ELEMENT = /^:(?:before|after|first-line|first-letter)(?![A-Za-z0-9_-])/i;
 
 /** Whether one selector (strings may be blanked) styles buttons only (selectorVerdict). */
 export const isButtonSelector = (selector: string) => selectorVerdict(selector) === "ok";

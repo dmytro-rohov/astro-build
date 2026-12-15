@@ -365,7 +365,7 @@ describe("v3.27.1 the site's own button CSS live, a kind's button scrolled to", 
 
   test("custom-css: checked like the build checks it; valid CSS in its layer, \"\" removes it, invalid keeps what the page shows", () => {
     expect(customCssUpdate("buttons", ".button { color: red }")).toEqual({
-      sheet: "@layer custom.buttons {\n.button { color: red }\n}\n",
+      sheet: "@layer custom.buttons {\n.button:not(.site-header *) { color: red }\n}\n",
       reply: { type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] },
     });
     expect(customCssUpdate("buttons", "")).toEqual({ sheet: "", reply: { type: "factory:custom-css-applied", scope: "buttons", ok: true, problems: [] } });

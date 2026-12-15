@@ -28,9 +28,10 @@ describe("v3.27.1 theme.customCss.buttons in the build", () => {
     expect(CSS_LAYER_ORDER).toMatch(/, motion, custom;$/);
   });
 
-  test("valid CSS: in the style sheet after the layer order, in the layer custom.buttons", () => {
-    expect(siteButtonsCss({ customCss: { buttons: VALID } })).toEqual({ css: `@layer custom.buttons {\n${VALID}\n}\n` });
-    expect(customCssModule(siteButtonsCss({ customCss: { buttons: VALID } }))).toBe(`${CSS_LAYER_ORDER}\n@layer custom.buttons {\n${VALID}\n}\n`);
+  test("valid CSS: in the style sheet after the layer order, in the layer custom.buttons, scoped out of the header", () => {
+    const scoped = VALID.replace(".button--primary:hover", ".button--primary:hover:not(.site-header *)");
+    expect(siteButtonsCss({ customCss: { buttons: VALID } })).toEqual({ css: `@layer custom.buttons {\n${scoped}\n}\n` });
+    expect(customCssModule(siteButtonsCss({ customCss: { buttons: VALID } }))).toBe(`${CSS_LAYER_ORDER}\n@layer custom.buttons {\n${scoped}\n}\n`);
   });
 
   test("no CSS: nothing in the style sheet, no warning", () => {

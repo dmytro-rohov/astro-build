@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { BUTTONS_CSS_CODES, BUTTONS_CSS_LAYER, BUTTONS_CSS_MAX, buttonsCssSheet, checkButtonsCss, isButtonSelector } from "../../src/design-system/theme/buttons-css";
+import {
+  BUTTONS_CSS_CODES, BUTTONS_CSS_LAYER, BUTTONS_CSS_MAX, BUTTONS_CSS_OUTSIDE, buttonsCssSheet, checkButtonsCss, isButtonSelector, scopeButtonsCss,
+} from "../../src/design-system/theme/buttons-css";
 
 /** The problems as "line:column code". */
 const problems = (css: string) => checkButtonsCss(css).problems.map(({ line, column, code }) => `${line}:${column} ${code}`);
@@ -37,10 +39,51 @@ html[data-theme="dark"] .button--primary { color: #fff; }
 @media print { @keyframes button-x { 0% { opacity: 0 } 100% { opacity: 1 } } }`);
   });
 
-  test("the cascade layer it is put in, nothing for none", () => {
+  test("the cascade layer it is put in, scoped out of the header, nothing for none", () => {
     expect(BUTTONS_CSS_LAYER).toBe("custom.buttons");
-    expect(buttonsCssSheet(".button { color: red }")).toBe("@layer custom.buttons {\n.button { color: red }\n}\n");
+    expect(buttonsCssSheet(".button { color: red }")).toBe("@layer custom.buttons {\n.button:not(.site-header *) { color: red }\n}\n");
     expect(buttonsCssSheet(" \n")).toBe("");
+  });
+});
+
+describe("scopeButtonsCss: the site's header keeps the theme's buttons", () => {
+  test("the subject of every selector, before a pseudo-element", () => {
+    expect(BUTTONS_CSS_OUTSIDE).toBe(":not(.site-header *)");
+    expect(scopeButtonsCss(".button--primary::after { content: \"\" }")).toBe(".button--primary:not(.site-header *)::after { content: \"\" }");
+    expect(scopeButtonsCss(".button:hover::before:hover { opacity: 0.5 }")).toBe(".button:hover:not(.site-header *)::before:hover { opacity: 0.5 }");
+    expect(scopeButtonsCss(".button:after { content: none }")).toBe(".button:not(.site-header *):after { content: none }");
+    expect(scopeButtonsCss(".button--primary:hover, .button:focus-visible { outline-offset: 4px }")).toBe(
+      ".button--primary:hover:not(.site-header *), .button:focus-visible:not(.site-header *) { outline-offset: 4px }",
+    );
+    // What lies inside a button: the subject is the inner element.
+    expect(scopeButtonsCss(".section .button--ghost .icon, .button > span ,a.button[href^=\"tel:\"] { color: red }")).toBe(
+      ".section .button--ghost .icon:not(.site-header *), .button > span:not(.site-header *) ,a.button[href^=\"tel:\"]:not(.site-header *) { color: red }",
+    );
+    expect(scopeButtonsCss(":is(.button--primary, .button--secondary):active,\n.button:not(.button--ghost)::marker { color: red }")).toBe(
+      ":is(.button--primary, .button--secondary):active:not(.site-header *),\n.button:not(.button--ghost):not(.site-header *)::marker { color: red }",
+    );
+  });
+
+  test("inside @media, @supports and @container; keyframes, comments and strings untouched", () => {
+    const css = `/* .button::after { } */
+@media (min-width: 48rem) {
+  @supports (display: grid) { .button--primary:hover { animation: button-shine 2s } }
+  .button { font-family: "a::b", sans-serif }
+}
+@container card (min-width: 20rem) { .button--ghost::before { content: '' } }
+@keyframes button-shine { from { opacity: 1 } 50%, to { opacity: 0.8 } }`;
+    expect(scopeButtonsCss(css)).toBe(`/* .button::after { } */
+@media (min-width: 48rem) {
+  @supports (display: grid) { .button--primary:hover:not(.site-header *) { animation: button-shine 2s } }
+  .button:not(.site-header *) { font-family: "a::b", sans-serif }
+}
+@container card (min-width: 20rem) { .button--ghost:not(.site-header *)::before { content: '' } }
+@keyframes button-shine { from { opacity: 1 } 50%, to { opacity: 0.8 } }`);
+  });
+
+  test("CSS that fails the check is never scoped (it is never used); the scoped CSS reads", () => {
+    expect(scopeButtonsCss("body { color: red }")).toBe("body { color: red }");
+    expect(checkButtonsCss(scopeButtonsCss(".button { color: red }")).ok).toBe(false);
   });
 });
 

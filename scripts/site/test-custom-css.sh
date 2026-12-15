@@ -41,6 +41,7 @@ file=$(grep -l '@layer custom.buttons{' "$DIST"/_astro/*.css | head -1)
 [ -n "$file" ] || fail "no @layer custom.buttons in the built style sheets"
 css=$(cat "$file")
 grep -q 'letter-spacing:.0625em' <<<"$css" || fail "the rule is not in the built style sheet"
+grep -q '.button--primary:hover:not(.site-header \*){letter-spacing:.0625em}' <<<"$css" || fail "the rule is not scoped out of the header"
 grep -q '@keyframes button-shine' <<<"$css" || fail "the keyframes are not in the built style sheet"
 # The layers in the order they first appear (the minifier may drop the order rule once the blocks keep it): "custom"
 # last, after "motion"; the site CSS after the engine's button styles in the file too.
