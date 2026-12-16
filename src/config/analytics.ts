@@ -23,8 +23,5 @@ export const analyticsProviders = (): string[] => [
   ...(ANALYTICS_CONFIG.factory?.mode === "consent" ? [FACTORY_ANALYTICS_PROVIDER] : []),
 ];
 
-/**
- * The provider's name in the consent scope (src/site/consent.ts); v3.28.1: the banner shows it with what it is
- * (providerName, the dictionary's cookies.factoryProvider).
- */
+/** The provider's name in the consent banner and its scope (defined in src/site/consent.ts). */
 export { FACTORY_ANALYTICS_PROVIDER };

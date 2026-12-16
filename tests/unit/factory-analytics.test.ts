@@ -5,9 +5,8 @@ import { describe, expect, test } from "vitest";
 import { availableLanguages, getDictionary } from "../../src/i18n/dictionaries";
 import en from "../../src/i18n/dictionaries/en";
 import pl from "../../src/i18n/dictionaries/pl";
-import uk from "../../src/i18n/dictionaries/uk";
 import { classify } from "../../src/site/analytics-events";
-import { bannerDescription, consentPlan, FACTORY_ANALYTICS_PROVIDER, onlyFactoryAnalytics, providerName } from "../../src/site/consent";
+import { bannerDescription, consentPlan, FACTORY_ANALYTICS_PROVIDER, onlyFactoryAnalytics } from "../../src/site/consent";
 import { collectOrigin, cspForSite } from "../../src/site/csp";
 import { verificationTags } from "../../src/site/seo";
 import { loadSite, SiteValidationError } from "../../src/site/loader";
@@ -80,22 +79,25 @@ describe("the banner's texts", () => {
     expect(bannerDescription(plan, texts)).toBe("Nasz tekst");
   });
 
-  test("the provider is named with what it is in the site's language, the scope keeps its plain name", () => {
-    expect(providerName("Mytko Factory", pl.cookies.factoryProvider)).toBe("Mytko Factory (statystyki odwiedzin)");
-    expect(providerName("Mytko Factory", uk.cookies.factoryProvider)).toBe("Mytko Factory (статистика відвідувань)");
-    expect(providerName("Mytko Factory", en.cookies.factoryProvider)).toBe("Mytko Factory (visit statistics)");
-    expect(providerName("Google Analytics", en.cookies.factoryProvider)).toBe("Google Analytics");
-    expect(consentPlan({ pages } as never, ["Mytko Factory"]).scope).toBe("analytics:Mytko Factory");
+  // The category's text already says what it is ("Visit statistics (…)"): the collector keeps its plain name there, as
+  // in the scope, in every language (CookieConsent.astro fills {providers} with the plan's providers).
+  test("the analytics category's text names the collector plainly, like the scope", () => {
+    const plan = consentPlan({ pages: withEmbed } as never, ["Google Analytics", FACTORY_ANALYTICS_PROVIDER]);
+    const analytics = plan.uses.find((use) => use.category === "analytics");
+    const hint = (text: string) => text.replace("{providers}", analytics?.providers.join(", ") ?? "");
+    expect(hint(en.cookies.analyticsText)).toBe("Visit statistics (Google Analytics, Mytko Factory) help us understand how the website is used.");
+    expect(hint(pl.cookies.analyticsText)).toBe("Statystyki odwiedzin (Google Analytics, Mytko Factory) pomagają nam zrozumieć, jak korzystasz ze strony.");
+    expect(plan.scope).toBe("functional:YouTube|analytics:Google Analytics,Mytko Factory");
+    for (const lang of availableLanguages) expect(hint(getDictionary(lang).cookies.analyticsText), lang).not.toMatch(/\([^)]*\(/);
   });
 
-  test("every language has the Factory's banner text and the provider's name", () => {
+  test("every language has the Factory's banner text", () => {
     expect(availableLanguages).toHaveLength(12);
     for (const lang of availableLanguages) {
       const cookies = getDictionary(lang).cookies;
       expect(cookies.descriptionFactory, lang).toContain("Mytko Factory");
       expect(cookies.descriptionFactory, lang).not.toMatch(/Google/);
-      expect(cookies.factoryProvider, lang).toMatch(/^Mytko Factory \([^,:|()]+\)$/);
-      expect(`${cookies.descriptionFactory} ${cookies.factoryProvider}`, lang).not.toMatch(/\u2014/);
+      expect(cookies.descriptionFactory, lang).not.toMatch(/\u2014/);
     }
   });
 });

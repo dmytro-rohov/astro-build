@@ -30,8 +30,8 @@ test("before a decision: the banner asks about Mytko Factory, nothing is sent, n
   await page.waitForLoadState("networkidle");
   await expect(page.locator("[data-cookie-consent]")).toBeVisible();
   await expect(page.locator("[data-cookie-consent]")).toHaveAttribute("data-consent-scope", /analytics:Mytko Factory/);
-  // v3.28.1: the visitor reads the collector with what it is; the scope above keeps its plain name.
-  await expect(page.locator("[data-consent-choices]")).toContainText("Visit statistics (Mytko Factory (visit statistics))");
+  // v3.28.1: the analytics category's text names the collector plainly (the sentence says what it is), like the scope.
+  await expect(page.locator("[data-consent-choices]")).toContainText("Visit statistics (Mytko Factory) help us understand how the website is used.");
   await page.locator("[data-embed-load]").first().click();
   await page.waitForTimeout(2500);
   expect(net.bodies).toEqual([]);

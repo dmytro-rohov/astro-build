@@ -186,7 +186,6 @@ export default {
     functionalText: "Mappe, video e prenotazioni di {providers} si caricano senza clic. I loro fornitori ricevono il tuo indirizzo IP e possono salvare cookie.",
     analytics: "Statistiche",
     analyticsText: "Le statistiche delle visite ({providers}) ci aiutano a capire come viene usato il sito.",
-    factoryProvider: "Mytko Factory (statistiche delle visite)",
     marketing: "Marketing",
     marketingText: "Strumenti di pubblicità e remarketing ({providers}).",
   },

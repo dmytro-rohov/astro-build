@@ -186,7 +186,6 @@ export default {
     functionalText: "Kaarten, video's en boekingen van {providers} laden zonder klik. Hun aanbieders ontvangen je IP-adres en kunnen cookies plaatsen.",
     analytics: "Statistieken",
     analyticsText: "Bezoekstatistieken ({providers}) helpen ons te begrijpen hoe de website wordt gebruikt.",
-    factoryProvider: "Mytko Factory (bezoekstatistieken)",
     marketing: "Marketing",
     marketingText: "Advertentie- en remarketingtools ({providers}).",
   },

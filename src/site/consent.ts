@@ -51,8 +51,8 @@ export type ConsentPlan = {
 };
 
 /**
- * v3.28: Mytko Factory Analytics as a provider of the analytics category. The scope keeps this name in every language
- * (a stored choice stays valid); v3.28.1: the visitor reads it with what it is (providerName).
+ * v3.28: Mytko Factory Analytics as a provider of the analytics category, the same name in every language: in the scope
+ * (a stored choice stays valid) and in the category's text ("Visit statistics (Mytko Factory)").
  */
 export const FACTORY_ANALYTICS_PROVIDER = "Mytko Factory";
 
@@ -102,12 +102,6 @@ export function bannerDescription(
   if (onlyFactoryAnalytics(plan)) return texts.descriptionFactory;
   return analyticsOnly(plan) ? texts.description : texts.descriptionMany;
 }
-
-/**
- * v3.28.1: a provider as the visitor reads it: Mytko Factory with what it is, in the site's language (the dictionary's
- * cookies.factoryProvider, "Mytko Factory (visit statistics)"); every other one by its own name.
- */
-export const providerName = (provider: string, factoryName: string) => (provider === FACTORY_ANALYTICS_PROVIDER ? factoryName : provider);
 
 /** The scope text of some uses: "category:provider,provider" entries joined by "|". */
 export const scopeOf = (uses: ConsentUse[]) => uses.map((use) => `${use.category}:${use.providers.join(",")}`).join("|");

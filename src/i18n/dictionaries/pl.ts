@@ -216,7 +216,6 @@ export default {
     functionalText: "Mapy, filmy i rezerwacje z {providers} ładują się bez kliknięcia. Ich dostawcy otrzymują Twój adres IP i mogą zapisywać pliki cookie.",
     analytics: "Analityka",
     analyticsText: "Statystyki odwiedzin ({providers}) pomagają nam zrozumieć, jak korzystasz ze strony.",
-    factoryProvider: "Mytko Factory (statystyki odwiedzin)",
     marketing: "Marketing",
     marketingText: "Narzędzia reklamowe i remarketingowe ({providers}).",
   },

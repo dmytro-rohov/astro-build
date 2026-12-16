@@ -236,8 +236,6 @@ export const en = {
     functionalText: "Maps, videos and booking from {providers} load without a click. Their providers receive your IP address and may set cookies.",
     analytics: "Analytics",
     analyticsText: "Visit statistics ({providers}) help us understand how the website is used.",
-    /** v3.28.1: Mytko Factory Analytics as the visitor reads it among the providers ({providers}); the consent scope keeps "Mytko Factory". */
-    factoryProvider: "Mytko Factory (visit statistics)",
     marketing: "Marketing",
     marketingText: "Advertising and remarketing tools ({providers}).",
   },

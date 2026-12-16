@@ -186,7 +186,6 @@ export default {
     functionalText: "Mapy, videa a rezervace z {providers} se načtou bez kliknutí. Jejich poskytovatelé získají vaši IP adresu a mohou ukládat cookies.",
     analytics: "Analytika",
     analyticsText: "Statistiky návštěv ({providers}) nám pomáhají pochopit, jak se web používá.",
-    factoryProvider: "Mytko Factory (statistiky návštěv)",
     marketing: "Marketing",
     marketingText: "Reklamní a remarketingové nástroje ({providers}).",
   },

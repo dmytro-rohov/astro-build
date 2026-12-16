@@ -186,7 +186,6 @@ export default {
     functionalText: "{providers} kaynaklı haritalar, videolar ve rezervasyonlar tıklamadan yüklenir. Sağlayıcıları IP adresinizi alır ve çerez kaydedebilir.",
     analytics: "Analitik",
     analyticsText: "Ziyaret istatistikleri ({providers}) sitenin nasıl kullanıldığını anlamamıza yardımcı olur.",
-    factoryProvider: "Mytko Factory (ziyaret istatistikleri)",
     marketing: "Pazarlama",
     marketingText: "Reklam ve yeniden pazarlama araçları ({providers}).",
   },

@@ -689,10 +689,9 @@ decision. Also v3.28: `meta.verification.google` takes up to three codes (one ta
 
 v3.28.1, the texts after the privacy review: a site whose only optional use is Mytko Factory Analytics gets its own
 banner text (`cookies.descriptionFactory`: visits counted without cookies, nothing before "accept"; with Google
-Analytics the banner keeps `cookies.description` / `descriptionMany`, and `consent.description` still wins). Where the
-providers are listed the collector reads "Mytko Factory (visit statistics)" in the site's language
-(`cookies.factoryProvider`); the scope keeps "Mytko Factory", so a stored choice stays valid. The privacy page's
-paragraph (`pages.privacy.factoryAnalyticsText`) gives the legal basis (consent, GDPR art. 6(1)(a) and art. 399 of the
+Analytics the banner keeps `cookies.description` / `descriptionMany`, and `consent.description` still wins). In the
+analytics category's text the collector keeps its plain name ("Visit statistics (Mytko Factory)"), as in the scope, so
+a stored choice stays valid. The privacy page's paragraph (`pages.privacy.factoryAnalyticsText`) gives the legal basis (consent, GDPR art. 6(1)(a) and art. 399 of the
 Polish Electronic Communications Law), how to withdraw it, who processes the data and where, how long (180 days of
 detailed records, 25 months of daily totals, backups up to 6 months longer) and what a request about one's data needs.
 
@@ -1718,9 +1717,8 @@ Current version: **v3.28** (`3.28.1`), `schemaVersion` 1 (v3.0 sites work unchan
 starter is kept on the `v2` branch / tag `v2.0.0`.
 
 v3.28.1: the texts of Mytko Factory Analytics after its privacy review, in all 12 languages ([Cookies and
-Analytics](#cookies-and-analytics)): a new privacy page paragraph, the banner's own text for a site that asks only about
-Mytko Factory (`cookies.descriptionFactory`) and the provider named with what it is (`cookies.factoryProvider`). New
-optional `site.privacy.ipOnTheFly`: the privacy page says the host uses visitors' IP addresses only on the fly
+Analytics](#cookies-and-analytics)): a new privacy page paragraph and the banner's own text for a site that asks only
+about Mytko Factory (`cookies.descriptionFactory`). New optional `site.privacy.ipOnTheFly`: the privacy page says the host uses visitors' IP addresses only on the fly
 (`pages.privacy.ipText`). Existing sites build unchanged unless they set it; only sites with Mytko Factory Analytics
 get the new texts.
 

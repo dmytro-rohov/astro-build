@@ -216,7 +216,6 @@ export default {
     functionalText: "Карти, відео та бронювання з {providers} завантажуються без натискання. Їхні постачальники отримують вашу IP-адресу й можуть зберігати cookie.",
     analytics: "Аналітика",
     analyticsText: "Статистика відвідувань ({providers}) допомагає нам зрозуміти, як використовується сайт.",
-    factoryProvider: "Mytko Factory (статистика відвідувань)",
     marketing: "Маркетинг",
     marketingText: "Рекламні та ремаркетингові інструменти ({providers}).",
   },
