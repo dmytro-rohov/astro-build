@@ -291,6 +291,7 @@ export default {
       cookiesHeading: "Cookies und Analyse",
       cookiesText: "Optionale Analyse-Cookies (Google Analytics) werden nur nach Ihrer Einwilligung verwendet. Sie können Ihre Einwilligung jederzeit ändern oder widerrufen.",
       noCookiesText: "Diese Website verwendet keine Analyse- oder Werbe-Cookies. Ein kleiner Eintrag im Speicher Ihres Browsers kann Ihre Cookie-Auswahl speichern.",
+      factoryAnalyticsText: "Mit Ihrer Einwilligung zählt diese Website Besuche für ihren Betreiber mit Mytko Factory Analytics: aufgerufene Seiten, die Herkunft eines Besuchs und Klicks, etwa auf eine Telefonnummer oder ein gesendetes Kontaktformular. Es werden keine Cookies gesetzt: Eine zufällige Kennung, die nur in diesem Browser-Tab gespeichert wird, verbindet die Seiten eines Besuchs. Ihre IP-Adresse und Browserdaten werden nicht gespeichert, nichts identifiziert Sie über Websites hinweg. Mytko verarbeitet diese Daten im Auftrag des Betreibers und speichert die Einzeldaten bis zu 13 Monate.",
       embedsText: "Einige Seiten zeigen Inhalte von {providers} (Karten, Buchungen oder Videos). Diese werden erst nach einem Klick geladen; ab diesem Zeitpunkt erhält der Anbieter Ihre IP-Adresse und kann gemäß seiner eigenen Datenschutzerklärung eigene Cookies setzen.",
       aiText: "Die Texte und das Layout dieser Website wurden mithilfe künstlicher Intelligenz in Mytko Factory erstellt.",
       updated: "Zuletzt aktualisiert: {date}",

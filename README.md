@@ -676,6 +676,16 @@ v3.27 **Factory Consent** (`src/site/consent.ts` decides what is asked, `scripts
 - `consent` in site.json: `position` (`bottom`, `bottom-start`, `bottom-end`), `tone` (`inverse`, `surface`),
   `title`, `description`, `version`. None of them can remove Reject or the settings.
 
+v3.28 **Mytko Factory Analytics** (`analytics.factory` in site.json: `endpoint`, `site`, `mode`; set by the Factory on
+live builds only): a first-party collector in the analytics category (provider "Mytko Factory", so the banner asks).
+`scripts/factory-analytics.ts` starts only after consent, keeps a random tab id in sessionStorage (no cookie, no
+localStorage), sends page views and coarse clicks (`src/site/analytics-events.ts`: phone, e-mail, WhatsApp, directions,
+social network, booking, file type, a button's section), a delivered form (`site:form-sent` with the form service's
+receipt), a video started by a click (`site:embed-load`) and `window.siteAnalytics.track(name)`, with `sendBeacon`
+(`text/plain`); a withdrawal stops it and forgets the id. The CSP allows the endpoint's origin in `connect-src`; the
+privacy page explains it in every language. `mode: "cookieless"` (no consent, no storage) exists for a later legal
+decision. Also v3.28: `meta.verification.google` takes up to three codes (one tag each).
+
 Google Analytics 4 is enabled only when `PUBLIC_GA_MEASUREMENT_ID` is set
 (build time, also as a Docker build arg). Without it the site sets no optional
 cookies and **no banner is shown**.
@@ -1689,7 +1699,7 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.27** (`3.27.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
 
 v3.27.3: the editor places a new section on the page (`factory:place`, answered by `factory:place-at` or

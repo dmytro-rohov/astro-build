@@ -291,6 +291,7 @@ export default {
       cookiesHeading: "Çerezler ve analiz",
       cookiesText: "İsteğe bağlı analiz çerezleri (Google Analytics) yalnızca onay vermenizden sonra kullanılır. Onayınızı istediğiniz zaman değiştirebilir veya geri çekebilirsiniz.",
       noCookiesText: "Bu web sitesi analiz veya reklam çerezleri kullanmaz. Tarayıcınızın depolama alanındaki küçük bir kayıt, çerez tercihinizi hatırlayabilir.",
+      factoryAnalyticsText: "İzninizle bu site, sahibi için ziyaretleri Mytko Factory Analytics ile sayar: görüntülenen sayfalar, ziyaretin nereden geldiği ve örneğin bir telefon numarasına ya da gönderilen iletişim formuna yapılan tıklamalar. Çerez kullanılmaz: yalnızca bu tarayıcı sekmesinde tutulan rastgele bir kimlik bir ziyaretin sayfalarını birleştirir. IP adresiniz ve tarayıcı bilgileriniz saklanmaz, hiçbir şey sizi siteler arasında tanımlamaz. Mytko bu verileri site sahibi adına işler ve ayrıntılı kayıtları en fazla 13 ay saklar.",
       embedsText: "Bazı sayfalar {providers} hizmetlerinden içerik gösterir (haritalar, rezervasyon veya video). Bu içerik yalnızca siz tıkladıktan sonra yüklenir; o andan itibaren sağlayıcı IP adresinizi alır ve kendi gizlilik politikası kapsamında kendi çerezlerini yerleştirebilir.",
       aiText: "Bu web sitesinin metinleri ve düzeni, Mytko Factory'de yapay zekâ yardımıyla hazırlandı.",
       updated: "Son güncelleme: {date}",

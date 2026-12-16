@@ -1,6 +1,7 @@
 /**
  * v3.27: the site of the consent network test (tests/e2e/consent-network.spec.ts, npm run test:consent): the demo site
- * with a YouTube embed and an OpenStreetMap map on its home page, written to .generated/consent-site.
+ * with a YouTube embed and an OpenStreetMap map on its home page, written to .generated/consent-site; v3.28: and with
+ * Mytko Factory Analytics, .generated/factory-analytics-site.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,3 +17,12 @@ site.pages[0].sections.push(
 );
 fs.writeFileSync(file, `${JSON.stringify(site, null, 2)}\n`);
 console.log(`consent site: ${out}`);
+
+// v3.28: the same site with Mytko Factory Analytics (tests/e2e/factory-analytics-network.spec.ts), its endpoint a host
+// the test answers itself.
+const factoryOut = path.resolve(".generated/factory-analytics-site");
+fs.rmSync(factoryOut, { recursive: true, force: true });
+fs.cpSync(out, factoryOut, { recursive: true });
+const factorySite = { ...site, analytics: { ...(site.analytics ?? {}), factory: { endpoint: "https://collect.example.test/api/collect", site: "consentTestSite0001", mode: "consent" } } };
+fs.writeFileSync(path.join(factoryOut, "site.json"), `${JSON.stringify(factorySite, null, 2)}\n`);
+console.log(`factory analytics site: ${factoryOut}`);

@@ -27,7 +27,7 @@ const vars = { provider: provider.label };
 const frameClass = { "16:9": "wide", "4:3": "standard", tall: "tall" }[provider.aspect];
 ---
 
-<div class:list={["s-embed__frame", `s-embed__frame--${frameClass}`, className]} data-embed data-embed-src={frameUrl} data-embed-title={title} data-embed-kind={provider.kind}>
+<div class:list={["s-embed__frame", `s-embed__frame--${frameClass}`, className]} data-embed data-embed-src={frameUrl} data-embed-title={title} data-embed-kind={provider.kind} data-embed-provider={provider.label}>
   <Stack space="md" class="s-embed__placeholder">
     <p class="s-embed__notice">{format(t.sections.embedNotice, vars)}</p>
     <button type="button" class="button button--primary button--md" data-embed-load hidden>{format(t.sections.embedLoad, vars)}</button>
@@ -61,6 +61,8 @@ const frameClass = { "16:9": "wide", "4:3": "standard", tall: "tall" }[provider.
       root.replaceChildren(frame);
       root.dataset.embedLoaded = "";
       if (focus) frame.focus();
+      // v3.28: what was loaded, and whether the visitor clicked it (Factory Analytics counts a started video).
+      window.dispatchEvent(new CustomEvent("site:embed-load", { detail: { kind: root.dataset.embedKind, provider: root.dataset.embedProvider, byClick: focus } }));
     };
 
     const remember = root.querySelector<HTMLElement>("[data-consent-remember]");

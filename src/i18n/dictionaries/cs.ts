@@ -291,6 +291,7 @@ export default {
       cookiesHeading: "Soubory cookie a analytika",
       cookiesText: "Volitelné analytické soubory cookie (Google Analytics) používáme pouze s vaším souhlasem. Souhlas můžete kdykoli změnit nebo odvolat.",
       noCookiesText: "Tento web nepoužívá analytické ani reklamní soubory cookie. Vaši volbu ohledně souborů cookie si může zapamatovat malý záznam v úložišti vašeho prohlížeče.",
+      factoryAnalyticsText: "S vaším souhlasem tento web počítá návštěvy pro svého provozovatele pomocí Mytko Factory Analytics: zobrazené stránky, odkud návštěva přišla a kliknutí, například na telefonní číslo nebo odeslání kontaktního formuláře. Nepoužívají se soubory cookie: náhodný identifikátor uložený jen v této záložce prohlížeče spojuje stránky jedné návštěvy. Vaše IP adresa a údaje o prohlížeči se neukládají a nic vás neidentifikuje napříč weby. Mytko tato data zpracovává jménem provozovatele webu a podrobné záznamy uchovává nejvýše 13 měsíců.",
       embedsText: "Některé stránky zobrazují obsah ze služeb {providers} (mapy, rezervace nebo videa). Načte se až po kliknutí; od té chvíle poskytovatel získává vaši IP adresu a může ukládat vlastní soubory cookie podle svých zásad ochrany osobních údajů.",
       aiText: "Texty a rozvržení tohoto webu byly připraveny s pomocí umělé inteligence v Mytko Factory.",
       updated: "Poslední aktualizace: {date}",

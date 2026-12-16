@@ -3,7 +3,7 @@
  * - "virtual:site"                → { site, assets, siteDir, noindex, siteUrl } (server/build code; v3.12 noindex:
  *   the build is a SITE_NOINDEX one, src/config/indexing.ts; v3.18 siteUrl: the origin the build is given,
  *   SITE_URL or meta.url, "" without one)
- * - "virtual:site/analytics"      → { gaId } only, safe to import in browser scripts
+ * - "virtual:site/analytics"      → { gaId, factory } only, safe to import in browser scripts
  * - "virtual:section-components"  → { sectionComponents } for the variants the site uses
  *   (its components bring their styles, so unused variants add no CSS)
  * - "virtual:layout-components"   → { layoutComponents } the same for the footer variant (and v3.9 the
@@ -118,7 +118,9 @@ export function siteVitePlugin(siteDir: string, options: { gaId: string; editorO
 
       if (id === resolved(ANALYTICS_ID)) {
         // Resolved in astro.config (env/.env override, then site.json), same as the CSP.
-        return `export const gaId = ${JSON.stringify(options.gaId)};`;
+        // v3.28: Factory Analytics (site.json analytics.factory): the endpoint, the public site key and the mode only.
+        const factory = site.analytics.factory ? { endpoint: site.analytics.factory.endpoint, site: site.analytics.factory.site, mode: site.analytics.factory.mode } : null;
+        return `export const gaId = ${JSON.stringify(options.gaId)};\nexport const factory = ${JSON.stringify(factory)};`;
       }
 
       if (id === resolved(EDITOR_BRIDGE_ID)) {

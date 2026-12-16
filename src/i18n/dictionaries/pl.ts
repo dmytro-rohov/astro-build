@@ -321,6 +321,7 @@ export default {
       cookiesHeading: "Pliki cookie i analityka",
       cookiesText: "Opcjonalne analityczne pliki cookie (Google Analytics) są używane wyłącznie po wyrażeniu zgody. Zgodę możesz w każdej chwili zmienić lub wycofać.",
       noCookiesText: "Ta strona nie używa analitycznych ani reklamowych plików cookie. Niewielki wpis w pamięci przeglądarki może zapamiętać Twój wybór dotyczący plików cookie.",
+      factoryAnalyticsText: "Za Twoją zgodą ta strona liczy odwiedziny dla swojego właściciela za pomocą Mytko Factory Analytics: oglądane podstrony, skąd przyszła wizyta i kliknięcia, np. w numer telefonu lub wysłanie formularza. Nie są zapisywane pliki cookie: losowy identyfikator przechowywany tylko w tej karcie przeglądarki łączy podstrony jednej wizyty. Twój adres IP i dane przeglądarki nie są zapisywane, nic nie identyfikuje Cię między stronami. Mytko przetwarza te dane w imieniu właściciela strony, a szczegółowe zapisy przechowuje do 13 miesięcy.",
       embedsText: "Niektóre strony pokazują treści z serwisów {providers} (mapy, rezerwacje lub wideo). Ładują się dopiero po kliknięciu; od tej chwili dostawca otrzymuje Twój adres IP i może zapisywać własne pliki cookie zgodnie ze swoją polityką prywatności.",
       aiText: "Teksty i układ tej strony przygotowano z pomocą sztucznej inteligencji w Mytko Factory.",
       updated: "Ostatnia aktualizacja: {date}",

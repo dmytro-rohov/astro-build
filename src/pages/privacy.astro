@@ -10,7 +10,7 @@ import Section from "@/components/layouts/Section.astro";
 import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Link from "@/components/ui/Link.astro";
-import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { ANALYTICS_CONFIG, analyticsProviders } from "@/config/analytics";
 import { consentPlan } from "@/site/consent";
 import { format, lang, t } from "@/i18n";
 import { site } from "virtual:site";
@@ -41,7 +41,7 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
   site.meta.privacyUpdated ? new Date(`${site.meta.privacyUpdated}T12:00:00`) : new Date(),
 );
 // v3.27: the "Cookie settings" controls exist while the site has consent settings (src/site/consent.ts).
-const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).settings;
+const consentBanner = consentPlan(site, analyticsProviders()).settings;
 ---
 
 <BaseLayout title={p.title} description={format(p.description, { name })}>
@@ -117,6 +117,7 @@ const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).settings;
             <p>{p.noCookiesText}</p>
           )}
           {embedProviders.length > 0 && <p>{format(p.embedsText, { providers: embedProviders.join(", ") })}</p>}
+          {ANALYTICS_CONFIG.factory?.mode === "consent" && <p>{p.factoryAnalyticsText}</p>}
         </Stack>
 
         {site.privacy?.aiAssisted && <p class="privacy__ai">{p.aiText}</p>}

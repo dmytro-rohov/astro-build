@@ -313,6 +313,8 @@ const prototypes = editorOrigin
         }
 
         HTMLFormElement.prototype.reset.call(form);
+        // v3.28: a delivered message, with the form service's receipt when it gives one (Factory Analytics counts it).
+        window.dispatchEvent(new CustomEvent("site:form-sent", { detail: { receipt: typeof result.receipt === "string" ? result.receipt : undefined } }));
 
         if (status) {
           // v3.27.2: the site's own words (data-own-success) win over the answer's: a bot's fake success reads the same.

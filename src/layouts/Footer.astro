@@ -10,7 +10,7 @@ import Link from "@/components/ui/Link.astro";
 import Divider from "@/components/ui/Divider.astro";
 import FactoryCredit from "@/components/FactoryCredit.astro";
 import { siteConfig } from "@/config/site";
-import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { analyticsProviders } from "@/config/analytics";
 import { consentPlan } from "@/site/consent";
 import { format, t } from "@/i18n";
 import type { FooterLinkGroup, SocialLink } from "@/layouts/footer/types";
@@ -69,7 +69,7 @@ const linkGroups = legalInBottom
   ? groups.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== privacyHref) })).filter((group) => group.links.length > 0)
   : groups;
 // v3.27: the "Cookie settings" controls exist while the site has consent settings (src/site/consent.ts).
-const consentBanner = consentPlan(site, ANALYTICS_CONFIG.enabled).settings;
+const consentBanner = consentPlan(site, analyticsProviders()).settings;
 ---
 
 <footer

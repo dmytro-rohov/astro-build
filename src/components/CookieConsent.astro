@@ -15,12 +15,12 @@
  * weight. consent.position, consent.tone, consent.title and consent.description change its place, colors and
  * texts, never its choices. The plan rides in data attributes, for scripts/consent.ts.
  */
-import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { analyticsProviders } from "@/config/analytics";
 import { format, t } from "@/i18n";
 import { consentPlan } from "@/site/consent";
 import { site } from "virtual:site";
 
-const plan = consentPlan(site, ANALYTICS_CONFIG.enabled);
+const plan = consentPlan(site, analyticsProviders());
 const choosable = plan.uses;
 const many = choosable.length > 1;
 const onlyAnalytics = choosable.length === 1 && choosable[0].category === "analytics";
@@ -149,6 +149,7 @@ const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analy
 
 <script>
   import { applyAnalyticsConsent } from "@scripts/analytics-consent";
+  import { startFactoryAnalytics } from "@scripts/factory-analytics";
   import { activateConsented, consentEvents, consentPlanOfPage, currentConsent, saveConsent, type ConsentChoices } from "@scripts/consent";
 
   // Minimised for this browser session: the next pages show only the small button.
@@ -476,6 +477,9 @@ const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analy
     window.addEventListener("resize", updateCover, { passive: true });
     void initializeConsent();
   }
+
+  // v3.28: Mytko Factory Analytics (site.json analytics.factory): starts now if allowed, else on the visitor's consent.
+  startFactoryAnalytics();
 </script>
 
 <style lang="scss">

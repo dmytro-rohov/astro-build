@@ -1,7 +1,7 @@
 {
   "name": "astro-starter",
   "type": "module",
-  "version": "3.27.3",
+  "version": "3.28.0",
   "engines": {
     "node": ">=24.16.0 <25",
     "npm": ">=11"
@@ -37,7 +37,7 @@
     "test:outside": "bash scripts/site/test-outside.sh",
     "test:fixtures": "bash scripts/site/test-fixtures.sh",
     "test:marks": "tsx scripts/site/make-catalog.ts --out .generated/marks >/dev/null && tsx scripts/site/marks-check.ts --site .generated/marks --out .generated/marks-dist",
-    "test:consent": "tsx scripts/site/make-consent-site.ts && CI=1 CONSENT_SITE=1 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent playwright test consent-network --project=desktop && CI=1 CONSENT_SITE=1 CONSENT_GA=0 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent-embeds playwright test consent-network --project=desktop",
+    "test:consent": "tsx scripts/site/make-consent-site.ts && CI=1 CONSENT_SITE=1 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent playwright test consent-network --project=desktop && CI=1 CONSENT_SITE=1 CONSENT_GA=0 SITE_DIR=.generated/consent-site OUT_DIR=.generated/consent-embeds playwright test consent-network --project=desktop && CI=1 FACTORY_SITE=1 CONSENT_GA=0 SITE_DIR=.generated/factory-analytics-site OUT_DIR=.generated/factory-analytics playwright test factory-analytics-network --project=desktop",
     "test:bridge": "CI=1 PREVIEW_EDITOR_ORIGIN=http://localhost:4339 OUT_DIR=.generated/bridge playwright test editor-bridge --project=desktop",
     "test:custom-css": "bash scripts/site/test-custom-css.sh",
     "test:contact-remote": "tsx scripts/site/make-remote-site.ts && CI=1 REMOTE_SITE=1 SITE_DIR=.generated/remote-site OUT_DIR=.generated/remote-e2e playwright test contact-remote --project=desktop",
