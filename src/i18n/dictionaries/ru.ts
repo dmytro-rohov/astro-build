@@ -202,7 +202,7 @@ export default {
     addressLabel: "Адрес",
     subjectLabel: "Тема",
     messageLabel: "Сообщение",
-    honeypotLabel: "Сайт",
+    honeypotLabel: "Оставьте это поле пустым",
     selectPlaceholder: "Выберите…",
     privacyBefore: "Я принимаю",
     privacyLink: "политику конфиденциальности",

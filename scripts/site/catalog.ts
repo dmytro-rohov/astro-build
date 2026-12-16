@@ -28,9 +28,10 @@ import { layoutTypes, sectionTypes } from "../../src/site/registry";
 import type { FieldMeta, ImageSlot } from "../../src/site/schema/fields";
 import { RESERVED_SLUGS, SCHEMA_VERSION, SiteSchema } from "../../src/site/schema/site";
 import {
-  AUTOCOMPLETE_BY_ID, AUTOCOMPLETE_TOKENS, DATE, DEFAULT_FIELDS, EMAIL, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, ICON_TYPES,
-  LENGTH_TYPES, MAX_FORM_FIELDS, NUMBER, PLACEHOLDER_TYPES, RESERVED_FIELD_IDS, TEL, TYPE_MAX,
+  AUTOCOMPLETE_BY_ID, AUTOCOMPLETE_TOKENS, DATE, DEFAULT_FIELDS, EMAIL, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, HONEYPOT_FIELDS, ICON_TYPES,
+  LENGTH_TYPES, MAX_FORM_FIELDS, NUMBER, PLACEHOLDER_TYPES, RESERVED_FIELD_IDS, SUCCESS_MESSAGE_MAX, TEL, TYPE_MAX,
 } from "../../src/lib/contact/fields";
+import { MAX_DIFFICULTY } from "../../src/lib/contact/challenge";
 import { getFlag } from "./args";
 import { customContract } from "../../src/sections/custom/contract";
 import { writeJson } from "./lib";
@@ -235,6 +236,8 @@ function forLlm(node: unknown): unknown {
  * field types, limits and rules, the default form, the messages and e-mail texts of every language, and the check
  * itself as one plain ES module (form-check.mjs: lib/contact/fields.ts + checkSubmission.ts compiled), so the
  * service judges a submission exactly as this engine's own /api/contact does. Regenerated with the catalog.
+ * v3.27.2: the honeypot's names, the success message's limit, the rules of the fields together as a function
+ * (formProblems, in form-check.mjs) and what the form sends for the service's challenge.
  */
 type FormDictionary = { contactForm: Record<string, unknown> & { errors: Record<string, string> }; email: Record<string, string> };
 const formMessages = Object.fromEntries(await Promise.all(languages.map(async (language) => {
@@ -258,6 +261,15 @@ const formContract = {
   lengthTypes: LENGTH_TYPES,
   reservedFieldIds: RESERVED_FIELD_IDS,
   formDomIds: FORM_DOM_IDS,
+  honeypotFields: HONEYPOT_FIELDS,
+  successMessageMax: SUCCESS_MESSAGE_MAX,
+  challenge: {
+    request: "GET <origin of the form's endpoint>/v1/challenge?site=<siteId>, no credentials; answer 200 { token, difficulty }",
+    fields: ["challenge", "nonce"],
+    proof: "nonce: the smallest integer from 0 whose SHA-256 of the UTF-8 \"<token>:<nonce>\" has at least difficulty leading zero bits",
+    maxDifficulty: MAX_DIFFICULTY,
+    when: "remote mode with contact.challenge true only (a service without challenges is never asked); fetched at the visitor's first touch of the form, a new one after every answer; without an answer the form goes without both fields",
+  },
   patterns: { id: FIELD_ID.source, tel: TEL.source, email: EMAIL.source, date: DATE.source, number: NUMBER.source },
   autocomplete: { tokens: AUTOCOMPLETE_TOKENS, byId: AUTOCOMPLETE_BY_ID },
   defaultFields: DEFAULT_FIELDS,
@@ -269,6 +281,9 @@ const formContract = {
     "No field's DOM ids (contact-<id>, contact-<id>-error, contact-<id>-hint with a hint) may repeat another's or formDomIds.",
     "Without fields the form is defaultFields, with the dictionary's labels (messages.<lang>.nameLabel…).",
     "enabled false: no form; the business needs a phone or an e-mail; the service sends nothing for that site.",
+    "formProblems(form) in form-check.mjs checks the fields together (the rules above, each with its path and message).",
+    `successMessage: one line, at most ${SUCCESS_MESSAGE_MAX} characters, shown once the message is sent; the site's own words win over the service's message.`,
+    "A filled field of honeypotFields (contact_hp, or website of an older page): answer like a success and send nothing.",
   ],
   messages: formMessages,
 };

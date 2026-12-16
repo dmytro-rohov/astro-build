@@ -17,7 +17,7 @@ import { contentSchemaOf, CUSTOM_TYPE, CustomLayoutSchema, CustomSectionSchema }
 import { SEO_TITLE_MAX, TITLE_MAX } from "../seo";
 import { JsonLdNodes, SeoControls } from "./seo";
 import { robotsTxtProblems, ROBOTS_TXT_MAX } from "../robots";
-import { AUTOCOMPLETE_TOKENS, DEFAULT_FIELDS, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, ICON_TYPES, LENGTH_TYPES, MAX_FORM_FIELDS, PLACEHOLDER_TYPES, RESERVED_FIELD_IDS, TYPE_MAX, domIdsOf, fieldsOf } from "../../lib/contact/fields";
+import { AUTOCOMPLETE_TOKENS, DEFAULT_FIELDS, FIELD_ID, FORM_DOM_IDS, FORM_FIELD_TYPES, MAX_FORM_FIELDS, SUCCESS_MESSAGE_MAX, TYPE_MAX, domIdsOf, fieldsOf, formProblems } from "../../lib/contact/fields";
 
 export const SCHEMA_VERSION = 1;
 
@@ -98,35 +98,14 @@ const ContactFormSchema = z
       description: `The form's fields in order, at most ${MAX_FORM_FIELDS}; at least one required email or tel field (so the reply can reach the visitor).`,
     }),
     submitLabel: field(text(40).optional(), { label: "Tekst przycisku", fieldType: "text", description: "The submit button; a default from the language dictionary when empty." }),
+    successMessage: field(text(SUCCESS_MESSAGE_MAX).optional(), {
+      label: "Tekst po wysłaniu", fieldType: "text",
+      description: `v3.27.2: one line under the form once the message is sent (and on the page a visitor without JavaScript lands on), at most ${SUCCESS_MESSAGE_MAX} characters; a default from the language dictionary when empty.`,
+    }),
   })
+  // The fields' rules together (lib/contact/fields.ts formProblems; v3.27.2 the editor bridge checks a form shown live with it).
   .superRefine((form, context) => {
-    if (!form.fields?.length) return;
-    const ids = new Set<string>();
-    // Every DOM id the form renders, once: "email-error" as a field would clash with the e-mail field's error line.
-    const domIds = new Set<string>(FORM_DOM_IDS);
-    form.fields.forEach((item, index) => {
-      const at = (key: string) => ["fields", index, key];
-      if (ids.has(item.id)) context.addIssue({ code: "custom", path: at("id"), message: `Duplicate field id "${item.id}".` });
-      else if (domIdsOf(item).some((id) => domIds.has(id))) context.addIssue({ code: "custom", path: at("id"), message: `Field id "${item.id}" clashes with an id the form already renders (contact-…-error, contact-…-hint).` });
-      ids.add(item.id);
-      for (const id of domIdsOf(item)) domIds.add(id);
-      if (RESERVED_FIELD_IDS.includes(item.id)) context.addIssue({ code: "custom", path: at("id"), message: `"${item.id}" is used by the form itself, choose another id.` });
-      if (item.type === "select" && !item.options) context.addIssue({ code: "custom", path: at("options"), message: "A select needs its options (2 to 20)." });
-      if (item.type !== "select" && item.options) context.addIssue({ code: "custom", path: at("options"), message: "Only a select has options." });
-      if (item.options && new Set(item.options).size !== item.options.length) context.addIssue({ code: "custom", path: at("options"), message: "Each option once." });
-      if (item.autocomplete && (item.type === "checkbox" || item.type === "select")) context.addIssue({ code: "custom", path: at("autocomplete"), message: `No autofill for a ${item.type} field.` });
-      if (item.icon && !ICON_TYPES.includes(item.type)) context.addIssue({ code: "custom", path: at("icon"), message: `No icon for a ${item.type} field.` });
-      if (item.placeholder && !PLACEHOLDER_TYPES.includes(item.type)) context.addIssue({ code: "custom", path: at("placeholder"), message: `No placeholder for a ${item.type} field.` });
-      if ((item.minLength || item.maxLength) && !LENGTH_TYPES.includes(item.type)) context.addIssue({ code: "custom", path: at(item.maxLength ? "maxLength" : "minLength"), message: `Lengths are only for text, textarea and tel fields.` });
-      if (item.maxLength && item.maxLength > TYPE_MAX[item.type]) context.addIssue({ code: "custom", path: at("maxLength"), message: `At most ${TYPE_MAX[item.type]} for a ${item.type} field.` });
-      if (item.minLength && item.maxLength && item.minLength > item.maxLength) context.addIssue({ code: "custom", path: at("minLength"), message: "minLength is above maxLength." });
-      // A minimum the field can never reach (a tel field takes 30 characters): the form could never be sent.
-      else if (item.minLength && item.minLength > TYPE_MAX[item.type]) context.addIssue({ code: "custom", path: at("minLength"), message: `At most ${TYPE_MAX[item.type]} for a ${item.type} field.` });
-    });
-    // A form that is off sends nothing: its fields wait for it to be switched on.
-    if (form.enabled !== false && !form.fields.some((item) => item.required && (item.type === "email" || item.type === "tel"))) {
-      context.addIssue({ code: "custom", path: ["fields"], message: "Add a required email or tel field: the reply has to reach the visitor." });
-    }
+    for (const { path, message } of formProblems(form)) context.addIssue({ code: "custom", path, message });
   });
 
 /**
@@ -539,6 +518,10 @@ const SiteBase = z
         z.strictObject({
           mode: z.literal("remote").describe("Static site; the form posts to a shared form service."),
           endpoint: HttpsUrl.describe("Form service URL (see the contact API contract in the README)."),
+          challenge: z
+            .boolean()
+            .optional()
+            .describe("v3.27.2: the form asks the form service for its invisible check (GET <origin of the endpoint>/v1/challenge?site=<siteId>) at the visitor's first touch of a field and sends it (challenge, nonce). Only for a service that has it; without it the form makes no such request."),
           form: ContactFormSchema.optional(),
         }),
       ])

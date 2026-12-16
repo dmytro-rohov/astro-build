@@ -74,7 +74,8 @@ test.describe("editor bridge", () => {
     editor = http.createServer((request, response) => {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       const url = request.url ?? "/";
-      response.end(url === "/intruder" ? intruderPage : url.startsWith(`/edycja/${tabLabel}`) ? tabPage(url) : editorPage(`${siteOrigin}/`, url === "/tall"));
+      // v3.27.2 /form: the editor with the site's contact page in its frame.
+      response.end(url === "/intruder" ? intruderPage : url.startsWith(`/edycja/${tabLabel}`) ? tabPage(url) : editorPage(`${siteOrigin}${url === "/form" ? "/contact" : "/"}`, url === "/tall"));
     });
     await new Promise<void>((resolve) => editor.listen(Number(new URL(editorOrigin).port), "127.0.0.1", resolve));
   });
@@ -166,7 +167,7 @@ test.describe("editor bridge", () => {
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
     await preview.locator("[data-consent-reject]").click();
     expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual([
-      "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll",
+      "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form",
     ]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
@@ -257,6 +258,118 @@ test.describe("editor bridge", () => {
     await send(page, { type: "factory:focus-buttons", kind: "primary" }, siteOrigin);
     await expect(frame.locator("html")).toHaveAttribute("data-editor-buttons", "primary");
     expect(await frame.evaluate(() => window.scrollY)).toBe(at);
+  });
+
+  test("contact form (v3.27.2): the editor's form shown live, the form's own check follows it, off hides it, the preview scrolls to it", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${editorOrigin}/form`);
+    await expect.poll(() => received(page, "factory:ready")).toHaveLength(1);
+    const [ready] = await received(page, "factory:ready");
+    expect(ready.data.page).toBe("/contact");
+    expect(ready.data.features).toContain("contact-form");
+    const frame = page.frame({ url: `${siteOrigin}/contact` })!;
+    await frame.locator("[data-consent-reject]").click();
+    const form = frame.locator("form[data-contact-form]");
+    const applied = () => received(page, "factory:contact-form-applied");
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url());
+    });
+
+    // The fields in order: the control's id, the label's words (its mark apart), the box's width.
+    const shown = () => form.locator(".contact-form__fields > .form-field:has(input, select, textarea)").evaluateAll((boxes) => boxes.flatMap((box) => {
+      const control = box.querySelector("input, select, textarea");
+      if (!control || control.id === "contact-privacy") return [];
+      const words = box.querySelector(".checkbox__label, label.label");
+      return [{ id: control.id, label: words?.firstChild?.textContent ?? "", half: box.classList.contains("contact-form__field--half") }];
+    }));
+    // A preview build holds the templates: one field of each type, every icon.
+    await expect(form.locator("template[data-field-prototype]")).toHaveCount(8);
+    expect(await form.locator("template[data-icon-prototype]").count()).toBeGreaterThan(100);
+    expect((await shown()).map((field) => field.id)).toEqual(["contact-name", "contact-email", "contact-subject", "contact-message"]);
+
+    const name = { id: "name", type: "text", label: "Your name", required: true, width: "half" };
+    const phone = { id: "phone", type: "tel", label: "Phone number", required: true, width: "half", icon: "phone", placeholder: "600 100 200", hint: "We call back within a day." };
+    const service = { id: "service", type: "select", label: "Service", required: true, options: ["Bouquet", "Wedding"] };
+    const callback = { id: "callback", type: "checkbox", label: "Please call me back" };
+    await send(page, { type: "factory:contact-form", form: { fields: [name, phone, service, callback], submitLabel: "Ask for a quote", successMessage: "Thanks, talk soon." } }, siteOrigin);
+    await expect.poll(applied).toHaveLength(1);
+    expect((await applied())[0].data).toEqual({ type: "factory:contact-form-applied", forms: 1 });
+
+    // Fields added and removed, each with its label, mark, width, placeholder, hint, icon, options, as the build draws them.
+    expect(await shown()).toEqual([
+      { id: "contact-name", label: "Your name", half: true },
+      { id: "contact-phone", label: "Phone number", half: true },
+      { id: "contact-service", label: "Service", half: false },
+      { id: "contact-callback", label: "Please call me back", half: false },
+    ]);
+    const tel = form.locator("#contact-phone");
+    await expect(tel).toHaveAttribute("type", "tel");
+    await expect(tel).toHaveAttribute("placeholder", "600 100 200");
+    await expect(tel).toHaveAttribute("autocomplete", "tel");
+    await expect(tel).toHaveAttribute("maxlength", "30");
+    await expect(tel).toHaveAttribute("aria-describedby", "contact-phone-hint contact-phone-error");
+    await expect(tel).toHaveAccessibleName("Phone number");
+    await expect(tel).toHaveAccessibleDescription("We call back within a day.");
+    await expect(form.locator("#contact-phone-hint")).toHaveText("We call back within a day.");
+    await expect(form.locator('#contact-phone-error[data-error-for="phone"]')).toHaveCount(1);
+    await expect(form.locator('label[for="contact-phone"] .label__required[aria-hidden="true"]')).toHaveText("*");
+    await expect(form.locator(".contact-form__control--icon:has(#contact-phone) > svg.contact-form__icon path").first()).toBeAttached();
+    await expect(form.locator("#contact-name")).toHaveAttribute("autocomplete", "name");
+    await expect(form.locator("#contact-name")).toHaveAttribute("aria-describedby", "contact-name-error");
+    await expect(form.locator("#contact-name-hint")).toHaveCount(0);
+    expect(await form.locator("#contact-service option").allTextContents()).toEqual(["Choose…", "Bouquet", "Wedding"]);
+    await expect(form.locator("#contact-callback")).not.toHaveAttribute("required");
+    await expect(form.locator(".form-field:has(#contact-callback) .contact-form__required")).toHaveCount(0);
+    await expect(form.locator("#contact-email, #contact-message")).toHaveCount(0);
+    await expect(form.locator(".contact-form__submit")).toHaveText("Ask for a quote");
+    await expect(form).toHaveAttribute("data-msg-success", "Thanks, talk soon.");
+    await expect(form).toHaveAttribute("data-own-success", "");
+
+    // The form's own check reads the new fields (and their messages) when it is sent; nothing is posted.
+    await form.evaluate((element: HTMLFormElement) => element.requestSubmit());
+    await expect(form.locator('[data-error-for="phone"]')).toHaveText("Phone number: this field is required.");
+    await expect(form.locator('[data-error-for="service"]')).toHaveText("Service: this field is required.");
+    await expect(form.locator("#contact-name")).toBeFocused();
+    await form.locator("#contact-phone").fill("abc");
+    await form.evaluate((element: HTMLFormElement) => element.requestSubmit());
+    await expect(form.locator('[data-error-for="phone"]')).toHaveText("Enter a valid phone number.");
+    expect(posts).toEqual([]);
+
+    // Reordered: the phone first, what the visitor typed kept; the button and the text once sent back to the dictionary's.
+    await send(page, { type: "factory:contact-form", form: { fields: [phone, name, service, callback] } }, siteOrigin);
+    await expect.poll(applied).toHaveLength(2);
+    expect((await shown()).map((field) => field.id)).toEqual(["contact-phone", "contact-name", "contact-service", "contact-callback"]);
+    await expect(form.locator("#contact-phone")).toHaveValue("abc");
+    await expect(form.locator(".contact-form__submit")).toHaveText("Send message");
+    await expect(form).toHaveAttribute("data-msg-success", "Your message has been sent successfully.");
+    await expect(form).not.toHaveAttribute("data-own-success");
+
+    // A form the schema would refuse is not shown and not answered.
+    await send(page, { type: "factory:contact-form", form: { fields: [phone, { ...name, id: "action" }] } }, siteOrigin);
+    await send(page, { type: "factory:contact-form", form: { fields: [{ ...phone, label: "Phone\nnumber" }] } }, siteOrigin);
+    await send(page, { type: "factory:contact-form", form: { fields: [phone] } }, siteOrigin);
+    await expect.poll(applied).toHaveLength(3);
+    expect((await shown()).map((field) => field.id)).toEqual(["contact-phone"]);
+
+    // Off: the form leaves the preview; on: it is back.
+    await send(page, { type: "factory:contact-form", form: { enabled: false, fields: [phone] } }, siteOrigin);
+    await expect.poll(applied).toHaveLength(4);
+    await expect(form).toBeHidden();
+    await send(page, { type: "factory:contact-form", form: { enabled: true, fields: [phone] } }, siteOrigin);
+    await expect.poll(applied).toHaveLength(5);
+    await expect(form).toBeVisible();
+
+    // focus-form: the frame's own window scrolls the form to its top (under the sticky header, unless the page ends first).
+    await frame.evaluate(() => window.scrollTo(0, 0));
+    await send(page, { type: "factory:focus-form" }, siteOrigin);
+    await expect.poll(() => frame.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const placed = await form.evaluate((element) => {
+      const root = document.documentElement;
+      return { top: element.getBoundingClientRect().top, padding: Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0, scrolled: window.scrollY, end: root.scrollHeight - root.clientHeight };
+    });
+    expect(Math.abs(placed.top - placed.padding) < 2 || Math.abs(placed.scrolled - placed.end) < 2, JSON.stringify(placed)).toBe(true);
+    expect(await page.evaluate(() => window.scrollY), "the editor's page stays").toBe(0);
   });
 
   test("custom CSS (v3.27.1): checked, shown live in a constructed style sheet, refused CSS answered with its problems, removed", async ({ page }) => {
@@ -725,5 +838,11 @@ test.describe("without an editor origin", () => {
     for (const source of sources) {
       expect(source).not.toMatch(/factory:ready|factory:image|is-editor-focus|editor-photo-outline/);
     }
+  });
+
+  test("the contact form has no templates (v3.27.2: only a preview build draws them)", async ({ page }) => {
+    await page.goto("/contact");
+    await expect(page.locator("form[data-contact-form]")).toHaveCount(1);
+    await expect(page.locator("[data-contact-prototypes], template")).toHaveCount(0);
   });
 });

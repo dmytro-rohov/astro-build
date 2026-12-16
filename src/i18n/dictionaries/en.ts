@@ -256,7 +256,8 @@ export const en = {
     mapTitle: "Map: {place}",
     subjectLabel: "Subject",
     messageLabel: "Message",
-    honeypotLabel: "Website",
+    /** v3.27.2: the label of the hidden field only a bot fills in (the honeypot): no autofill takes it for a website field. */
+    honeypotLabel: "Leave this field empty",
     selectPlaceholder: "Choose…",
     privacyBefore: "I accept the",
     privacyLink: "privacy policy",

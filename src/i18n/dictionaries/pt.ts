@@ -202,7 +202,7 @@ export default {
     addressLabel: "Morada",
     subjectLabel: "Assunto",
     messageLabel: "Mensagem",
-    honeypotLabel: "Website",
+    honeypotLabel: "Deixe este campo em branco",
     selectPlaceholder: "Escolha…",
     privacyBefore: "Aceito a",
     privacyLink: "política de privacidade",

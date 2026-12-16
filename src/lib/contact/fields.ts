@@ -59,12 +59,23 @@ export const MAX_FORM_FIELDS = 12;
 
 /**
  * Names no field takes: the form's own (the honeypot, the consent, a form service's hidden fields) and the form
- * element's properties a control of that name would shadow in the browser (form.action, form.reset…).
+ * element's properties a control of that name would shadow in the browser (form.action, form.reset…). v3.27.2: the
+ * honeypot's new name and the form service's challenge (challenge, nonce).
  */
 export const RESERVED_FIELD_IDS: readonly string[] = [
-  "website", "privacy", "siteid", "lang", "form", "fields",
+  "website", "contact_hp", "privacy", "siteid", "lang", "form", "fields", "challenge", "nonce",
   "action", "method", "target", "enctype", "encoding", "elements", "length", "submit", "reset", "dataset",
 ];
+
+/**
+ * v3.27.2: the hidden fields only a bot fills in (the honeypot). The form has "contact_hp", a name no browser fills in
+ * by itself (some autofilled "website"); a filled "website" still counts, as a page built before 3.27.2 (a cached one)
+ * sends that one.
+ */
+export const HONEYPOT_FIELDS: readonly string[] = ["contact_hp", "website"];
+
+/** v3.27.2: the longest text shown once the form is sent (contact.form.successMessage), in characters. */
+export const SUCCESS_MESSAGE_MAX = 200;
 
 /** The longest value of each type, in characters; a field's maxLength may only lower it. */
 export const TYPE_MAX: Readonly<Record<FormFieldType, number>> = { text: 200, email: 254, tel: 30, textarea: 5000, select: 80, checkbox: 2, date: 10, number: 15 };
@@ -109,8 +120,8 @@ export const hasHint = (field: FormField) => Boolean(field.hint) || (field.id ==
 /** The DOM ids the form renders for a field: the control, its error line and, with a hint, the hint. */
 export const domIdsOf = (field: FormField) => [`contact-${field.id}`, `contact-${field.id}-error`, ...(hasHint(field) ? [`contact-${field.id}-hint`] : [])];
 
-/** The DOM ids the form renders whatever its fields: the honeypot and the consent. */
-export const FORM_DOM_IDS: readonly string[] = ["contact-website", "contact-privacy", "contact-privacy-error"];
+/** The DOM ids the form renders whatever its fields: the honeypot (v3.27.2 contact-hp) and the consent. */
+export const FORM_DOM_IDS: readonly string[] = ["contact-hp", "contact-privacy", "contact-privacy-error"];
 
 /** The longest value the field takes. */
 export const maxLengthOf = (field: FormField) => Math.min(field.maxLength ?? TYPE_MAX[field.type], TYPE_MAX[field.type]);
@@ -123,3 +134,45 @@ export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const NUMBER = /^-?\d+([.,]\d+)?([eE][-+]?\d+)?$/;
 /** A field's id: lowercase letters, digits and "-", starting with a letter, at most 32 characters. */
 export const FIELD_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
+/** v3.27.2: what is wrong with a form, and where (its path under contact.form). */
+export type FormProblem = { path: (string | number)[]; message: string };
+
+/**
+ * The rules a form's fields follow together and by their type: ids once each and none of the form's own, no DOM id
+ * twice, options, icons, placeholders, lengths and autofill only where they fit, a field the reply can reach the
+ * visitor through. Each value on its own (an id's letters, a label's length) is the schema's to check. v3.27.2: one
+ * function for the schema (ContactFormSchema) and the editor bridge (a form shown live before it is saved).
+ */
+export function formProblems(form: { enabled?: boolean; fields?: readonly FormField[] }): FormProblem[] {
+  const problems: FormProblem[] = [];
+  if (!form.fields?.length) return problems;
+  const add = (path: FormProblem["path"], message: string) => problems.push({ path, message });
+  const ids = new Set<string>();
+  // Every DOM id the form renders, once: "email-error" as a field would clash with the e-mail field's error line.
+  const domIds = new Set<string>(FORM_DOM_IDS);
+  form.fields.forEach((item, index) => {
+    const at = (key: string) => ["fields", index, key];
+    if (ids.has(item.id)) add(at("id"), `Duplicate field id "${item.id}".`);
+    else if (domIdsOf(item).some((id) => domIds.has(id))) add(at("id"), `Field id "${item.id}" clashes with an id the form already renders (contact-…-error, contact-…-hint).`);
+    ids.add(item.id);
+    for (const id of domIdsOf(item)) domIds.add(id);
+    if (RESERVED_FIELD_IDS.includes(item.id)) add(at("id"), `"${item.id}" is used by the form itself, choose another id.`);
+    if (item.type === "select" && !item.options) add(at("options"), "A select needs its options (2 to 20).");
+    if (item.type !== "select" && item.options) add(at("options"), "Only a select has options.");
+    if (item.options && new Set(item.options).size !== item.options.length) add(at("options"), "Each option once.");
+    if (item.autocomplete && (item.type === "checkbox" || item.type === "select")) add(at("autocomplete"), `No autofill for a ${item.type} field.`);
+    if (item.icon && !ICON_TYPES.includes(item.type)) add(at("icon"), `No icon for a ${item.type} field.`);
+    if (item.placeholder && !PLACEHOLDER_TYPES.includes(item.type)) add(at("placeholder"), `No placeholder for a ${item.type} field.`);
+    if ((item.minLength || item.maxLength) && !LENGTH_TYPES.includes(item.type)) add(at(item.maxLength ? "maxLength" : "minLength"), `Lengths are only for text, textarea and tel fields.`);
+    if (item.maxLength && item.maxLength > TYPE_MAX[item.type]) add(at("maxLength"), `At most ${TYPE_MAX[item.type]} for a ${item.type} field.`);
+    if (item.minLength && item.maxLength && item.minLength > item.maxLength) add(at("minLength"), "minLength is above maxLength.");
+    // A minimum the field can never reach (a tel field takes 30 characters): the form could never be sent.
+    else if (item.minLength && item.minLength > TYPE_MAX[item.type]) add(at("minLength"), `At most ${TYPE_MAX[item.type]} for a ${item.type} field.`);
+  });
+  // A form that is off sends nothing: its fields wait for it to be switched on.
+  if (form.enabled !== false && !form.fields.some((item) => item.required && (item.type === "email" || item.type === "tel"))) {
+    add(["fields"], "Add a required email or tel field: the reply has to reach the visitor.");
+  }
+  return problems;
+}

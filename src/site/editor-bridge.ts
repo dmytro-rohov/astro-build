@@ -12,12 +12,17 @@
  * to close the panel (factory:close).
  * v3.27.1: a developer's own button CSS shown live (factory:custom-css, checked like the build checks it), and the
  * preview scrolled to a kind's first button (factory:focus-buttons with scroll).
+ * v3.27.2: the contact form of the editor's "Formularz" tab shown live (factory:contact-form, checked with the schema's
+ * rules: parseContactForm) and the preview scrolled to it (factory:focus-form).
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
   type ButtonColors, type ButtonKind, type ButtonStyle, type ButtonStyles,
 } from "../design-system/theme/buttons";
 import { buttonsCssSheet, checkButtonsCss, type ButtonsCssProblem } from "../design-system/theme/buttons-css";
+import { ICON_NAMES } from "../design-system/icons/library";
+import { AUTOCOMPLETE_TOKENS, FIELD_ID, FORM_FIELD_TYPES, MAX_FORM_FIELDS, SUCCESS_MESSAGE_MAX, TYPE_MAX, formProblems, type FormField } from "../lib/contact/fields";
+import { UNSAFE_CHARACTERS } from "./schema/characters";
 
 /** A section of the current page as the editor panel lists it. */
 export type BridgeSection = { id: string; type: string; variant: string; title: string | null };
@@ -48,6 +53,15 @@ export type CustomCssScope = (typeof CUSTOM_CSS_SCOPES)[number];
 /** v3.27.1: the answer to factory:custom-css: whether the CSS passed the check (then the page shows it) and its problems. */
 export type CustomCssAppliedMessage = { type: "factory:custom-css-applied"; scope: CustomCssScope; ok: boolean; problems: ButtonsCssProblem[] };
 
+/**
+ * v3.27.2: the contact form as the editor's "Formularz" tab has it (contact.form), shown live: on or off, its fields
+ * (none: the default form), the button's words and the text once it is sent (none: the dictionary's).
+ */
+export type ContactFormPreview = { enabled: boolean; fields?: FormField[]; submitLabel?: string; successMessage?: string };
+
+/** v3.27.2: the answer to factory:contact-form: how many forms of the page show it (0: none here, it shows after a build). */
+export type ContactFormAppliedMessage = { type: "factory:contact-form-applied"; forms: number };
+
 /** Messages from the editor; anything else is ignored. */
 export type EditorMessage =
   | { type: "factory:layout"; order: string[]; hidden: string[] }
@@ -58,6 +72,10 @@ export type EditorMessage =
   | { type: "factory:focus-buttons"; kind: ButtonKind | null; scroll?: true }
   /** v3.27.1: the site's own CSS shown live, checked first ("" removes it). */
   | { type: "factory:custom-css"; scope: CustomCssScope; css: string }
+  /** v3.27.2: the contact form shown live, its fields rebuilt in the page. */
+  | { type: "factory:contact-form"; form: ContactFormPreview }
+  /** v3.27.2: the preview scrolled to its contact form. */
+  | { type: "factory:focus-form" }
   /** v3.19, the panel beside a page in its own tab: the page's factory:ready again (the panel loads after the page). */
   | { type: "factory:hello" }
   /** v3.19: the site was built again: the page loads again, the panel open. */
@@ -154,6 +172,80 @@ export function parseButtonStyles(value: unknown): ButtonStyles | undefined {
   }
 
   return styles;
+}
+
+/**
+ * v3.27.2: a value the schema leaves optional: undefined when it is left out, else checked (`check` gives undefined for
+ * anything the schema refuses: then the whole form is refused, parseContactForm).
+ */
+function optional<T>(value: unknown, check: (value: unknown) => T | undefined): T | undefined {
+  if (value === undefined) return undefined;
+  const checked = check(value);
+  if (checked === undefined) throw new RangeError("Refused by the schema.");
+  return checked;
+}
+
+/** v3.27.2: a text as the schema's text() takes it: trimmed, 1 to `max` characters, one line, no invisible characters. */
+function schemaText(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  return text.length >= 1 && text.length <= max && !/[\r\n]/.test(text) && !UNSAFE_CHARACTERS.test(text) ? text : undefined;
+}
+
+const boolean = (value: unknown) => (typeof value === "boolean" ? value : undefined);
+const length = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= TYPE_MAX.textarea ? value : undefined);
+
+/** v3.27.2: one field of the editor's form, value by value as the schema (FormFieldSchema) checks it. */
+function formField(value: unknown): FormField | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const input = value as Record<string, unknown>;
+  const id = typeof input.id === "string" && FIELD_ID.test(input.id) ? input.id : undefined;
+  const type = oneOf(input.type, FORM_FIELD_TYPES);
+  const label = schemaText(input.label, 80);
+  if (!id || !type || !label) return undefined;
+
+  return defined({
+    id, type, label,
+    placeholder: optional(input.placeholder, (text) => schemaText(text, 120)),
+    hint: optional(input.hint, (text) => schemaText(text, 160)),
+    required: optional(input.required, boolean) ?? false,
+    width: optional(input.width, (width) => oneOf(width, ["full", "half"] as const)) ?? "full",
+    icon: optional(input.icon, (icon) => oneOf(icon, ICON_NAMES)),
+    options: optional(input.options, (options) => {
+      if (!Array.isArray(options) || options.length < 2 || options.length > 20) return undefined;
+      const texts = options.map((option) => schemaText(option, 80));
+      return texts.every((text) => text !== undefined) ? (texts as string[]) : undefined;
+    }),
+    minLength: optional(input.minLength, length),
+    maxLength: optional(input.maxLength, length),
+    autocomplete: optional(input.autocomplete, (token) => oneOf(token, AUTOCOMPLETE_TOKENS)),
+  });
+}
+
+/**
+ * v3.27.2: the contact form from the editor (factory:contact-form), checked with the schema's rules (ContactFormSchema:
+ * each value, then the fields together, formProblems): a form the schema would refuse is not shown at all (undefined),
+ * so the preview never shows what cannot be saved. Keys the schema does not know are left out.
+ */
+export function parseContactForm(value: unknown): ContactFormPreview | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const input = value as Record<string, unknown>;
+
+  try {
+    const form: ContactFormPreview = defined({
+      enabled: optional(input.enabled, boolean) ?? true,
+      fields: optional(input.fields, (fields) => {
+        if (!Array.isArray(fields) || fields.length < 1 || fields.length > MAX_FORM_FIELDS) return undefined;
+        const parsed = fields.map(formField);
+        return parsed.every((field) => field !== undefined) ? (parsed as FormField[]) : undefined;
+      }),
+      submitLabel: optional(input.submitLabel, (text) => schemaText(text, 40)),
+      successMessage: optional(input.successMessage, (text) => schemaText(text, SUCCESS_MESSAGE_MAX)),
+    });
+    return formProblems(form).length ? undefined : form;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The kind of a button (its class button--<kind>), or undefined for anything that is not one a site styles. */
@@ -401,6 +493,13 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
   if (message.type === "factory:custom-css" && CUSTOM_CSS_SCOPES.includes(message.scope as CustomCssScope) && (typeof message.css === "string" || message.css === null)) {
     return { type: "factory:custom-css", scope: message.scope as CustomCssScope, css: message.css ?? "" };
   }
+
+  if (message.type === "factory:contact-form") {
+    const form = parseContactForm(message.form);
+    return form ? { type: "factory:contact-form", form } : undefined;
+  }
+
+  if (message.type === "factory:focus-form") return { type: "factory:focus-form" };
 
   if (message.type === "factory:texts") {
     const sections = editableTexts(message.sections);

@@ -237,7 +237,7 @@ export default {
     mapTitle: "Mapa dojazdu: {place}",
     subjectLabel: "Temat",
     messageLabel: "Wiadomość",
-    honeypotLabel: "Strona internetowa",
+    honeypotLabel: "Zostaw to pole puste",
     selectPlaceholder: "Wybierz…",
     privacyBefore: "Akceptuję",
     privacyLink: "politykę prywatności",

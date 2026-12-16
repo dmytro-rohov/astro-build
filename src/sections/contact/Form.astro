@@ -3,10 +3,13 @@
  * ContactForm wired to the site: its fields and button (contact.form), and where it posts: this site's /api/contact
  * (local) or the form service (remote). Nothing when the site has no form (contact.form.enabled false): the contact
  * variants then show the details only. v3.12: a remote form also sends where it is (returnTo, src/site/contact-link.ts),
- * for a service that sends a failed visitor back to the form.
+ * for a service that sends a failed visitor back to the form. v3.27.2: the site's own text once the message is sent
+ * (contact.form.successMessage) and, in remote mode with contact.challenge, where the form asks the service for its
+ * challenge (a service without challenges is never asked).
  */
 import ContactForm from "@/components/form/ContactForm.astro";
 import { fieldsOf } from "@/lib/contact/fields";
+import { challengeUrl } from "@/lib/contact/challenge";
 import { contactLink } from "@/site/contact-link";
 import { site } from "virtual:site";
 
@@ -26,6 +29,8 @@ const form = site.contact.form;
     privacyHref="/privacy"
     fields={fieldsOf(form)}
     submitLabel={form?.submitLabel}
+    successMessage={form?.successMessage}
+    challenge={remote?.challenge ? challengeUrl(remote.endpoint, site.siteId) : undefined}
     class={Astro.props.class}
   />
 )}

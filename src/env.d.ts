@@ -54,6 +54,11 @@ declare module "virtual:custom-layouts.css";
 /** v3.27.1: the site's own button CSS (theme.customCss.buttons, src/site/custom-css.ts), "" without one. */
 declare module "virtual:custom-css.css";
 
+/** v3.27.2: the inside of every form icon's <svg> by name (src/site/form-icons.ts), {} unless a preview build. */
+declare module "virtual:form-icons" {
+  export const formIcons: Record<string, string>;
+}
+
 declare module "virtual:editor-bridge" {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type BridgeComponent = (props: any) => any;

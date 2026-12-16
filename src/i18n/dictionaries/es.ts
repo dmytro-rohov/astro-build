@@ -202,7 +202,7 @@ export default {
     addressLabel: "Dirección",
     subjectLabel: "Asunto",
     messageLabel: "Mensaje",
-    honeypotLabel: "Sitio web",
+    honeypotLabel: "Deja este campo vacío",
     selectPlaceholder: "Elige…",
     privacyBefore: "Acepto la",
     privacyLink: "política de privacidad",

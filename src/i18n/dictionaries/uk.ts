@@ -237,7 +237,7 @@ export default {
     mapTitle: "Мапа: {place}",
     subjectLabel: "Тема",
     messageLabel: "Повідомлення",
-    honeypotLabel: "Вебсайт",
+    honeypotLabel: "Залиште це поле порожнім",
     selectPlaceholder: "Оберіть…",
     privacyBefore: "Я приймаю",
     privacyLink: "політику конфіденційності",

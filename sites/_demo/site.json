@@ -91,6 +91,12 @@
       }
     ]
   },
+  "contact": {
+    "mode": "local",
+    "form": {
+      "successMessage": "Thank you! We will reply within one working day."
+    }
+  },
   "pages": [
     {
       "id": "home",

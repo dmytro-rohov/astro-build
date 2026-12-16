@@ -8,25 +8,29 @@
  * sending, with the same rules and messages in the site's language as the server (checkSubmission), instead of the
  * browser's bubbles in the browser's language (novalidate); the send button keeps the focus while sending, and the
  * focus moves to the status line once the message is sent (WCAG 3.3.2, 3.3.1, 2.4.3).
+ * v3.27.2: each field is drawn by ContactField.astro. The site's own text once the message is sent (successMessage)
+ * wins over the server's, so a bot's fake success reads the same. The honeypot is "contact_hp" with a label that says
+ * to leave it empty ("website" was filled in by some browsers' autofill). In remote mode the form solves the form
+ * service's challenge (lib/contact/challenge.ts) and sends it along. A preview build for the factory editor also holds
+ * one field of each type and every icon a field may show as <template>s: the editor bridge rebuilds the fields from
+ * them to show the editor's form live (EditorBridge.astro); other builds do not have them.
  */
 import Link from "@/components/ui/Link.astro";
 import Button from "@/components/ui/Button.astro";
-import Icon from "@/components/media/Icon.astro";
 
 import FormGroup from "@/components/form/FormGroup.astro";
 import FormField from "@/components/form/FormField.astro";
+import ContactField from "@/components/form/ContactField.astro";
 import Label from "@/components/form/Label.astro";
-import FieldHint from "@/components/form/FieldHint.astro";
 import FieldError from "@/components/form/FieldError.astro";
 import Input from "@/components/form/Input.astro";
-import Textarea from "@/components/form/Textarea.astro";
 import Checkbox from "@/components/form/Checkbox.astro";
-import Select from "@/components/form/Select.astro";
 
-import { autocompleteOf, DEFAULT_FIELDS, hasHint, maxLengthOf, type FormField as Field } from "@/lib/contact/fields";
-import { fieldLabel } from "@/lib/contact/validateContactForm";
+import { DEFAULT_FIELDS, FORM_FIELD_TYPES, PLACEHOLDER_TYPES, type FormField as Field } from "@/lib/contact/fields";
 import type { FormMessages } from "@/lib/contact/checkSubmission";
 import { t } from "@/i18n";
+import { editorOrigin } from "virtual:editor-bridge";
+import { formIcons } from "virtual:form-icons";
 
 const m = t.contactForm;
 
@@ -39,6 +43,10 @@ export interface Props {
   fields?: readonly Field[];
   /** Extra hidden fields sent with the form (e.g. siteId for the form service). */
   hiddenFields?: Record<string, string>;
+  /** v3.27.2: the site's own text once the message is sent (contact.form.successMessage); the dictionary's without it. */
+  successMessage?: string;
+  /** v3.27.2: where the form asks the form service for its challenge (remote mode, lib/contact/challenge.ts); none: no challenge. */
+  challenge?: string;
   class?: string;
 }
 
@@ -49,16 +57,22 @@ const {
   privacyHref = "/privacy",
   fields = DEFAULT_FIELDS,
   hiddenFields = {},
+  successMessage,
+  challenge,
   class: className,
 } = Astro.props;
 
-/** The hint under a field: its own, or the dictionary's for the default e-mail field. A minimum length is the server's
- * to check (its message speaks the site's language; a minlength attribute would bring the browser's own). */
-const hintOf = (field: Field) => field.hint ?? (hasHint(field) ? m.emailHint : undefined);
-const describedBy = (field: Field) => [hintOf(field) ? `contact-${field.id}-hint` : "", `contact-${field.id}-error`].filter(Boolean).join(" ");
-const INPUT_TYPES = ["text", "email", "tel", "date", "number"] as const;
 // The form's own check in the browser: the fields and the dictionary's messages, as the server has them.
 const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emailLabel, subjectLabel: m.subjectLabel, messageLabel: m.messageLabel, errors: m.errors };
+// v3.27.2, a preview build: one field of each type, everything a field can have drawn (a hint, the required mark, a
+// placeholder where it fits), for the editor bridge to fill in or leave out.
+const prototypes = editorOrigin
+  ? FORM_FIELD_TYPES.map((type): Field => ({
+    id: "prototype", type, label: "Label", hint: "Hint", required: true, width: "full",
+    ...(PLACEHOLDER_TYPES.includes(type) ? { placeholder: "Placeholder" } : {}),
+    ...(type === "select" ? { options: [] } : {}),
+  }))
+  : [];
 ---
 
 <form
@@ -67,85 +81,31 @@ const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emai
   method={method}
   data-contact-form
   data-msg-sending={m.sending}
-  data-msg-success={m.success}
+  data-msg-success={successMessage ?? m.success}
+  data-own-success={successMessage ? "" : undefined}
   data-msg-correct-fields={m.correctFields}
   data-msg-generic-error={m.genericError}
   data-check-fields={JSON.stringify(fields)}
   data-check-messages={JSON.stringify(checkMessages)}
+  data-challenge={challenge}
 >
   <FormGroup gap="lg" class="contact-form__fields">
     <p class="contact-form__required-note">{m.requiredNote}</p>
 
-    {fields.map((field) => (
-      <FormField class:list={[field.width === "half" && "contact-form__field--half", `contact-form__field--${field.type}`]}>
-        {field.type === "checkbox" ? (
-          <Checkbox id={`contact-${field.id}`} name={field.id} required={field.required} describedby={describedBy(field)}>
-            {fieldLabel(field)}{field.required && <span class="contact-form__required" aria-hidden="true"> *</span>}
-          </Checkbox>
-        ) : (
-          <Fragment>
-            <Label for={`contact-${field.id}`} required={field.required}>
-              {fieldLabel(field)}
-            </Label>
-
-            <div class:list={["contact-form__control", field.icon && "contact-form__control--icon"]}>
-              {field.icon && <Icon name={field.icon} class="contact-form__icon" />}
-
-              {field.type === "textarea" ? (
-                <Textarea
-                  id={`contact-${field.id}`}
-                  name={field.id}
-                  rows={6}
-                  placeholder={field.placeholder}
-                  maxlength={maxLengthOf(field)}
-                  required={field.required}
-                  describedby={describedBy(field)}
-                />
-              ) : field.type === "select" ? (
-                <Select id={`contact-${field.id}`} name={field.id} required={field.required} describedby={describedBy(field)}>
-                  <option value="">{field.placeholder ?? m.selectPlaceholder}</option>
-                  {(field.options ?? []).map((option) => <option value={option}>{option}</option>)}
-                </Select>
-              ) : (
-                <Input
-                  id={`contact-${field.id}`}
-                  name={field.id}
-                  type={(INPUT_TYPES as readonly string[]).includes(field.type) ? (field.type as (typeof INPUT_TYPES)[number]) : "text"}
-                  inputmode={field.type === "number" ? "decimal" : undefined}
-                  step={field.type === "number" ? "any" : undefined}
-                  placeholder={field.placeholder}
-                  autocomplete={autocompleteOf(field)}
-                  maxlength={field.type === "date" || field.type === "number" ? undefined : maxLengthOf(field)}
-                  required={field.required}
-                  describedby={describedBy(field)}
-                />
-              )}
-            </div>
-          </Fragment>
-        )}
-
-        {hintOf(field) && (
-          <FieldHint id={`contact-${field.id}-hint`}>
-            {hintOf(field)}
-          </FieldHint>
-        )}
-
-        <FieldError id={`contact-${field.id}-error`} class="contact-form__error" data-error-for={field.id} />
-      </FormField>
-    ))}
+    {fields.map((field) => <ContactField field={field} />)}
 
     {Object.entries(hiddenFields).map(([name, value]) => (
       <input type="hidden" name={name} value={value} />
     ))}
 
     <div class="contact-form__honeypot" aria-hidden="true">
-      <Label for="contact-website">
+      <Label for="contact-hp">
         {m.honeypotLabel}
       </Label>
 
       <Input
-        id="contact-website"
-        name="website"
+        id="contact-hp"
+        name="contact_hp"
         type="text"
         tabindex="-1"
         autocomplete="off"
@@ -175,10 +135,26 @@ const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emai
       {submitLabel}
     </Button>
   </FormGroup>
+
+  {editorOrigin && (
+    <div hidden data-contact-prototypes data-default-submit={m.submit} data-default-success={m.success} data-email-hint={m.emailHint} data-select-placeholder={m.selectPlaceholder}>
+      {prototypes.map((field) => (
+        <template data-field-prototype={field.type}>
+          <ContactField field={field} />
+        </template>
+      ))}
+      {Object.entries(formIcons).map(([name, drawing]) => (
+        <template data-icon-prototype={name}>
+          <svg class="contact-form__icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={drawing} />
+        </template>
+      ))}
+    </div>
+  )}
 </form>
 
 <script>
   import { checkSubmission, type FormMessages } from "@/lib/contact/checkSubmission";
+  import { provideProof, type ChallengeProof } from "@/lib/contact/challenge";
   import type { FormField } from "@/lib/contact/fields";
 
   const forms = document.querySelectorAll("[data-contact-form]");
@@ -197,13 +173,29 @@ const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emai
     // would shadow form.action or form.reset().
     const messages = {
       msgSending: form.getAttribute("data-msg-sending"),
-      msgSuccess: form.getAttribute("data-msg-success"),
       msgCorrectFields: form.getAttribute("data-msg-correct-fields"),
       msgGenericError: form.getAttribute("data-msg-generic-error"),
     };
     const action = form.getAttribute("action") ?? "";
     const method = form.getAttribute("method") ?? "post";
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+    // v3.27.2: the form service's challenge (remote mode: data-challenge; lib/contact/challenge.ts), fetched and solved
+    // once the visitor first touches a field, not on load (a visitor who only reads costs nothing); a send that comes
+    // first waits for it. A token goes with one message: the next one gets its own. After a refusal, which may be the
+    // token's (sent too early, used, expired), a new one is fetched and solved at once, ready and old enough when the
+    // visitor sends again.
+    const challenge = form.getAttribute("data-challenge");
+    let proof: Promise<ChallengeProof | undefined> | undefined;
+    const prepareProof = () => {
+      if (challenge) proof ??= provideProof(challenge);
+    };
+    // A field, not the status line the script focuses once the message is sent.
+    const touched = (event: Event) => {
+      if (event.target instanceof Element && event.target.matches("input, select, textarea, button")) prepareProof();
+    };
+    form.addEventListener("focusin", touched);
+    form.addEventListener("input", touched);
 
     const clearErrors = () => {
       form.querySelectorAll("[data-error-for]").forEach((node) => {
@@ -284,17 +276,30 @@ const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emai
       setSending(true);
 
       try {
+        prepareProof();
+        const solved = await proof;
+        const body = new FormData(form);
+
+        if (solved) {
+          body.set("challenge", solved.challenge);
+          body.set("nonce", solved.nonce);
+        }
+
         const response = await fetch(action, {
           method,
-          body: new FormData(form),
+          body,
           headers: {
             Accept: "application/json",
           },
         });
 
+        // v3.27.2: the token went with this message.
+        proof = undefined;
         const result = await response.json();
 
         if (!response.ok || !result.success) {
+          prepareProof();
+
           if (Array.isArray(result.errors)) {
             showErrors(result.errors);
           }
@@ -310,13 +315,19 @@ const checkMessages: FormMessages = { nameLabel: m.nameLabel, emailLabel: m.emai
         HTMLFormElement.prototype.reset.call(form);
 
         if (status) {
-          status.textContent = result.message || messages.msgSuccess || "";
+          // v3.27.2: the site's own words (data-own-success) win over the answer's: a bot's fake success reads the same.
+          // Read now: the editor's preview changes them live.
+          const success = form.getAttribute("data-msg-success") ?? "";
+          status.textContent = form.hasAttribute("data-own-success") ? success : result.message || success;
           status.setAttribute("data-state", "success");
           // The fields are empty now: focus goes to what happened.
           status.focus();
         }
       } catch (error) {
         console.error(error);
+        // Not sent, or no answer to read: a new token for the next try.
+        proof = undefined;
+        prepareProof();
 
         if (status) {
           status.textContent = messages.msgGenericError ?? "";

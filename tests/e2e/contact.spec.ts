@@ -1,5 +1,8 @@
 import { test, expect } from "./fixtures";
 
+/** v3.27.2: the demo's own text once the message is sent (site.json contact.form.successMessage). */
+const OWN_SUCCESS = "Thank you! We will reply within one working day.";
+
 /** Each test uses its own client IP so the rate limit does not leak between tests. */
 const octet = () => Math.floor(Math.random() * 254) + 1;
 const nextIp = () => `10.${octet()}.${octet()}.${octet()}`;
@@ -21,9 +24,25 @@ test.describe("contact form", () => {
     await page.locator('button[type="submit"]').click();
 
     await expect(page.locator("[data-contact-status]")).toHaveAttribute("data-state", "success");
+    // v3.27.2: the site's own text once sent (the demo's contact.form.successMessage), not the server's message.
+    await expect(page.locator("[data-contact-status]")).toHaveText(OWN_SUCCESS);
     await expect(page.locator("#contact-name")).toHaveValue("");
     // v3.12: the fields are empty now, focus goes to what happened (WCAG 2.4.3).
     await expect(page.locator("[data-contact-status]")).toBeFocused();
+  });
+
+  // v3.27.2: a name and a label no browser's autofill takes for a field of the visitor's ("website" was).
+  test("the honeypot: contact_hp, hidden from everyone, its label says to leave it empty", async ({ page }) => {
+    await page.goto("/contact");
+    const honeypot = page.locator("#contact-hp");
+    await expect(honeypot).toHaveAttribute("name", "contact_hp");
+    await expect(honeypot).toHaveAttribute("autocomplete", "off");
+    await expect(honeypot).toHaveAttribute("tabindex", "-1");
+    await expect(page.locator('label[for="contact-hp"]')).toHaveText("Leave this field empty");
+    await expect(page.locator(".contact-form__honeypot")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator('[name="website"]')).toHaveCount(0);
+    // Local mode: no challenge to ask for.
+    await expect(page.locator("form[data-contact-form]")).not.toHaveAttribute("data-challenge");
   });
 
   // v3.12 (WCAG 3.3.1, 3.3.2): the form checks itself with the server's rules and messages in the site's
@@ -99,13 +118,17 @@ test.describe("contact form", () => {
   });
 
   test("honeypot submissions get a normal answer and are not sent", async ({ request, baseURL }) => {
-    const response = await request.post("/api/contact", {
-      multipart: { name: "Bot", email: "bot@example.com", message: "Buy now, buy now!", privacy: "on", website: "http://spam" },
-      headers: { Origin: baseURL!, "X-Forwarded-For": nextIp(), Accept: "application/json" },
-    });
+    // v3.27.2: contact_hp of the form, or website of a page built before.
+    for (const honeypot of ["contact_hp", "website"]) {
+      const response = await request.post("/api/contact", {
+        multipart: { name: "Bot", email: "bot@example.com", message: "Buy now, buy now!", privacy: "on", [honeypot]: "http://spam" },
+        headers: { Origin: baseURL!, "X-Forwarded-For": nextIp(), Accept: "application/json" },
+      });
 
-    expect(response.status()).toBe(200);
-    expect(JSON.stringify(await response.json())).not.toMatch(/spam/i);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toMatchObject({ success: true });
+      expect(JSON.stringify(await response.json())).not.toMatch(/spam/i);
+    }
   });
 
   test("line breaks are removed from single-line fields", async ({ request, baseURL }) => {
@@ -126,6 +149,8 @@ test.describe("contact form", () => {
 
     expect(response.status()).toBe(303);
     expect(response.headers()["location"]).toBe("/contact/sent");
+    // v3.27.2: the result page says the site's own text too.
+    expect(await (await request.get("/contact/sent")).text()).toContain(OWN_SUCCESS);
   });
 
   test("GET is rejected with an Allow header", async ({ request }) => {

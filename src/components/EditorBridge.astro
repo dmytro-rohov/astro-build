@@ -23,6 +23,9 @@
  * v3.27.1: a developer's own button CSS shown live (factory:custom-css: checked, then one constructed style sheet per
  * scope, never an inline style), the preview scrolled to a kind's first button that shows (factory:focus-buttons with
  * scroll: true) with a short pulse, and every scroll in the frame's own window (scrollIntoView moved the editor's page).
+ * v3.27.2: the contact form of the editor's "Formularz" tab shown live (factory:contact-form): its fields rebuilt in
+ * place from the form's templates (ContactField.astro, drawn by the build), the button's words, the text once it is
+ * sent and the fields the form's own check reads; a form switched off is hidden. factory:focus-form scrolls to it.
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -56,6 +59,9 @@ const texts = JSON.stringify(t.editorPanel);
   import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonKind, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
   import { BUTTONS_CSS_LAYER } from "@/design-system/theme/buttons-css";
+  import type { ContactFormPreview } from "@/site/editor-bridge";
+  import { autocompleteOf, fieldsOf, FORM_FIELD_TYPES, hasHint, maxLengthOf, type FormField } from "@/lib/contact/fields";
+  import { labelOf, type FormMessages } from "@/lib/contact/checkSubmission";
 
   const FOCUS = "is-editor-focus";
   const SECTION = "main > [data-section-type]";
@@ -273,6 +279,137 @@ const texts = JSON.stringify(t.editorPanel);
     }
   }
 
+  // ---- v3.27.2: the contact form shown live -------------------------------------------------------------------
+
+  const CONTACT_FORM = "form[data-contact-form]";
+  // A field of the form (ContactField.astro): its box has the class of its type.
+  const CONTACT_FIELD = FORM_FIELD_TYPES.map((type) => `:scope > .contact-form__field--${type}`).join(", ");
+  type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+  /**
+   * One field of the editor's form, from the form's template of its type (the markup the build draws, every part in
+   * it): its ids and name, its label (a checkbox: its text) with the required mark, its placeholder, hint, width, icon,
+   * a select's options, the browser's autofill and length, aria-describedby for its hint and error line, as
+   * ContactField.astro sets them. undefined without a template.
+   */
+  function contactField(prototypes: HTMLElement, field: FormField, messages: FormMessages | null): HTMLElement | undefined {
+    const template = [...prototypes.querySelectorAll("template")].find((item) => item.dataset.fieldPrototype === field.type);
+    const element = template?.content.firstElementChild?.cloneNode(true);
+    const control = element instanceof HTMLElement ? element.querySelector<Control>("input, textarea, select") : null;
+    if (!(element instanceof HTMLElement) || !control) return undefined;
+
+    const id = `contact-${field.id}`;
+    const hint = field.hint ?? (hasHint(field) ? prototypes.dataset.emailHint : undefined);
+    element.classList.toggle("contact-form__field--half", field.width === "half");
+    control.id = id;
+    control.name = field.id;
+    control.required = field.required;
+    control.setAttribute("aria-describedby", [hint ? `${id}-hint` : "", `${id}-error`].filter(Boolean).join(" "));
+
+    // The words and the required mark after them (aria-hidden): a label's, or a checkbox's own text.
+    const label = element.querySelector<HTMLLabelElement>("label.label");
+    label?.setAttribute("for", id);
+    label?.classList.toggle("label--required", field.required);
+    const words = element.querySelector(".checkbox__label") ?? label;
+    const mark = words?.querySelector(".label__required, .contact-form__required");
+    words?.replaceChildren(messages ? labelOf(field, messages) : (field.label ?? field.id), ...(field.required && mark ? [mark] : []));
+
+    if (control instanceof HTMLSelectElement) {
+      // Its empty first choice says what to do ("Choose…" by default), the options follow.
+      const empty = control.options[0];
+      if (empty) empty.textContent = field.placeholder ?? prototypes.dataset.selectPlaceholder ?? "";
+      control.append(...(field.options ?? []).map((option) => new Option(option, option)));
+    } else if (field.placeholder) control.placeholder = field.placeholder;
+    else control.removeAttribute("placeholder");
+
+    if (control instanceof HTMLInputElement && field.type !== "checkbox") {
+      const autocomplete = autocompleteOf(field);
+      if (autocomplete) control.setAttribute("autocomplete", autocomplete);
+      else control.removeAttribute("autocomplete");
+    }
+    if (control instanceof HTMLTextAreaElement || (control instanceof HTMLInputElement && ["text", "email", "tel"].includes(field.type))) {
+      control.maxLength = maxLengthOf(field);
+    }
+
+    // The icon at the start of the box, drawn from its own template (the site's sprite has only the icons it uses).
+    const box = element.querySelector(".contact-form__control");
+    const icon = field.icon ? [...prototypes.querySelectorAll("template")].find((item) => item.dataset.iconPrototype === field.icon) : undefined;
+    const drawing = icon?.content.firstElementChild?.cloneNode(true);
+    box?.classList.toggle("contact-form__control--icon", Boolean(drawing));
+    if (box && drawing) box.prepend(drawing);
+
+    const hintLine = element.querySelector(".field-hint");
+    if (hint && hintLine) {
+      hintLine.id = `${id}-hint`;
+      hintLine.textContent = hint;
+    } else hintLine?.remove();
+    const error = element.querySelector("[data-error-for]");
+    error?.setAttribute("id", `${id}-error`);
+    error?.setAttribute("data-error-for", field.id);
+    return element;
+  }
+
+  /**
+   * The editor's form in every contact form of the page: the fields rebuilt in place (what the visitor typed into a
+   * field kept while its id and type stay), the button's words, the text once it is sent and whether it is the site's
+   * own (the form's script reads them when it needs them), the fields its own check reads (data-check-fields). A form
+   * switched off is hidden, with its box when that holds nothing else (an approximation: the section without a form
+   * comes with the next build). Returns how many forms show it: a page built without a form has none to show.
+   */
+  function showContactForm(sent: ContactFormPreview): number {
+    let shownForms = 0;
+    for (const form of document.querySelectorAll<HTMLFormElement>(CONTACT_FORM)) {
+      const prototypes = form.querySelector<HTMLElement>("[data-contact-prototypes]");
+      const list = form.querySelector(".contact-form__fields");
+      if (!prototypes || !list) continue;
+
+      const parent = form.parentElement;
+      const box = parent && parent.childElementCount === 1 && !parent.matches(SECTION) ? parent : form;
+      box.toggleAttribute("data-editor-form-off", !sent.enabled);
+
+      let messages: FormMessages | null = null;
+      try {
+        messages = JSON.parse(form.getAttribute("data-check-messages") ?? "null") as FormMessages | null;
+      } catch {
+        // The fields keep their own labels; the default ones show their ids.
+      }
+      const fields = [...fieldsOf(sent)];
+      const built = fields.map((field) => contactField(prototypes, field, messages));
+      if (built.some((element) => !element)) continue;
+
+      // A field's value by its id and type (a select keeps it while the choice is still there).
+      const keyOf = (element: HTMLElement, control: Control) => `${control.name}:${FORM_FIELD_TYPES.find((type) => element.classList.contains(`contact-form__field--${type}`))}`;
+      const old = [...list.querySelectorAll<HTMLElement>(CONTACT_FIELD)];
+      const typed = new Map(old.flatMap((element) => {
+        const control = element.querySelector<Control>("input, textarea, select");
+        return control ? [[keyOf(element, control), control instanceof HTMLInputElement && control.type === "checkbox" ? control.checked : control.value] as const] : [];
+      }));
+      for (const element of built as HTMLElement[]) {
+        const control = element.querySelector<Control>("input, textarea, select");
+        const value = control ? typed.get(keyOf(element, control)) : undefined;
+        if (control instanceof HTMLInputElement && control.type === "checkbox") control.checked = value === true;
+        else if (control && typeof value === "string") control.value = value;
+      }
+      old.forEach((element) => element.remove());
+      list.querySelector(".contact-form__required-note")?.after(...(built as HTMLElement[]));
+
+      const submit = form.querySelector(".contact-form__submit");
+      if (submit) submit.textContent = sent.submitLabel ?? prototypes.dataset.defaultSubmit ?? "";
+      form.setAttribute("data-msg-success", sent.successMessage ?? prototypes.dataset.defaultSuccess ?? "");
+      form.toggleAttribute("data-own-success", Boolean(sent.successMessage));
+      form.setAttribute("data-check-fields", JSON.stringify(fields));
+      shownForms += 1;
+    }
+    return shownForms;
+  }
+
+  /** v3.27.2: the page's first contact form at the top of the window; a form switched off: its section. */
+  function scrollToContactForm() {
+    const form = document.querySelector(CONTACT_FORM);
+    const target = form && shown(form) ? form : form?.closest(SECTION);
+    if (target) scrollToElement(target, "start");
+  }
+
   function readyMessage() {
     return {
       type: "factory:ready",
@@ -283,7 +420,8 @@ const texts = JSON.stringify(t.editorPanel);
       // v3.26: "marks-all" (every word text takes bold and italic), "inline-live" (the page shows a change at once: the
       // editor need not reload it after saving).
       // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll"],
+      // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -654,6 +792,9 @@ const texts = JSON.stringify(t.editorPanel);
         if (sheet !== null) showCustomCss(message.scope, sheet);
         post(reply);
       }
+
+      if (message?.type === "factory:contact-form") post({ type: "factory:contact-form-applied", forms: showContactForm(message.form) });
+      if (message?.type === "factory:focus-form") scrollToContactForm();
 
       if (message?.type === "factory:texts") texts = message.sections;
     });

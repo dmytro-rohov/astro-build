@@ -2,8 +2,8 @@
 // against them, and the form as before 3.8 when a site has no list.
 import { describe, expect, test } from "vitest";
 import { loadSite, SiteValidationError } from "../../src/site/loader";
-import { checkSubmission } from "../../src/lib/contact/checkSubmission";
-import { autocompleteOf, DEFAULT_FIELDS, fieldsOf, type FormField } from "../../src/lib/contact/fields";
+import { checkSubmission, isHoneypotFilled } from "../../src/lib/contact/checkSubmission";
+import { autocompleteOf, DEFAULT_FIELDS, fieldsOf, FORM_DOM_IDS, formProblems, RESERVED_FIELD_IDS, type FormField } from "../../src/lib/contact/fields";
 import pl from "../../src/i18n/dictionaries/pl";
 import en from "../../src/i18n/dictionaries/en";
 import { demoSite, writeSite } from "./helpers";
@@ -125,6 +125,50 @@ describe("the schema", () => {
   });
 });
 
+describe("v3.27.2: the text once sent, the honeypot, the challenge's fields", () => {
+  test("successMessage: one line of at most 200 characters, trimmed", () => {
+    expect(issuesFor(withForm({ successMessage: "  Dziękujemy! Odezwiemy się w ciągu jednego dnia roboczego.  " }))).toEqual([]);
+    expect(issuesFor(withForm({ fields: quote, successMessage: "x".repeat(200) }))).toEqual([]);
+    expect(issuesFor(withForm({ successMessage: "x".repeat(201) })).join("\n")).toMatch(/contact\.form\.successMessage: Too big/);
+    expect(issuesFor(withForm({ successMessage: "Dziękujemy!\nDo usłyszenia." })).join("\n")).toContain("contact.form.successMessage: Must be a single line");
+    expect(issuesFor(withForm({ successMessage: "   " })).join("\n")).toMatch(/contact\.form\.successMessage: Too small/);
+  });
+
+  test("the honeypot: contact_hp of the form, or website of a page built before; empty or spaces is no bot", () => {
+    const data = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
+    expect(isHoneypotFilled(data({ contact_hp: "http://spam.example" }))).toBe(true);
+    expect(isHoneypotFilled(data({ website: "http://spam.example" }))).toBe(true);
+    expect(isHoneypotFilled(data({ contact_hp: "  ", website: "" }))).toBe(false);
+    expect(isHoneypotFilled(data({ name: "Anna" }))).toBe(false);
+  });
+
+  test("no field takes the honeypot's name or id, nor the challenge's fields", () => {
+    expect(RESERVED_FIELD_IDS).toEqual(expect.arrayContaining(["website", "contact_hp", "challenge", "nonce"]));
+    expect(FORM_DOM_IDS).toContain("contact-hp");
+    const issues = issuesFor(withForm({
+      fields: [
+        { id: "email", type: "email", label: "E-mail", required: true },
+        { id: "challenge", type: "text", label: "Wyzwanie" },
+        { id: "nonce", type: "number", label: "Liczba" },
+        { id: "hp", type: "text", label: "Moc" },
+      ],
+    })).join("\n");
+    expect(issues).toContain('contact.form.fields[1].id: "challenge" is used by the form itself');
+    expect(issues).toContain('contact.form.fields[2].id: "nonce" is used by the form itself');
+    expect(issues).toContain('contact.form.fields[3].id: Field id "hp" clashes with an id the form already renders');
+  });
+
+  test("formProblems: the fields' rules together, with their paths (the schema's and the editor bridge's check)", () => {
+    expect(formProblems({ fields: quote })).toEqual([]);
+    expect(formProblems({})).toEqual([]);
+    expect(formProblems({ fields: [{ id: "note", type: "text", label: "Uwagi", required: false, width: "full", options: ["a", "b"] }] })).toEqual([
+      { path: ["fields", 0, "options"], message: "Only a select has options." },
+      { path: ["fields"], message: "Add a required email or tel field: the reply has to reach the visitor." },
+    ]);
+    expect(formProblems({ enabled: false, fields: [{ id: "note", type: "text", label: "Uwagi", required: false, width: "full" }] })).toEqual([]);
+  });
+});
+
 const form = (values: Record<string, string>) => {
   const data = new FormData();
   for (const [key, value] of Object.entries(values)) data.append(key, value);
@@ -211,4 +255,12 @@ describe("the submission", () => {
     expect(result.success && result.data.replyTo).toBeUndefined();
     expect(result.success && result.data.name).toBe("Ola");
   });
+});
+
+test("v3.27.2: the form service's challenge only when a remote site asks for it (contact.challenge)", () => {
+  const remote = { mode: "remote", endpoint: "https://forms.example.com/v1/submit" };
+  expect(issuesFor((site) => { site.contact = { ...remote, challenge: true }; })).toEqual([]);
+  expect(issuesFor((site) => { site.contact = remote; })).toEqual([]);
+  // A local site has no form service to ask.
+  expect(issuesFor((site) => { site.contact = { mode: "local", challenge: true }; }).length).toBeGreaterThan(0);
 });

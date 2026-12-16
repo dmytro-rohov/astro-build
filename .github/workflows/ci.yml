@@ -56,6 +56,10 @@ jobs:
       - name: Editor preview bridge
         run: npm run test:bridge
 
+      # Its own build (the demo in remote mode, .generated/remote-e2e): the form service's challenge.
+      - name: Remote contact form and the form service's challenge
+        run: npm run test:contact-remote
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
