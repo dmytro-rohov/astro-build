@@ -1,6 +1,7 @@
 // v3.28 Mytko Factory Analytics, checked on the network (npm run test:consent, the factory analytics site): nothing is
 // sent and nothing is kept before the visitor allows analytics; after "accept" a page view starts the session and clicks
 // follow (coarse: never a number or an address); after "reject" nothing more is sent and the tab's session id is gone.
+// v3.28.1: the reviewed texts in the banner and on the privacy page.
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
@@ -29,6 +30,8 @@ test("before a decision: the banner asks about Mytko Factory, nothing is sent, n
   await page.waitForLoadState("networkidle");
   await expect(page.locator("[data-cookie-consent]")).toBeVisible();
   await expect(page.locator("[data-cookie-consent]")).toHaveAttribute("data-consent-scope", /analytics:Mytko Factory/);
+  // v3.28.1: the analytics category's text names the collector plainly (the sentence says what it is), like the scope.
+  await expect(page.locator("[data-consent-choices]")).toContainText("Visit statistics (Mytko Factory) help us understand how the website is used.");
   await page.locator("[data-embed-load]").first().click();
   await page.waitForTimeout(2500);
   expect(net.bodies).toEqual([]);
@@ -89,6 +92,15 @@ test("one visit: home, contact, blog, back, reload are five page views of one se
   expect(views.map((event) => event.p)).toEqual(["/", "/contact", "/blog", "/contact", "/contact"]);
   expect(views.filter((event) => event.n === 1)).toHaveLength(1);
   expect(new Set(net.bodies.map((body) => body.sid)).size).toBe(1);
+});
+
+test("the privacy page (v3.28.1): the reviewed paragraph and the IP address only on the fly, no server logs", async ({ page }) => {
+  await page.goto("/privacy");
+  const main = page.locator("main");
+  await expect(main).toContainText("Art. 399 of the Polish Electronic Communications Law");
+  await expect(main).toContainText("We keep detailed records for 180 days");
+  await expect(main).toContainText("processes your IP address only on the fly");
+  await expect(main).not.toContainText("Our hosting provider also records technical data");
 });
 
 test.describe("the collector's endpoint down", () => {

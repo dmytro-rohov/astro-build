@@ -51,6 +51,12 @@ export type ConsentPlan = {
 };
 
 /**
+ * v3.28: Mytko Factory Analytics as a provider of the analytics category, the same name in every language: in the scope
+ * (a stored choice stays valid) and in the category's text ("Visit statistics (Mytko Factory)").
+ */
+export const FACTORY_ANALYTICS_PROVIDER = "Mytko Factory";
+
+/**
  * The site's consent plan. `analytics`: the analytics providers asked about (src/config/analytics.ts
  * analyticsProviders: Google Analytics, v3.28 Mytko Factory), or true for Google Analytics alone (before 3.28).
  */
@@ -74,6 +80,27 @@ export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog
     ...(consent.title ? { title: consent.title } : {}),
     ...(consent.description ? { description: consent.description } : {}),
   };
+}
+
+/** Whether the site asks about analytics alone (no embeds, no marketing). */
+export const analyticsOnly = (plan: Pick<ConsentPlan, "uses">) => plan.uses.length === 1 && plan.uses[0].category === "analytics";
+
+/** v3.28.1: whether the only thing the site asks about is Mytko Factory Analytics (no Google Analytics, no embeds). */
+export const onlyFactoryAnalytics = (plan: Pick<ConsentPlan, "uses">) =>
+  analyticsOnly(plan) && plan.uses[0].providers.length === 1 && plan.uses[0].providers[0] === FACTORY_ANALYTICS_PROVIDER;
+
+/**
+ * The banner's text: the site's own (consent.description), else the one for analytics alone (v3.28.1: Mytko Factory
+ * alone counts visits without cookies, `descriptionFactory`; with Google Analytics its cookies), else the one for
+ * several categories.
+ */
+export function bannerDescription(
+  plan: Pick<ConsentPlan, "uses" | "description">,
+  texts: { description: string; descriptionFactory: string; descriptionMany: string },
+): string {
+  if (plan.description) return plan.description;
+  if (onlyFactoryAnalytics(plan)) return texts.descriptionFactory;
+  return analyticsOnly(plan) ? texts.description : texts.descriptionMany;
 }
 
 /** The scope text of some uses: "category:provider,provider" entries joined by "|". */

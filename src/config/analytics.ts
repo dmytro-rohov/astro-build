@@ -3,8 +3,9 @@
  * in the environment overrides it, e.g. for test builds).
  * Without a valid ID analytics is disabled. v3.27: whether the consent banner is shown is decided by
  * src/site/consent.ts (analytics is one of its categories); the choice lives in scripts/consent.ts.
- * Imports only "virtual:site/analytics", so it is safe in browser scripts.
+ * Imports only "virtual:site/analytics" and the pure src/site/consent.ts, so it is safe in browser scripts.
  */
+import { FACTORY_ANALYTICS_PROVIDER } from "@/site/consent";
 import { factory, gaId } from "virtual:site/analytics";
 
 const measurementId = gaId.trim();
@@ -22,5 +23,5 @@ export const analyticsProviders = (): string[] => [
   ...(ANALYTICS_CONFIG.factory?.mode === "consent" ? [FACTORY_ANALYTICS_PROVIDER] : []),
 ];
 
-/** The provider's name in the consent banner and on the privacy page. */
-export const FACTORY_ANALYTICS_PROVIDER = "Mytko Factory";
+/** The provider's name in the consent banner and its scope (defined in src/site/consent.ts). */
+export { FACTORY_ANALYTICS_PROVIDER };

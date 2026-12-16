@@ -14,18 +14,22 @@
  * a switch per category (none on by default, "necessary" shown as always on); Reject and Accept keep the same
  * weight. consent.position, consent.tone, consent.title and consent.description change its place, colors and
  * texts, never its choices. The plan rides in data attributes, for scripts/consent.ts.
+ *
+ * v3.28.1: a site whose only optional use is Mytko Factory Analytics says it counts visits without cookies
+ * (cookies.descriptionFactory). In the analytics category's text the collector keeps its plain name ("Visit statistics
+ * (Mytko Factory)"): the sentence already says what it is.
  */
 import { analyticsProviders } from "@/config/analytics";
 import { format, t } from "@/i18n";
-import { consentPlan } from "@/site/consent";
+import { analyticsOnly, bannerDescription, consentPlan } from "@/site/consent";
 import { site } from "virtual:site";
 
 const plan = consentPlan(site, analyticsProviders());
 const choosable = plan.uses;
 const many = choosable.length > 1;
-const onlyAnalytics = choosable.length === 1 && choosable[0].category === "analytics";
+const onlyAnalytics = analyticsOnly(plan);
 const title = plan.title ?? (onlyAnalytics ? t.cookies.title : t.cookies.titleMany);
-const description = plan.description ?? (onlyAnalytics ? t.cookies.description : t.cookies.descriptionMany);
+const description = bannerDescription(plan, t.cookies);
 const names = { functional: t.cookies.functional, analytics: t.cookies.analytics, marketing: t.cookies.marketing };
 const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analyticsText, marketing: t.cookies.marketingText };
 ---

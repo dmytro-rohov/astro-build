@@ -227,6 +227,8 @@ export const en = {
     save: "Save my choice",
     titleMany: "Your privacy choices",
     descriptionMany: "This website can use optional technologies: they stay off until you allow them. You can change your choice at any time under Cookie settings.",
+    /** v3.28.1: the banner's text when the only optional use is Mytko Factory Analytics (no cookies, no Google). */
+    descriptionFactory: "With your consent we count visits to this website (Mytko Factory statistics, without cookies). Nothing starts until you accept.",
     categories: "Categories",
     necessary: "Necessary (always on)",
     necessaryText: "What the website needs to work, like remembering this choice. They cannot be switched off.",
@@ -329,6 +331,8 @@ export const en = {
       formDataText: "When you use the contact form, we process the data you enter in it:",
       noFormText: "This website has no contact form. When you write to us or call us, we process only the data you give us.",
       serverLogsText: "Our hosting provider also records technical data (IP address, date and time of the request) for security reasons.",
+      /** v3.28.1: site.privacy.ipOnTheFly: the host uses visitors' IP addresses only on the fly, it keeps no visit logs. */
+      ipText: "The server that displays this website processes your IP address only on the fly, to deliver the page and protect it against abuse (request limits). We do not store the address. The legal basis is our legitimate interest in the website's security (Art. 6(1)(f) GDPR).",
       purposeHeading: "Purpose and legal basis",
       purposeText: "We use the data to reply to your message and to keep the website secure, on the basis of our legitimate interest (Art. 6(1)(f) GDPR) and of taking steps at your request before entering into a contract (Art. 6(1)(b) GDPR).",
       processorsHeading: "Who processes the data on our behalf",
@@ -342,7 +346,7 @@ export const en = {
       cookiesHeading: "Cookies and analytics",
       cookiesText: "Optional analytics cookies (Google Analytics) are used only after you give consent. You can change or withdraw your consent at any time.",
       noCookiesText: "This website does not use analytics or advertising cookies. A small entry in your browser storage may remember your cookie choice.",
-      factoryAnalyticsText: "With your consent, this website counts visits for its owner with Mytko Factory Analytics: the pages viewed, where a visit came from and clicks such as a phone number or a sent contact form. No cookies are set: a random identifier kept only in this browser tab joins the pages of one visit. Your IP address and browser details are not stored and nothing identifies you across websites. Mytko processes this data on behalf of the website's owner and keeps the detailed records for up to 13 months.",
+      factoryAnalyticsText: "With your consent, this website counts visits for its owner using Mytko Factory Analytics: the pages viewed, where the visit came from (referring site, campaign parameters), device type and clicks, e.g. on the phone number or a form submission (without the message content). No cookies are stored: a random identifier kept only in this browser tab links the pages of one visit and disappears when the tab is closed. Your IP address and full browser data are not stored, and nothing links your visits across different websites. The legal basis is your consent (Art. 6(1)(a) GDPR and Art. 399 of the Polish Electronic Communications Law); you can withdraw it at any time in the cookie settings, without affecting earlier processing. Mytko Factory (Dmytro Rohov, Wrocław, Poland) processes this data on behalf of the website owner on servers in the EU. We keep detailed records for 180 days and daily summary statistics, without any identifier, for 25 months; in encrypted backups the data may remain up to 6 months longer. Because the statistics do not let us recognise you, a request about your data should say when you visited and which pages.",
       embedsText: "Some pages show content from {providers} (maps, booking or video). It loads only after you click it; from then on the provider receives your IP address and may set its own cookies under its own privacy policy.",
       aiText: "The texts and layout of this website were prepared with the help of artificial intelligence in Mytko Factory.",
       updated: "Last updated: {date}",

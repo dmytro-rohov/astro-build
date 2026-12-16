@@ -15,6 +15,7 @@ import {
   formDataLabels,
   hasContactForm,
   processorDetails,
+  serverDataTexts,
 } from "../../src/site/privacy";
 import { demoSite, writeSite } from "./helpers";
 
@@ -44,6 +45,7 @@ describe("the privacy block", () => {
   test("is optional and takes the Factory's processors, server logs and the AI flag", () => {
     expect(issuesFor(() => {})).toEqual([]);
     expect(issuesFor((site) => (site.privacy = { processors: FACTORY_PROCESSORS, serverLogDays: 14, aiAssisted: true }))).toEqual([]);
+    expect(issuesFor((site) => (site.privacy = { processors: FACTORY_PROCESSORS, ipOnTheFly: true, aiAssisted: true }))).toEqual([]);
     expect(issuesFor((site) => (site.privacy = {}))).toEqual([]);
   });
 
@@ -54,6 +56,8 @@ describe("the privacy block", () => {
     expect(PrivacySchema.safeParse({ serverLogDays: 0 }).success).toBe(false);
     expect(PrivacySchema.safeParse({ serverLogDays: 7.5 }).success).toBe(false);
     expect(PrivacySchema.safeParse({ aiAssisted: "yes" }).success).toBe(false);
+    expect(PrivacySchema.safeParse({ ipOnTheFly: "yes" }).success).toBe(false);
+    expect(PrivacySchema.safeParse({ ipOnTheFly: false }).success).toBe(true);
     expect(PrivacySchema.safeParse({ cookies: true }).success).toBe(false);
   });
 });
@@ -94,6 +98,20 @@ test("a processor's line and the days of the server logs in the site's language"
   expect(daysIn("ru", 2)).toBe("2 дня");
 });
 
+// v3.28.1: the server's use of IP addresses in the data section.
+describe("what the page says about IP addresses", () => {
+  const texts = pl.pages.privacy;
+  test("the hosting's logs with serverLogDays, as before", () => {
+    expect(serverDataTexts({ privacy: { serverLogDays: 14 } }, texts)).toEqual([texts.serverLogsText]);
+  });
+
+  test("the IP address only on the fly only with ipOnTheFly", () => {
+    expect(serverDataTexts({ privacy: { ipOnTheFly: true } }, texts)).toEqual([texts.ipText]);
+    expect(texts.ipText).toContain("tylko na bieżąco");
+    for (const site of [{}, { privacy: {} }, { privacy: { ipOnTheFly: false } }]) expect(serverDataTexts(site, texts)).toEqual([]);
+  });
+});
+
 describe("the AI marking", () => {
   test("only an AI-assisted site gets the meta tag and the structured data's digitalSourceType", () => {
     expect(aiMetaOf({ privacy: { aiAssisted: true } })).toEqual({ name: "ai-generated", content: "text; Mytko Factory" });
@@ -113,6 +131,19 @@ describe("the AI marking", () => {
       expect(texts.aiText, lang).toContain("Mytko Factory");
       expect(texts.serverLogsRetentionText, lang).toContain("{days}");
       expect(Object.values(texts).join(" "), lang).not.toMatch(/\u2014|\b30\b/);
+    }
+  });
+
+  test("v3.28.1: every language has the reviewed analytics paragraph and the IP text, with the same facts", () => {
+    for (const lang of availableLanguages) {
+      const texts = getDictionary(lang).pages.privacy;
+      // Who processes, where the legal basis comes from, how long (180 days, 25 months, backups 6 months longer).
+      for (const fact of ["Mytko Factory Analytics", "Dmytro Rohov", "399", "180", "25", "6"]) {
+        expect(texts.factoryAnalyticsText, `${lang}: ${fact}`).toMatch(new RegExp(`(^|\\D)${fact}(\\D|$)`));
+      }
+      expect(texts.factoryAnalyticsText, lang).not.toMatch(/13/);
+      expect(texts.ipText, lang).toContain("IP");
+      expect(texts.ipText, lang).toMatch(/6/);
     }
   });
 });
