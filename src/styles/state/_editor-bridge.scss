@@ -573,4 +573,258 @@
       transition: none;
     }
   }
+
+  // v3.27.3: placing a new section (factory:place). One layer over the page, at its top left, the bridge placing every
+  // box in it in document coordinates: an outline inside each visible section and a slot on the line after it. In the
+  // Factory's own colors on every site: a dark dash over a white line (an outline), a dark pill with a white rim (a slot)
+  // read on light and dark sections alike. Under the editor's panel and its button (a tab), over everything of the site.
+  .editor-place {
+    position: absolute;
+    z-index: 2147483000;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .editor-place__outline {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid rgb(255 255 255 / 85%);
+    border-radius: 0.5rem;
+    outline: 2px dashed #0b110d;
+    outline-offset: -2px;
+    pointer-events: none;
+  }
+
+  // A slot: a button whose middle line is the boundary between two sections; pointed at, focused or dragged over it
+  // lights (solid lime, a little taller). Phones and tablets: taller, for a finger.
+  .editor-place__slot {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    margin: 0;
+    padding: 0 1rem;
+    border: 2px dashed #b7e34d;
+    border-radius: 999px;
+    background: rgb(11 17 13 / 88%);
+    color: #edf4ee;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 85%), 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: height 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    touch-action: manipulation;
+
+    &:hover,
+    &:focus-visible,
+    &.is-lit {
+      height: 2.75rem;
+      border-style: solid;
+      border-color: #0b110d;
+      background: #b7e34d;
+      color: #142006;
+    }
+
+    // The keyboard's focus: a white ring and a dark one around it, on any site.
+    &:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 7px #0b110d;
+    }
+
+    svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+  }
+
+  .editor-place__slot-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .editor-place__slot {
+      height: 2.75rem;
+
+      &:hover,
+      &:focus-visible,
+      &.is-lit {
+        height: 3.25rem;
+      }
+    }
+  }
+
+  // The card: fixed at the bottom middle of the window (at most 28rem, a phone's width less its gutters), at its top
+  // while the lit slot is in the window's lower part (.is-top); the bridge moves its sides beside the editor's open
+  // panel (a tab). Its grip and words are what is dragged (no scrolling by a finger there), its cancel button apart.
+  .editor-place-card {
+    position: fixed;
+    z-index: 2147483647;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 28rem;
+    margin-inline: auto;
+    padding: 0.375rem;
+    border: 1px solid #2f3e31;
+    border-radius: 0.875rem;
+    background: #0b110d;
+    color: #edf4ee;
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 10%);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: left;
+
+    &:focus-visible {
+      outline: 3px solid #79bf55;
+      outline-offset: 2px;
+    }
+
+    &.is-top {
+      top: calc(1rem + env(safe-area-inset-top, 0px));
+      bottom: auto;
+    }
+
+    &.is-dragging {
+      opacity: 0.6;
+    }
+  }
+
+  .editor-place-card__drag {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+    border-radius: 0.625rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+
+    &:hover {
+      background: #111813;
+    }
+
+    svg {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+      color: #b7e34d;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+  }
+
+  .editor-place-card__texts {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .editor-place-card__title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .editor-place-card__hint {
+    color: #98a49a;
+    overflow-wrap: anywhere;
+  }
+
+  .editor-place-card__cancel {
+    flex: none;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0 0.875rem;
+    border: 1px solid #2f3e31;
+    border-radius: 0.5rem;
+    background: #111813;
+    color: #edf4ee;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #1a241d;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #79bf55;
+      outline-offset: 2px;
+    }
+  }
+
+  // While the card is dragged: a small copy of it over the pointer (the bridge moves it).
+  .editor-place-ghost {
+    position: fixed;
+    z-index: 2147483647;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: min(18rem, calc(100vw - 1rem));
+    padding: 0.5rem 0.875rem 0.5rem 0.625rem;
+    border: 2px solid #b7e34d;
+    border-radius: 999px;
+    background: #0b110d;
+    color: #edf4ee;
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 40%);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      color: #b7e34d;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .editor-place__slot {
+      transition: none;
+    }
+  }
 }

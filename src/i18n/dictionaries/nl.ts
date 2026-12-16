@@ -356,5 +356,6 @@ export default {
     plainOnly: "Dit veld bevat gegevens (getal, prijs, tijd): geen vet of cursief.",
     done: "Klaar",
     resize: "Sleep om de breedte van het paneel te wijzigen",
+    placeAfter: "na de sectie {section}",
   },
 } satisfies Dictionary;

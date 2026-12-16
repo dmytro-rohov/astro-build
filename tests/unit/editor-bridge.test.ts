@@ -4,6 +4,7 @@ import {
   popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
 import { customCssUpdate, panelShift, parseContactForm, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
+import { PLACE_TEXT_MAX, autoScrollStep, nearestSlot, parsePlaceTexts, placeSlots, slotLabel } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -454,5 +455,86 @@ describe("v3.27.2 the contact form shown live", () => {
     expect(parseEditorMessage({ type: "factory:contact-form" })).toBeUndefined();
     expect(parseEditorMessage({ type: "factory:focus-form" })).toEqual({ type: "factory:focus-form" });
     expect(parseEditorMessage({ type: "factory:contact-form-applied", forms: 1 })).toBeUndefined();
+  });
+});
+
+describe("v3.27.3 placing a new section", () => {
+  const place = { title: "Godziny otwarcia", hint: "Przeciągnij kartę na miejsce albo wybierz je.", slot: "Wstaw tutaj", cancel: "Anuluj" };
+
+  test("factory:place: the four texts trimmed, null ends placing, keys it does not know left out", () => {
+    expect(parseEditorMessage({ type: "factory:place", place })).toEqual({ type: "factory:place", place });
+    expect(parseEditorMessage({ type: "factory:place", place: { ...place, title: "  Godziny otwarcia ", extra: "x" } })).toEqual({ type: "factory:place", place });
+    expect(parseEditorMessage({ type: "factory:place", place: null })).toEqual({ type: "factory:place", place: null });
+    // At their limits.
+    const longest = { title: "t".repeat(PLACE_TEXT_MAX.title), hint: "h".repeat(PLACE_TEXT_MAX.hint), slot: "s".repeat(PLACE_TEXT_MAX.slot), cancel: "c".repeat(PLACE_TEXT_MAX.cancel) };
+    expect(parsePlaceTexts(longest)).toEqual(longest);
+    expect(PLACE_TEXT_MAX).toEqual({ title: 80, hint: 160, slot: 40, cancel: 40 });
+  });
+
+  test("a bad text drops the whole message: missing, empty, too long, more than one line, invisible characters", () => {
+    const refused: unknown[] = [
+      undefined, "place", [], {}, 3,
+      { ...place, title: undefined },
+      { ...place, hint: 7 },
+      { ...place, slot: "" },
+      { ...place, cancel: "   " },
+      { ...place, title: "t".repeat(81) },
+      { ...place, hint: "h".repeat(161) },
+      { ...place, slot: "s".repeat(41) },
+      { ...place, cancel: "c".repeat(41) },
+      { ...place, hint: "Przeciągnij\nkartę" },
+      { ...place, title: "Godziny\r" + "otwarcia" },
+      { ...place, slot: "Wstaw\u202etutaj" },
+      { ...place, cancel: "Anuluj\u200b" },
+      { ...place, title: "Godziny\u0000" },
+    ];
+    for (const value of refused) {
+      expect(parsePlaceTexts(value), JSON.stringify(value)).toBeUndefined();
+      expect(parseEditorMessage({ type: "factory:place", place: value }), JSON.stringify(value)).toBeUndefined();
+    }
+    // The page's answers are not the editor's messages.
+    expect(parseEditorMessage({ type: "factory:place-at", after: "hero", page: "/" })).toBeUndefined();
+    expect(parseEditorMessage({ type: "factory:place-cancel" })).toBeUndefined();
+  });
+
+  test("slots: one after every visible section, none before the first, on the boundary, after the last just below it", () => {
+    const boxes = [
+      { id: "hero", top: 0, bottom: 600, left: 0, width: 1200 },
+      { id: "about", top: 600, bottom: 1100, left: 0, width: 1200 },
+      // A gap (a hidden section's margin, a divider): the middle of it.
+      { id: "faq", top: 1140, bottom: 1500.4, left: 0, width: 1200 },
+    ];
+    expect(placeSlots(boxes)).toEqual([
+      { after: "hero", y: 600, left: 12, width: 1176 },
+      { after: "about", y: 1120, left: 12, width: 1176 },
+      { after: "faq", y: 1524, left: 12, width: 1176 },
+    ]);
+    expect(placeSlots(boxes, { inset: 20, below: 30 })[2]).toEqual({ after: "faq", y: 1530, left: 20, width: 1160 });
+    expect(placeSlots([{ id: "narrow", top: 10, bottom: 20, left: 100, width: 16 }])).toEqual([{ after: "narrow", y: 44, left: 108, width: 0 }]);
+    expect(placeSlots([])).toEqual([]);
+  });
+
+  test("the slot nearest to the pointer, the page scrolled near the window's edges", () => {
+    const slots = [{ y: 600 }, { y: 1120 }, { y: 1524 }];
+    expect(nearestSlot(slots, 0)).toBe(0);
+    expect(nearestSlot(slots, 859)).toBe(0);
+    expect(nearestSlot(slots, 861)).toBe(1);
+    expect(nearestSlot(slots, 5000)).toBe(2);
+    expect(nearestSlot([], 100)).toBe(-1);
+
+    expect(autoScrollStep(400, 800)).toBe(0);
+    expect(autoScrollStep(64, 800)).toBe(0);
+    expect(autoScrollStep(736, 800)).toBe(0);
+    expect(autoScrollStep(32, 800)).toBe(-9);
+    expect(autoScrollStep(0, 800)).toBe(-18);
+    expect(autoScrollStep(-50, 800)).toBe(-18);
+    expect(autoScrollStep(768, 800)).toBe(9);
+    expect(autoScrollStep(900, 800)).toBe(18);
+    expect(autoScrollStep(740, 800, { edge: 120, max: 10 })).toBe(5);
+  });
+
+  test("a slot's name: its words and the section it follows", () => {
+    expect(slotLabel("Wstaw tutaj", "po sekcji {section}", "O nas")).toBe("Wstaw tutaj: po sekcji O nas");
+    expect(slotLabel("Put it here", "after {section}", "hero")).toBe("Put it here: after hero");
   });
 });

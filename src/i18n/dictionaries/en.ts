@@ -379,6 +379,8 @@ export const en = {
     plainOnly: "This field holds data (a number, price or time): no bold or italic.",
     done: "Done",
     resize: "Drag to change the panel's width",
+    /** v3.27.3: the second half of a slot's name while a new section is placed ("Put it here: after About us"). */
+    placeAfter: "after {section}",
   },
 };
 

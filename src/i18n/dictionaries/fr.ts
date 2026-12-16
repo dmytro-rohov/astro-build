@@ -356,5 +356,6 @@ export default {
     plainOnly: "Ce champ contient des données (nombre, prix, heure) : sans gras ni italique.",
     done: "Terminé",
     resize: "Faites glisser pour changer la largeur du panneau",
+    placeAfter: "après la section {section}",
   },
 } satisfies Dictionary;

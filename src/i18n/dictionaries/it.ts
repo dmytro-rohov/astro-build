@@ -356,5 +356,6 @@ export default {
     plainOnly: "Questo campo contiene dati (numero, prezzo, ora): senza grassetto né corsivo.",
     done: "Fatto",
     resize: "Trascina per cambiare la larghezza del pannello",
+    placeAfter: "dopo la sezione {section}",
   },
 } satisfies Dictionary;
