@@ -268,7 +268,7 @@ const formContract = {
     fields: ["challenge", "nonce"],
     proof: "nonce: the smallest integer from 0 whose SHA-256 of the UTF-8 \"<token>:<nonce>\" has at least difficulty leading zero bits",
     maxDifficulty: MAX_DIFFICULTY,
-    when: "remote mode only; fetched at the visitor's first touch of the form, a new one after every answer; without an answer the form goes without both fields",
+    when: "remote mode with contact.challenge true only (a service without challenges is never asked); fetched at the visitor's first touch of the form, a new one after every answer; without an answer the form goes without both fields",
   },
   patterns: { id: FIELD_ID.source, tel: TEL.source, email: EMAIL.source, date: DATE.source, number: NUMBER.source },
   autocomplete: { tokens: AUTOCOMPLETE_TOKENS, byId: AUTOCOMPLETE_BY_ID },

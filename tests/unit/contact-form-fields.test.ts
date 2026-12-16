@@ -256,3 +256,11 @@ describe("the submission", () => {
     expect(result.success && result.data.name).toBe("Ola");
   });
 });
+
+test("v3.27.2: the form service's challenge only when a remote site asks for it (contact.challenge)", () => {
+  const remote = { mode: "remote", endpoint: "https://forms.example.com/v1/submit" };
+  expect(issuesFor((site) => { site.contact = { ...remote, challenge: true }; })).toEqual([]);
+  expect(issuesFor((site) => { site.contact = remote; })).toEqual([]);
+  // A local site has no form service to ask.
+  expect(issuesFor((site) => { site.contact = { mode: "local", challenge: true }; }).length).toBeGreaterThan(0);
+});

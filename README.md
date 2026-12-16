@@ -1022,7 +1022,9 @@ and `isHoneypotFilled` takes both names; `form-contract.json` has `honeypotField
 
 The request comes from the site's origin (`Origin` header): allow it with CORS and reject other origins.
 
-**The challenge (v3.27.2)**: an invisible check without cookies or third parties (`src/lib/contact/challenge.ts`). At
+**The challenge (v3.27.2)**: an invisible check without cookies or third parties (`src/lib/contact/challenge.ts`),
+only for a site that asks for it (`contact.challenge: true` in remote mode; a form service without challenges, such as
+a third-party one, is never asked). At
 the visitor's first touch of a field (focus or input, not on load) the form asks `GET <origin of the endpoint>/v1/challenge?site=<siteId>`
 (no credentials; `connect-src` already allows the service's origin) and expects `200 { "token": "<opaque>",
 "difficulty": <bits> }` (14 in production; the form solves at most 24). It finds the smallest whole `nonce` from 0
@@ -1642,8 +1644,9 @@ v3.27.2: the contact form in the editor's "Formularz" tab shows live (`factory:c
 preview build's templates, the button, the text once sent, off and on; `factory:focus-form`; [Contact form
 live](#contact-form-live-v3272)). The site's own text once the message is sent (`contact.form.successMessage`, at most
 200 characters, also on `/contact/sent`) wins over the server's. The honeypot is `contact_hp` with a label that says to
-leave it empty (autofill filled `website` in; a filled `website` still counts). A remote form solves the form service's
-challenge and sends `challenge` and `nonce` ([the challenge](#contact-api-contract-for-the-shared-form-service)).
+leave it empty (autofill filled `website` in; a filled `website` still counts). A remote form whose site sets
+`contact.challenge: true` solves the form service's challenge and sends `challenge` and `nonce` ([the
+challenge](#contact-api-contract-for-the-shared-form-service)); without it the form asks nothing.
 `contact_hp`, `challenge` and `nonce` are reserved field ids, and no field may be `hp` (its DOM id would be the
 honeypot's). Existing sites build unchanged; sites that set `successMessage` should ask for `"engine": "^3.27.2"`.
 

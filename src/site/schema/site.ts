@@ -518,6 +518,10 @@ const SiteBase = z
         z.strictObject({
           mode: z.literal("remote").describe("Static site; the form posts to a shared form service."),
           endpoint: HttpsUrl.describe("Form service URL (see the contact API contract in the README)."),
+          challenge: z
+            .boolean()
+            .optional()
+            .describe("v3.27.2: the form asks the form service for its invisible check (GET <origin of the endpoint>/v1/challenge?site=<siteId>) at the visitor's first touch of a field and sends it (challenge, nonce). Only for a service that has it; without it the form makes no such request."),
           form: ContactFormSchema.optional(),
         }),
       ])
