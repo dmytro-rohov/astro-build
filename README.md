@@ -1289,7 +1289,11 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
   the site's own button CSS live (a constructed sheet, refused CSS answered with its problems, removed). v3.27.2:
   the contact form live (fields added, removed, reordered, typed values kept, the button's words, the text once sent,
   the form's own check on the new fields, a refused form not shown, off and on), the preview scrolled to the form;
-  without the variable: no templates in the form
+  without the variable: no templates in the form. v3.27.3: placing a new section (an outline in each visible section,
+  a slot after each one on the boundary and none before the first, nothing in `<main>` changed, the card focused and
+  named, clicks on the page doing nothing, the slots following a new order, a slot chosen by a click and by Tab and
+  Enter, Escape, the cancel button, `null`, the card dragged onto a slot, a press and a drop on the card choosing
+  nothing, the page scrolled near the edge, a phone's width); without the variable: none of its code in the build
 - **site** (`SITE_SMOKE=1`, any `SITE_DIR`) — one `<h1>` and valid JSON-LD per page,
   nothing overflows and no section container collapses at 320/768/1440 px, axe clean;
   used by the catalog and fixture tests
@@ -1389,6 +1393,9 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | editor → preview | `{ type: "factory:contact-form", form: { enabled, fields?, submitLabel?, successMessage? } }` | v3.27.2: the "Formularz" tab's `contact.form` shown live, without a rebuild ([Contact form live](#contact-form-live-v3272)). Checked with the schema's rules first (`parseContactForm`: every value as `contact.form` takes it, then `formProblems`); a form the schema would refuse is dropped and not answered |
 | preview → editor | `{ type: "factory:contact-form-applied", forms }` | v3.27.2: after every contact-form message the page shows: how many forms of the page show it (`0`: a page without a form, also a site built with the form off: the change shows after the next build) |
 | editor → preview | `{ type: "factory:focus-form" }` | v3.27.2: the frame's own window scrolls to the page's first contact form, its top under the sticky header (a form switched off: its section); no highlight |
+| editor → preview | `{ type: "factory:place", place: { title, hint, slot, cancel } }` | v3.27.3: placing a new section ([Placing a new section](#placing-a-new-section-v3273)): every visible section outlined, a slot after each one, the card at the bottom of the window. The texts in the client's language: `title` the new section's name on the card (1 to 80 characters), `hint` the line under it (1 to 160), `slot` every slot's words (1 to 40), `cancel` the card's button (1 to 40); each trimmed, one line, no invisible characters (`parsePlaceTexts`), else the message is dropped. Sent again while placing, the new texts replace the old ones. `place: null` ends placing, without an answer. Only while the editor drives the page (in a tab: the panel open) |
+| preview → editor | `{ type: "factory:place-at", after, page }` | v3.27.3: the client chose a slot (the card dropped on it, a click, Enter or Space): `after` is the id of the section the new one follows (never before the first section), `page` the page's path (`/`, `/contact`); placing ends |
+| preview → editor | `{ type: "factory:place-cancel" }` | v3.27.3: the client left placing (the card's cancel button, Escape, in a tab the panel closed); placing ends |
 | preview → editor | `{ type: "factory:image", section, asset, src, alt }` | v3.17: a click on a photo of a section, after its `factory:select`: nothing else happens (no link, no lightbox). `asset` is the photo's id in `assets.json` (`"img-3"`), `src` the path of the file the browser shows (`currentSrc`, e.g. `/_astro/img-3-ab12cd34.DrhLoewG_Z1KcIap.webp`), `alt` its alt text (`""` for a decorative one) |
 | preview → editor | `{ type: "factory:text", section }` | v3.17: a double click on a section's text (not on a button the site styles, a form field or a photo): the editor opens that section's texts; the word is not selected |
 | preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
@@ -1403,7 +1410,8 @@ window with the editor's origin. The editor sends its messages after `factory:re
 
 `factory:ready` also carries `features: ["buttons"]` since 3.11 (an editor offers button styles only
 then), `["buttons", "images", "text"]` since 3.17. v3.27.1 adds `custom-css` (`factory:custom-css`) and `buttons-scroll`
-(`factory:focus-buttons` with `scroll: true`), v3.27.2 `contact-form` (`factory:contact-form`, `factory:focus-form`).
+(`factory:focus-buttons` with `scroll: true`), v3.27.2 `contact-form` (`factory:contact-form`, `factory:focus-form`),
+v3.27.3 `section-place` (`factory:place`, `factory:place-at`, `factory:place-cancel`).
 
 #### Contact form live (v3.27.2)
 
@@ -1423,6 +1431,50 @@ words (none: the dictionary's), `data-msg-success` with `data-own-success` (the 
 message is sent) and `data-check-fields` (the form's own check reads them when it is sent) follow. `enabled: false`
 hides the form, with its box when that holds nothing else (`data-editor-form-off`; an approximation: the section's
 layout without a form, its other description, come with the next build); `enabled: true` shows it again.
+
+#### Placing a new section (v3.27.3)
+
+The client filled in a new section (a special section, a custom layout) in the editor's panel and chooses where on the
+current page it goes; the page itself does not change, the factory builds the site with the section there afterwards.
+`factory:place` with its texts starts it:
+
+- **Nothing goes into the page.** Its sections keep their elements, order and classes (their tones and spacing may
+  depend on them). One layer over the page, `.editor-place` (appended to `<body>`, absolutely placed at the page's top
+  left), holds a dashed outline inside every visible section (`main > [data-section-type]`, 4 px in, so neighbours
+  never merge; a dark dash over a white line, read on light and dark sections) and a slot after each one: none before
+  the first section (it holds the page's h1 and stays first, as with `factory:layout`), its middle line on the boundary
+  between a section and the next visible one, after the last one just below it (`placeSlots` in
+  `src/site/editor-bridge.ts`). Hidden sections get nothing. The bridge places every box again, in document
+  coordinates (a box's place in the window less the layer's), when the window's size changes, when `main` or `<body>`
+  change size (a ResizeObserver), when fonts or photos load and after `factory:layout`, so the boxes stay on the
+  sections at any width and scroll with the page.
+- **A slot** is a real `<button type="button">` (`.editor-place__slot`, `data-after="<section id>"`): a dashed pill with
+  the editor's `slot` words, named for a screen reader `"<slot>: after <section>"`. The section is its `aria-label`,
+  its first heading (h1, h2, h3: `factory:ready`'s `title`) or its id; "after {section}" is `editorPanel.placeAfter`
+  in the site's dictionary (12 languages). Pointed at, focused or dragged over, it lights (solid lime, a little taller;
+  taller still for a finger, `pointer: coarse`). A click, Enter or Space chooses it.
+- **The card** (`.editor-place-card`, a non-modal `role="dialog"` named by `title`, described by `hint`) is fixed at
+  the bottom middle of the window (at most 28rem, a phone's width less 1rem gutters, above the safe area), over
+  everything; in a tab it keeps beside the editor's open panel. On entering it takes the focus without scrolling the
+  page; Tab goes on to its cancel button and the slots in the page's order. While the lit slot is in the window's lower
+  30 % the card moves to the top (`.is-top`), so it never covers the slot being chosen.
+- **Dragging the card** (its grip and words, `touch-action: none`; Pointer Events with pointer capture: a mouse, a
+  finger, a pen): past 6 px a small ghost of it follows the pointer (`.editor-place-ghost`, above it, where a finger
+  does not hide it), the slot nearest to the pointer lights (`nearestSlot`), and within 64 px of the window's top or
+  bottom edge the page scrolls, faster nearer the edge (`autoScrollStep`, a requestAnimationFrame loop; only once the
+  pointer has been away from the edges, as the card starts near the bottom one). Let go on the page, the lit slot is
+  chosen; a press that hardly moved, let go on the card or outside the window: nothing.
+- **Chosen**: `factory:place-at` with the section's id and `location.pathname`; **the cancel button or Escape**:
+  `factory:place-cancel` (Escape before the site's menu, cookie banner and the panel). Either way the layer, the card
+  and the ghost go, every listener with them, and the focus goes back where it was. `place: null` does the same
+  without a message; in a tab, closing the panel cancels.
+- **Meanwhile the page does nothing else**: the rest of `<body>` is `inert` (the editor's panel and its button in a tab
+  excepted; restored afterwards), a click on the page selects no section, follows no link, opens no text and reports
+  no photo or button, nothing is outlined under the pointer, a text being edited is finished first.
+  `html[data-editor-place]` is set while placing. With reduced motion nothing animates.
+
+Placing lives in the page only: a reload (a new build, `factory:reload`) ends it, and the page's `factory:ready` does
+not say it was on, so an editor still placing sends `factory:place` again after it.
 
 **Photos and texts (v3.17).** In a preview build every photo of the site that `Img.astro` draws (the
 section photos, gallery items, post covers, team and testimonial portraits, raster partner logos) carries
@@ -1637,8 +1689,14 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.27** (`3.27.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.27** (`3.27.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.27.3: the editor places a new section on the page (`factory:place`, answered by `factory:place-at` or
+`factory:place-cancel`, feature `section-place`; [Placing a new section](#placing-a-new-section-v3273)): every
+visible section outlined and a slot after each one in a layer over the page, a card dragged onto a slot (mouse, touch,
+pen) or a slot clicked or pressed; nothing goes into the page. A new dictionary text, `editorPanel.placeAfter`, names
+the slots. Preview builds only: production builds and existing sites build unchanged.
 
 v3.27.2: the contact form in the editor's "Formularz" tab shows live (`factory:contact-form`: the fields rebuilt from a
 preview build's templates, the button, the text once sent, off and on; `factory:focus-form`; [Contact form

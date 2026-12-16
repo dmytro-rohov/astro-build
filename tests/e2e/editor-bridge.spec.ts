@@ -168,6 +168,7 @@ test.describe("editor bridge", () => {
     await preview.locator("[data-consent-reject]").click();
     expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual([
       "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form",
+      "section-place",
     ]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
@@ -690,6 +691,230 @@ test.describe("editor bridge", () => {
     await expect(heading.locator(".marks strong")).toHaveText(title.slice(first.length + 1));
   });
 
+  // v3.27.3: placing a new section.
+  const place = { title: "Opening hours", hint: "Drag the card onto a place, or choose one.", slot: "Put it here", cancel: "Cancel" };
+  const answers = async (page: Page, type: string) => (await received(page, type)).map((message) => message.data);
+  const slotIds = (frame: Frame) => frame.locator(".editor-place__slot").evaluateAll((buttons) => buttons.map((button) => (button as HTMLElement).dataset.after));
+  /** Scrolls the frame so the element's middle is in the middle of its window. */
+  const toMiddle = (frame: Frame, selector: string) => frame.locator(selector).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + box.top + box.height / 2 - window.innerHeight / 2, behavior: "instant" });
+  });
+
+  test("placing a new section (v3.27.3): an outline in each visible section, a slot after each one, chosen by a click or a key; Escape, cancel and null end it; nothing else reacts", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await preview.locator("[data-consent-reject]").click();
+    expect((await received(page, "factory:ready"))[0].data.features).toContain("section-place");
+    const layer = preview.locator(".editor-place");
+    const slots = preview.locator(".editor-place__slot");
+    const card = preview.locator(".editor-place-card");
+    const cancel = card.getByRole("button", { name: "Cancel" });
+    const main = preview.locator("main");
+
+    // A section the editor hid gets nothing.
+    const hidden = sections[2].id;
+    await send(page, { type: "factory:layout", order: [], hidden: [hidden] }, siteOrigin);
+    await expect.poll(() => received(page, "factory:layout-applied")).toHaveLength(1);
+    const shown = sections.map((section) => section.id).filter((id) => id !== hidden);
+    const built = await main.evaluate((element) => element.innerHTML);
+
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(slots).toHaveCount(shown.length);
+    await expect(preview.locator(".editor-place__outline")).toHaveCount(shown.length);
+    // One slot after every visible section, in the page's order: never before the first, on the boundary between two
+    // sections, after the last just below it.
+    expect(await slotIds(preview)).toEqual(shown);
+    const placed = await preview.evaluate((ids) => {
+      const box = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY, left: rect.left, right: rect.right };
+      };
+      return {
+        sections: ids.map((id) => box(document.getElementById(id)!)),
+        slots: [...document.querySelectorAll(".editor-place__slot")].map(box),
+        outlines: [...document.querySelectorAll(".editor-place__outline")].map(box),
+      };
+    }, shown);
+    placed.slots.forEach((slot, index) => {
+      const [section, next] = [placed.sections[index], placed.sections[index + 1]];
+      const middle = (slot.top + slot.bottom) / 2;
+      if (next) expect(Math.abs(middle - (section.bottom + next.top) / 2), `slot ${index}`).toBeLessThan(2);
+      else expect(slot.top, "after the last section: just below it").toBeGreaterThanOrEqual(section.bottom);
+      expect(middle, "none before the first section").toBeGreaterThan(placed.sections[0].bottom - 2);
+    });
+    // An outline inside each visible section.
+    for (const section of placed.sections) {
+      expect(placed.outlines.some((outline) => outline.top > section.top && outline.bottom < section.bottom && outline.left > section.left && outline.right < section.right)).toBe(true);
+    }
+    // Nothing went into the page: its sections, their order and classes as built.
+    expect(await main.evaluate((element) => element.innerHTML)).toBe(built);
+    await expect(main).toHaveAttribute("inert", "");
+    await expect(preview.locator("html")).toHaveAttribute("data-editor-place", "");
+
+    // The card: focused without scrolling the page, named by the new section, its hint read out; every slot named.
+    await expect(card).toBeFocused();
+    expect(await preview.evaluate(() => window.scrollY)).toBe(0);
+    await expect(card).toHaveAccessibleName(place.title);
+    await expect(card).toHaveAccessibleDescription(place.hint);
+    await expect(cancel).toBeVisible();
+    await expect(slots.first()).toHaveText(place.slot);
+    await expect(slots.first()).toHaveAccessibleName(`${place.slot}: after ${sections[0].title}`);
+
+    // Clicks on the page do nothing (no section selected, no photo reported, nothing outlined); the slots follow a new
+    // order of the sections (the first stays first).
+    await preview.locator(`#${shown[1]} h2`).first().click({ force: true });
+    const photo = preview.locator("main img[data-asset]").first();
+    await photo.click({ force: true });
+    await photo.hover({ force: true });
+    const reordered = [shown[0], shown.at(-1)!, ...shown.slice(1, -1)];
+    await send(page, { type: "factory:layout", order: reordered, hidden: [hidden] }, siteOrigin);
+    await expect.poll(() => received(page, "factory:layout-applied")).toHaveLength(2);
+    await expect.poll(() => slotIds(preview)).toEqual(reordered);
+    expect(await received(page, "factory:select")).toEqual([]);
+    expect(await received(page, "factory:image")).toEqual([]);
+    await expect(preview.locator(".editor-photo-outline")).toBeHidden();
+
+    // New words while placing: they replace the card's and the slots'.
+    await send(page, { type: "factory:place", place: { ...place, title: "Price list", slot: "Here" } }, siteOrigin);
+    await expect(card).toHaveAccessibleName("Price list");
+    await expect(slots.first()).toHaveText("Here");
+    await expect(slots).toHaveCount(shown.length);
+
+    // A slot clicked: the section it follows and the page; the layer and the card go, the page is the page again.
+    const after = await slots.nth(1).getAttribute("data-after");
+    await slots.nth(1).click();
+    await expect.poll(() => answers(page, "factory:place-at")).toEqual([{ type: "factory:place-at", after, page: "/" }]);
+    await expect(layer).toHaveCount(0);
+    await expect(card).toHaveCount(0);
+    await expect(main).not.toHaveAttribute("inert");
+    await expect(preview.locator("html")).not.toHaveAttribute("data-editor-place");
+    await preview.locator(`#${shown[1]} h2`).first().click();
+    await expect.poll(() => answers(page, "factory:select")).toEqual([{ type: "factory:select", id: shown[1] }]);
+
+    // Keys: Tab from the card to its cancel button, then to the first slot; Enter chooses it.
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(card).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(slots.first()).toBeFocused();
+    await expect(slots.first()).toHaveClass(/\bis-lit\b/);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => answers(page, "factory:place-at")).toHaveLength(2);
+    expect((await answers(page, "factory:place-at"))[1]).toEqual({ type: "factory:place-at", after: reordered[0], page: "/" });
+
+    // Escape, then the cancel button: factory:place-cancel, the layer away.
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(card).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => answers(page, "factory:place-cancel")).toEqual([{ type: "factory:place-cancel" }]);
+    await expect(layer).toHaveCount(0);
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await cancel.click();
+    await expect.poll(() => answers(page, "factory:place-cancel")).toHaveLength(2);
+    await expect(card).toHaveCount(0);
+
+    // null: the layer away, no answer.
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(slots).toHaveCount(shown.length);
+    await send(page, { type: "factory:place", place: null }, siteOrigin);
+    await expect(layer).toHaveCount(0);
+    await expect(card).toHaveCount(0);
+    await send(page, { type: "factory:layout", order: [], hidden: [] }, siteOrigin);
+    await expect.poll(() => received(page, "factory:layout-applied")).toHaveLength(3);
+    expect(await received(page, "factory:place-cancel")).toHaveLength(2);
+    expect(await received(page, "factory:place-at")).toHaveLength(2);
+  });
+
+  test("placing a new section (v3.27.3): the card dragged onto a slot, the page scrolled near the edge, a press or a drop on the card chooses nothing; a phone's width", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await preview.locator("[data-consent-reject]").click();
+    const slots = preview.locator(".editor-place__slot");
+    const card = preview.locator(".editor-place-card");
+    const grip = preview.locator(".editor-place-card__drag");
+    const ghost = preview.locator(".editor-place-ghost");
+    const frame = (await page.locator("#preview").boundingBox())!;
+    const placeAt = () => answers(page, "factory:place-at");
+
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(slots).toHaveCount(sections.length);
+
+    // A press that hardly moves: no drag, nothing chosen.
+    let box = (await grip.boundingBox())!;
+    const start = { x: box.x + 24, y: box.y + box.height / 2 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 2, start.y - 2);
+    await page.mouse.up();
+    await expect(ghost).toBeHidden();
+
+    // The slot after the second section in the middle of the frame: dragged over it, it lights and the ghost follows;
+    // back onto the card and let go there: nothing.
+    await toMiddle(preview, `.editor-place__slot[data-after="${sections[1].id}"]`);
+    const target = preview.locator(`.editor-place__slot[data-after="${sections[1].id}"]`);
+    let spot = (await target.boundingBox())!;
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 40, spot.y + spot.height / 2 + 6, { steps: 8 });
+    await expect(ghost).toBeVisible();
+    await expect(target).toHaveClass(/\bis-lit\b/);
+    await expect(card).toHaveClass(/\bis-dragging\b/);
+    await expect(preview.locator("html")).toHaveAttribute("data-editor-drag", "");
+    await page.mouse.move(start.x, start.y);
+    await expect(target).not.toHaveClass(/\bis-lit\b/);
+    await page.mouse.up();
+    await expect(ghost).toBeHidden();
+    await expect(preview.locator("html")).not.toHaveAttribute("data-editor-drag");
+    expect(await placeAt()).toEqual([]);
+
+    // Dragged onto it and let go: chosen.
+    await toMiddle(preview, `.editor-place__slot[data-after="${sections[1].id}"]`);
+    spot = (await target.boundingBox())!;
+    box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + 24, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, spot.y + spot.height / 2 + 6, { steps: 8 });
+    await expect(target).toHaveClass(/\bis-lit\b/);
+    await page.mouse.up();
+    await expect.poll(placeAt).toEqual([{ type: "factory:place-at", after: sections[1].id, page: "/" }]);
+    await expect(card).toHaveCount(0);
+
+    // Near the frame's bottom edge (beside the card) the page scrolls; let go in the middle: the slot nearest the pointer.
+    await preview.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + 24, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 100, frame.y + 300, { steps: 6 });
+    await page.mouse.move(frame.x + 100, frame.y + 590, { steps: 4 });
+    await expect.poll(() => preview.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    await page.mouse.move(frame.x + 100, frame.y + 300, { steps: 2 });
+    const nearest = await preview.evaluate((y) => {
+      const middles = [...document.querySelectorAll<HTMLElement>(".editor-place__slot")].map((slot) => {
+        const rect = slot.getBoundingClientRect();
+        return { id: slot.dataset.after, away: Math.abs(rect.top + rect.height / 2 - y) };
+      });
+      return middles.sort((a, b) => a.away - b.away)[0].id;
+    }, 300 - 2);
+    await expect(preview.locator(".editor-place__slot.is-lit")).toHaveAttribute("data-after", nearest!);
+    await page.mouse.up();
+    await expect.poll(placeAt).toHaveLength(2);
+    expect((await placeAt())[1]).toEqual({ type: "factory:place-at", after: nearest, page: "/" });
+    expect(await page.evaluate(() => window.scrollY), "the editor's page stays").toBe(0);
+
+    // A phone's width (the editor shows the preview at 390 px): the card across the window less its gutters, the slots
+    // across their sections, one tapped.
+    await page.locator("#preview").evaluate((element: HTMLIFrameElement) => { element.width = "390"; });
+    await send(page, { type: "factory:place", place }, siteOrigin);
+    await expect(slots).toHaveCount(sections.length);
+    const width = await preview.evaluate(() => document.documentElement.clientWidth);
+    await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(width - 32);
+    await expect.poll(async () => Math.round((await slots.first().boundingBox())!.width)).toBe(width - 24);
+    await slots.first().click();
+    await expect.poll(placeAt).toHaveLength(3);
+    expect((await placeAt())[2]).toEqual({ type: "factory:place-at", after: sections[0].id, page: "/" });
+  });
+
   test("messages from another origin are ignored", async ({ page }) => {
     const ids = sections.map((section) => section.id);
     const intruder = page.frame({ url: intruderUrl })!;
@@ -836,7 +1061,8 @@ test.describe("without an editor origin", () => {
     const sources = [await page.content(), ...(await Promise.all(files.map(async (file) => (await request.get(file)).text())))];
 
     for (const source of sources) {
-      expect(source).not.toMatch(/factory:ready|factory:image|is-editor-focus|editor-photo-outline/);
+      // v3.27.3: nor any of placing a new section.
+      expect(source).not.toMatch(/factory:ready|factory:image|is-editor-focus|editor-photo-outline|factory:place|editor-place/);
     }
   });
 

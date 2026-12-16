@@ -356,5 +356,6 @@ export default {
     plainOnly: "Este campo contém dados (número, preço, hora): sem negrito nem itálico.",
     done: "Concluído",
     resize: "Arraste para mudar a largura do painel",
+    placeAfter: "depois da secção {section}",
   },
 } satisfies Dictionary;

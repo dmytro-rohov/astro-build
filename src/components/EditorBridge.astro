@@ -26,6 +26,10 @@
  * v3.27.2: the contact form of the editor's "Formularz" tab shown live (factory:contact-form): its fields rebuilt in
  * place from the form's templates (ContactField.astro, drawn by the build), the button's words, the text once it is
  * sent and the fields the form's own check reads; a form switched off is hidden. factory:focus-form scrolls to it.
+ * v3.27.3: placing a new section (factory:place): every visible section outlined and a slot after each one, in one layer
+ * over the page (nothing goes into the page itself), and a card at the bottom of the window dragged onto a slot (or a
+ * slot clicked or pressed): factory:place-at names the section the new one follows, factory:place-cancel when the
+ * client leaves. Meanwhile clicks on the page do nothing else.
  */
 import "@/styles/state/_editor-bridge.scss";
 import { site } from "virtual:site";
@@ -62,6 +66,7 @@ const texts = JSON.stringify(t.editorPanel);
   import type { ContactFormPreview } from "@/site/editor-bridge";
   import { autocompleteOf, fieldsOf, FORM_FIELD_TYPES, hasHint, maxLengthOf, type FormField } from "@/lib/contact/fields";
   import { labelOf, type FormMessages } from "@/lib/contact/checkSubmission";
+  import { autoScrollStep, nearestSlot, placeSlots, slotLabel, type PlaceAtMessage, type PlaceTexts } from "@/site/editor-bridge";
 
   const FOCUS = "is-editor-focus";
   const SECTION = "main > [data-section-type]";
@@ -410,6 +415,399 @@ const texts = JSON.stringify(t.editorPanel);
     if (target) scrollToElement(target, "start");
   }
 
+  // ---- v3.27.3: placing a new section on the page ------------------------------------------------------------------
+
+  /** A press that moves less than this (px) is a click on the card, not a drag. */
+  const PLACE_DRAG_PX = 6;
+  /** Within this (px) of the window's top or bottom edge a dragged card scrolls the page. */
+  const PLACE_EDGE_PX = 64;
+  /** The lit slot this far down the window (a share of its height) or lower: the card moves to the top. */
+  const PLACE_LOW = 0.7;
+  /** How far (px) a section's outline keeps inside it: neighbours' outlines never merge. */
+  const PLACE_INSET = 4;
+  const PLACE_GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg>';
+  const PLACE_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+  /** "after {section}" in the site's language (editorPanel.placeAfter): the second half of a slot's name. */
+  function placeAfterText(): string {
+    try {
+      const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as { placeAfter?: unknown };
+      if (typeof read.placeAfter === "string" && read.placeAfter.includes("{section}")) return read.placeAfter;
+    } catch {
+      // The English words below.
+    }
+    return "after {section}";
+  }
+
+  /** A section's name for a screen reader: its aria-label or aria-labelledby, its heading (factory:ready's title), else its id. */
+  function sectionName(section: HTMLElement): string {
+    const labelledBy = (section.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    const names = [section.getAttribute("aria-label"), labelledBy, section.querySelector("h1, h2, h3")?.textContent];
+    return names.map((name) => (name ?? "").replace(/\s+/g, " ").trim()).find(Boolean) ?? section.id;
+  }
+
+  /**
+   * v3.27.3: placing a new section (factory:place): the client chooses where on the page the section they filled in goes;
+   * the factory builds it there afterwards. Nothing goes into the page itself (its sections keep their structure and
+   * classes): one layer over it (.editor-place, absolutely placed in document coordinates) holds a dashed outline in every
+   * visible section and a slot, a real button, on the line after each of them (never before the first: it holds the
+   * page's h1 and stays first), placed again whenever the page may have moved (the window's size, a ResizeObserver of
+   * main and body, fonts and photos loaded, factory:layout). A card fixed at the bottom of the window (a grip, the new
+   * section's name, a hint, "cancel") is dragged onto a slot with Pointer Events (a mouse, a finger, a pen): a small
+   * ghost of it follows the pointer, the slot nearest to the pointer lights, the page scrolls while the pointer is near
+   * the window's top or bottom edge, and letting go on the page chooses the lit slot (on the card or outside the window:
+   * nothing). A slot clicked, or Enter or Space on it, chooses it too: factory:place-at, then the layer goes. The card's
+   * cancel button or Escape: factory:place-cancel. Meanwhile the rest of the page is inert (Tab goes from the card to the
+   * slots, no click reaches the site) and the card moves to the top while the lit slot is in the window's lower part.
+   */
+  function sectionPlacer(post: (message: object) => void, before: () => void) {
+    type Slot = { after: string; button: HTMLButtonElement; label: HTMLElement; y: number };
+    type Drag = { pointer: number; x: number; y: number; clientX: number; clientY: number; moved: boolean; armed: boolean; scroll: number };
+    type Placing = {
+      texts: PlaceTexts; layer: HTMLElement; outlines: HTMLElement; slotList: HTMLElement; boxes: Map<string, HTMLElement>; slots: Map<string, Slot>;
+      card: HTMLElement; title: HTMLElement; hint: HTMLElement; cancel: HTMLButtonElement; ghost: HTMLElement;
+      lit?: Slot; drag?: Drag; inert: HTMLElement[]; returnFocus: Element | null; frame: number; observer?: ResizeObserver; off: AbortController;
+    };
+    const root = document.documentElement;
+    const after = placeAfterText();
+    const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => Object.assign(document.createElement(tag), { className });
+    let placing: Placing | undefined;
+
+    /** Placed again at the next frame (many changes at once: once). */
+    function schedule() {
+      if (!placing) return;
+      cancelAnimationFrame(placing.frame);
+      placing.frame = requestAnimationFrame(refresh);
+    }
+
+    /** A slot after the section `id`: a button with the editor's words; its place and name come with refresh(). */
+    function makeSlot(id: string): Slot {
+      const button = element("button", "editor-place__slot");
+      button.type = "button";
+      button.dataset.after = id;
+      button.innerHTML = PLACE_PLUS;
+      const label = element("span", "editor-place__slot-text");
+      button.append(label);
+      const slot: Slot = { after: id, button, label, y: 0 };
+      // A click, or Enter or Space on it (a button's own click).
+      button.addEventListener("click", () => choose(slot));
+      // Pointed at or focused, it lights (the card keeps clear of it).
+      button.addEventListener("pointerenter", () => { if (!placing?.drag) light(slot); });
+      button.addEventListener("pointerleave", () => { if (!placing?.drag && document.activeElement !== button) light(focusedSlot()); });
+      button.addEventListener("focus", () => { if (!placing?.drag) light(slot); });
+      button.addEventListener("blur", () => { if (!placing?.drag && placing?.lit === slot) light(undefined); });
+      return slot;
+    }
+
+    const focusedSlot = () => (placing ? [...placing.slots.values()].find((slot) => slot.button === document.activeElement) : undefined);
+
+    /**
+     * Every outline and slot where the page shows its sections now. The layer sits at the page's top left, so a box's
+     * place in it is its place in the window less the layer's: right whatever the page's scroll or the body's margins.
+     */
+    function refresh() {
+      if (!placing) return;
+      const { layer, outlines, slotList, boxes, slots, texts } = placing;
+      const base = layer.getBoundingClientRect();
+      // Hidden sections (factory:layout) get nothing.
+      const visible = sections().filter((section) => !section.closest("[hidden]") && section.getClientRects().length > 0);
+      const placed = visible.map((section) => {
+        const box = section.getBoundingClientRect();
+        return { id: section.id, top: box.top - base.top, bottom: box.bottom - base.top, left: box.left - base.left, width: box.width };
+      });
+
+      for (const box of placed) {
+        let outline = boxes.get(box.id);
+        if (!outline) {
+          outline = element("div", "editor-place__outline");
+          boxes.set(box.id, outline);
+          outlines.append(outline);
+        }
+        Object.assign(outline.style, {
+          top: `${Math.round(box.top + PLACE_INSET)}px`, left: `${Math.round(box.left + PLACE_INSET)}px`,
+          width: `${Math.max(0, Math.round(box.width - 2 * PLACE_INSET))}px`, height: `${Math.max(0, Math.round(box.bottom - box.top - 2 * PLACE_INSET))}px`,
+        });
+      }
+      for (const [id, outline] of boxes) {
+        if (placed.some((box) => box.id === id)) continue;
+        outline.remove();
+        boxes.delete(id);
+      }
+
+      const byId = new Map(visible.map((section) => [section.id, section]));
+      const ordered = placeSlots(placed).map((spot) => {
+        const slot = slots.get(spot.after) ?? makeSlot(spot.after);
+        slots.set(spot.after, slot);
+        slot.y = spot.y;
+        Object.assign(slot.button.style, { top: `${spot.y}px`, left: `${spot.left}px`, width: `${spot.width}px` });
+        slot.label.textContent = texts.slot;
+        slot.button.setAttribute("aria-label", slotLabel(texts.slot, after, sectionName(byId.get(spot.after) as HTMLElement)));
+        return slot;
+      });
+      for (const [id, slot] of slots) {
+        if (ordered.includes(slot)) continue;
+        slot.button.remove();
+        slots.delete(id);
+        if (placing.lit === slot) placing.lit = undefined;
+      }
+      // The slots in the page's order (Tab goes down the page); a focused one keeps its focus when it moves.
+      if (ordered.some((slot, index) => slotList.children[index] !== slot.button)) {
+        const focused = document.activeElement;
+        placing.slots = new Map(ordered.map((slot) => [slot.after, slot]));
+        slotList.append(...ordered.map((slot) => slot.button));
+        if (focused instanceof HTMLElement && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+      }
+      placeCard();
+    }
+
+    /**
+     * The card at the bottom of the window, at its top while the lit slot is in the window's lower part (it never covers
+     * the slot being chosen); in a tab, beside the editor's open panel, on the side with more room (a phone's panel takes
+     * the whole screen: the card goes over it).
+     */
+    function placeCard() {
+      if (!placing) return;
+      const { card, lit } = placing;
+      const box = lit?.button.getBoundingClientRect();
+      card.classList.toggle("is-top", Boolean(box && box.top + box.height / 2 >= window.innerHeight * PLACE_LOW));
+      const panel = document.getElementById("factory-edit-panel");
+      const avoid = panel?.classList.contains("is-open") ? panel.getBoundingClientRect() : undefined;
+      const width = root.clientWidth;
+      if (avoid && avoid.width < width * 0.8) {
+        const leftRoom = avoid.left >= width - avoid.right;
+        card.style.left = leftRoom ? "" : `${Math.round(avoid.right + 16)}px`;
+        card.style.right = leftRoom ? `${Math.round(width - avoid.left + 16)}px` : "";
+      } else {
+        card.style.left = "";
+        card.style.right = "";
+      }
+    }
+
+    /** One slot lit (pointed at, focused, dragged over), or none. */
+    function light(slot: Slot | undefined) {
+      if (!placing || placing.lit === slot) return;
+      placing.lit?.button.classList.remove("is-lit");
+      placing.lit = slot;
+      slot?.button.classList.add("is-lit");
+      placeCard();
+    }
+
+    /** A point of the window on the page: not outside the window, not on the card, not on the editor's open panel. */
+    function onPage(x: number, y: number) {
+      if (!placing || x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+      const within = (box: DOMRect) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+      const panel = document.getElementById("factory-edit-panel");
+      return !within(placing.card.getBoundingClientRect()) && !(panel?.classList.contains("is-open") && within(panel.getBoundingClientRect()));
+    }
+
+    /** The ghost at the pointer (above it: a finger does not hide it), the slot nearest to the pointer lit, the page scrolled near the edges. */
+    function follow() {
+      const drag = placing?.drag;
+      if (!placing || !drag) return;
+      const { clientX: x, clientY: y } = drag;
+      const { ghost, layer } = placing;
+      const left = Math.min(Math.max(8, x - ghost.offsetWidth / 2), window.innerWidth - ghost.offsetWidth - 8);
+      const top = Math.max(8, y - ghost.offsetHeight - 16);
+      ghost.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      const slots = [...placing.slots.values()];
+      light(onPage(x, y) ? slots[nearestSlot(slots, y - layer.getBoundingClientRect().top)] : undefined);
+      // The card starts near the bottom edge: the page scrolls only once the pointer has been away from the edges.
+      if (!drag.armed && y >= PLACE_EDGE_PX && y <= window.innerHeight - PLACE_EDGE_PX) drag.armed = true;
+      if (drag.armed && !drag.scroll && autoScrollStep(y, window.innerHeight, { edge: PLACE_EDGE_PX })) drag.scroll = requestAnimationFrame(scrollStep);
+    }
+
+    /** One frame of scrolling while the pointer is near an edge; at the page's end it rests until the pointer moves. */
+    function scrollStep() {
+      const drag = placing?.drag;
+      if (!drag) return;
+      drag.scroll = 0;
+      const from = window.scrollY;
+      window.scrollBy({ top: autoScrollStep(drag.clientY, window.innerHeight, { edge: PLACE_EDGE_PX }), behavior: "instant" });
+      if (window.scrollY !== from) follow();
+    }
+
+    function grab(event: PointerEvent) {
+      if (!placing || placing.drag || !event.isPrimary || event.button !== 0) return;
+      // No text selected, no focus moved; touch-action: none keeps a finger from scrolling the page instead.
+      event.preventDefault();
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      placing.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, clientX: event.clientX, clientY: event.clientY, moved: false, armed: false, scroll: 0 };
+    }
+
+    function move(event: PointerEvent) {
+      const held = placing?.drag;
+      if (!placing || !held || event.pointerId !== held.pointer) return;
+      held.clientX = event.clientX;
+      held.clientY = event.clientY;
+      if (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < PLACE_DRAG_PX) return;
+      if (!held.moved) {
+        held.moved = true;
+        placing.card.classList.add("is-dragging");
+        placing.ghost.hidden = false;
+        // The grabbing hand everywhere, nothing selected, no frame (a site's map) takes the pointer.
+        root.dataset.editorDrag = "";
+      }
+      follow();
+    }
+
+    /** Let go: on the page, the lit slot is chosen; a press that hardly moved, on the card, outside the window or a cancelled pointer: nothing. */
+    function release(event: PointerEvent) {
+      const held = placing?.drag;
+      if (!placing || !held || event.pointerId !== held.pointer) return;
+      const chosen = event.type === "pointerup" && held.moved && onPage(event.clientX, event.clientY) ? placing.lit : undefined;
+      endDrag();
+      if (chosen) choose(chosen);
+    }
+
+    function endDrag() {
+      if (!placing?.drag) return;
+      cancelAnimationFrame(placing.drag.scroll);
+      placing.drag = undefined;
+      placing.card.classList.remove("is-dragging");
+      placing.ghost.hidden = true;
+      delete root.dataset.editorDrag;
+      light(focusedSlot());
+    }
+
+    function key(event: KeyboardEvent) {
+      if (!placing || event.key !== "Escape") return;
+      // Before the site's own Escape (its menu, its cookie banner) and the panel's (a tab).
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      cancel();
+    }
+
+    /** The editor's words on the card, the ghost and the slots. */
+    function retext() {
+      if (!placing) return;
+      const { texts, title, hint, cancel: cancelButton, ghost } = placing;
+      title.textContent = texts.title;
+      hint.textContent = texts.hint;
+      cancelButton.textContent = texts.cancel;
+      ghost.innerHTML = PLACE_GRIP;
+      ghost.append(Object.assign(document.createElement("span"), { textContent: texts.title }));
+    }
+
+    function enter(texts: PlaceTexts) {
+      // Already placing: the new words (the client's language changed).
+      if (placing) {
+        placing.texts = texts;
+        retext();
+        refresh();
+        return;
+      }
+      before();
+      const off = new AbortController();
+      const { signal } = off;
+
+      const layer = element("div", "editor-place");
+      const outlines = element("div", "editor-place__outlines");
+      outlines.setAttribute("aria-hidden", "true");
+      const slotList = element("div", "editor-place__slots");
+      layer.append(outlines, slotList);
+
+      // A non-modal dialog: focused on entering, its name and hint are read out; Tab goes on to the slots.
+      const card = element("div", "editor-place-card");
+      card.setAttribute("role", "dialog");
+      card.setAttribute("aria-labelledby", "editor-place-title");
+      card.setAttribute("aria-describedby", "editor-place-hint");
+      card.tabIndex = -1;
+      const handle = element("div", "editor-place-card__drag");
+      handle.innerHTML = PLACE_GRIP;
+      const words = element("span", "editor-place-card__texts");
+      const title = element("strong", "editor-place-card__title");
+      title.id = "editor-place-title";
+      const hint = element("span", "editor-place-card__hint");
+      hint.id = "editor-place-hint";
+      words.append(title, hint);
+      handle.append(words);
+      const cancelButton = element("button", "editor-place-card__cancel");
+      cancelButton.type = "button";
+      card.append(handle, cancelButton);
+      const ghost = element("div", "editor-place-ghost");
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.hidden = true;
+
+      placing = {
+        texts, layer, outlines, slotList, boxes: new Map(), slots: new Map(), card, title, hint, cancel: cancelButton, ghost,
+        inert: [], returnFocus: document.activeElement, frame: 0, off,
+      };
+      retext();
+      document.body.append(card, layer, ghost);
+      // The page under the layer is inert meanwhile (its clicks would do nothing anyway): Tab goes from the card to the
+      // slots, never into the site. The editor's panel and its button (a tab) stay as they are.
+      for (const child of document.body.children) {
+        if (!(child instanceof HTMLElement) || child.inert || ([card, layer, ghost] as HTMLElement[]).includes(child) || child.matches(".factory-edit-panel, .factory-edit-launcher")) continue;
+        child.inert = true;
+        placing.inert.push(child);
+      }
+      root.dataset.editorPlace = "";
+
+      handle.addEventListener("pointerdown", grab, { signal });
+      handle.addEventListener("pointermove", move, { signal });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) handle.addEventListener(type, release, { signal });
+      cancelButton.addEventListener("click", cancel, { signal });
+      window.addEventListener("keydown", key, { capture: true, signal });
+      window.addEventListener("resize", schedule, { signal });
+      // Scrolled: the lit slot may have come into the window's lower part.
+      window.addEventListener("scroll", placeCard, { passive: true, signal });
+      // A photo or a font loaded later: the sections may have grown.
+      document.addEventListener("load", schedule, { capture: true, signal });
+      document.fonts.addEventListener("loadingdone", schedule, { signal });
+      void document.fonts.ready.then(schedule);
+      if ("ResizeObserver" in window) {
+        placing.observer = new ResizeObserver(schedule);
+        for (const target of [document.querySelector("main"), document.body]) if (target) placing.observer.observe(target);
+      }
+      refresh();
+      card.focus({ preventScroll: true });
+    }
+
+    /** The layer, the card and the ghost away, the page as it was (its focus too), every listener detached. */
+    function leave() {
+      if (!placing) return;
+      endDrag();
+      const done = placing;
+      placing = undefined;
+      cancelAnimationFrame(done.frame);
+      done.off.abort();
+      done.observer?.disconnect();
+      done.card.remove();
+      done.layer.remove();
+      done.ghost.remove();
+      for (const child of done.inert) child.inert = false;
+      delete root.dataset.editorPlace;
+      const back = done.returnFocus;
+      if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
+    }
+
+    function choose(slot: Slot) {
+      if (!placing) return;
+      const message: PlaceAtMessage = { type: "factory:place-at", after: slot.after, page: location.pathname };
+      post(message);
+      leave();
+    }
+
+    function cancel() {
+      if (!placing) return;
+      post({ type: "factory:place-cancel" });
+      leave();
+    }
+
+    return {
+      enter,
+      /** Placing ends without a message (the editor's null). */
+      leave,
+      /** Placing ends as the client's own cancel (factory:place-cancel), when it is on. */
+      cancel,
+      /** The page changed (factory:layout): the outlines and slots placed again. */
+      refresh: schedule,
+      active: () => Boolean(placing),
+      /** The card's and the slots' own clicks. */
+      owns: (target?: Element) => Boolean(placing && target && (placing.card.contains(target) || placing.layer.contains(target))),
+    };
+  }
+
   function readyMessage() {
     return {
       type: "factory:ready",
@@ -421,7 +819,8 @@ const texts = JSON.stringify(t.editorPanel);
       // editor need not reload it after saving).
       // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
       // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form"],
+      // v3.27.3: "section-place" (factory:place, factory:place-at, factory:place-cancel).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -749,6 +1148,11 @@ const texts = JSON.stringify(t.editorPanel);
     // v3.21: the texts the editor lets the client change in place, by section id.
     let texts: Record<string, EditableText[]> = {};
     const inline = inlineEditor(post, () => texts);
+    // v3.27.3: placing a new section: a text being edited is finished first, no photo or text stays outlined.
+    const placer = sectionPlacer(post, () => {
+      inline.finish();
+      outline.hide();
+    });
 
     window.addEventListener("message", (event) => {
       if (!channel.accepts(event)) return;
@@ -766,6 +1170,8 @@ const texts = JSON.stringify(t.editorPanel);
         // The first section keeps its place (it has the page's <h1>), the others follow it in the new order.
         first?.after(...rest);
         for (const [id, section] of byId) section.hidden = message.hidden.includes(id);
+        // v3.27.3: placing: the outlines and slots follow the new order.
+        placer.refresh();
         post({ type: "factory:layout-applied" });
       }
 
@@ -797,6 +1203,12 @@ const texts = JSON.stringify(t.editorPanel);
       if (message?.type === "factory:focus-form") scrollToContactForm();
 
       if (message?.type === "factory:texts") texts = message.sections;
+
+      // v3.27.3: placing a new section, only while the editor drives the page (null: it ends, no answer).
+      if (message?.type === "factory:place") {
+        if (!message.place) placer.leave();
+        else if (channel.active()) placer.enter(message.place);
+      }
     });
 
     // Links do not leave the page (other pages, tel:, mailto:, new tabs): the panel is the place to
@@ -807,6 +1219,15 @@ const texts = JSON.stringify(t.editorPanel);
     document.addEventListener("click", (event) => {
       if (!channel.active()) return;
       const target = event.target instanceof Element ? event.target : undefined;
+      // v3.27.3: placing a new section: only the card, the slots and the panel (a tab) take clicks; nothing of the site
+      // (no section selected, no link followed, no text opened, no button's kind).
+      if (placer.active()) {
+        if (!placer.owns(target) && !target?.closest(".factory-edit-launcher, .factory-edit-panel")) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        return;
+      }
       // v3.21: clicks inside the text being edited (the caret) or on its bar are theirs; any other click ends the edit
       // (saved when changed).
       if (inline.owns(target)) return;
@@ -870,7 +1291,7 @@ const texts = JSON.stringify(t.editorPanel);
     // v3.17: a double click on a section's text (not on a button the site styles, a field or a photo) asks
     // the editor for that section's texts; the word under the pointer is not selected.
     const textAt = (event: MouseEvent) => {
-      if (!channel.active() || inline.editing()) return undefined;
+      if (!channel.active() || inline.editing() || placer.active()) return undefined;
       const found = buttonKindOf(event.target instanceof Element ? event.target : undefined) ? undefined : pointed(event.clientX, event.clientY);
       return found && "text" in found ? found.section : undefined;
     };
@@ -879,7 +1300,8 @@ const texts = JSON.stringify(t.editorPanel);
     });
     document.addEventListener("dblclick", (event) => {
       // v3.24: a double click on a button the site styles changes its words (one click shows its style).
-      const pressed = channel.active() && !inline.editing() && event.target instanceof Element ? event.target.closest<HTMLElement>(".button") : null;
+      // v3.27.3: none while placing a new section.
+      const pressed = channel.active() && !inline.editing() && !placer.active() && event.target instanceof Element ? event.target.closest<HTMLElement>(".button") : null;
       if (pressed) {
         const owner = pressed.closest<HTMLElement>(SECTION);
         const container = owner ?? pressed.closest<HTMLElement>(".site-footer, .site-header");
@@ -895,10 +1317,12 @@ const texts = JSON.stringify(t.editorPanel);
       if (section) post(textMessage(section.id));
     });
 
-    const outline = hoverOutline(channel.active, (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement.id, sectionElement, element)?.element));
+    // v3.27.3: nothing outlined under the pointer while placing a new section.
+    const outline = hoverOutline(() => channel.active() && !placer.active(), (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement.id, sectionElement, element)?.element));
     return {
-      /** v3.19: the panel closed: no section in focus, no buttons highlighted, no photo outlined. */
+      /** v3.19: the panel closed: no section in focus, no buttons highlighted, no photo outlined. v3.27.3: placing cancelled. */
       clear() {
+        placer.cancel();
         inline.finish();
         focused?.classList.remove(FOCUS);
         focused = undefined;

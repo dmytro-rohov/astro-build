@@ -14,6 +14,8 @@
  * preview scrolled to a kind's first button (factory:focus-buttons with scroll).
  * v3.27.2: the contact form of the editor's "Formularz" tab shown live (factory:contact-form, checked with the schema's
  * rules: parseContactForm) and the preview scrolled to it (factory:focus-form).
+ * v3.27.3: a new section placed on the page (factory:place): the client chooses the slot after a section, the page
+ * answers factory:place-at (or factory:place-cancel); its texts checked like the schema's one-line texts.
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
@@ -62,6 +64,21 @@ export type ContactFormPreview = { enabled: boolean; fields?: FormField[]; submi
 /** v3.27.2: the answer to factory:contact-form: how many forms of the page show it (0: none here, it shows after a build). */
 export type ContactFormAppliedMessage = { type: "factory:contact-form-applied"; forms: number };
 
+/**
+ * v3.27.3: the texts of placing a new section, in the client's language (the editor sends them): the new section's name
+ * on the card, the line under it, the words of every slot and of the card's cancel button.
+ */
+export type PlaceTexts = { title: string; hint: string; slot: string; cancel: string };
+
+/** v3.27.3: the longest each of those texts may be (characters, trimmed). */
+export const PLACE_TEXT_MAX = { title: 80, hint: 160, slot: 40, cancel: 40 } as const;
+
+/** v3.27.3: the place the client chose: after that section (its id) of that page (its path). */
+export type PlaceAtMessage = { type: "factory:place-at"; after: string; page: string };
+
+/** v3.27.3: the client left placing (the card's cancel button, Escape). */
+export type PlaceCancelMessage = { type: "factory:place-cancel" };
+
 /** Messages from the editor; anything else is ignored. */
 export type EditorMessage =
   | { type: "factory:layout"; order: string[]; hidden: string[] }
@@ -76,6 +93,8 @@ export type EditorMessage =
   | { type: "factory:contact-form"; form: ContactFormPreview }
   /** v3.27.2: the preview scrolled to its contact form. */
   | { type: "factory:focus-form" }
+  /** v3.27.3: placing a new section: its slots and card over the page (null: placing ends, no answer). */
+  | { type: "factory:place"; place: PlaceTexts | null }
   /** v3.19, the panel beside a page in its own tab: the page's factory:ready again (the panel loads after the page). */
   | { type: "factory:hello" }
   /** v3.19: the site was built again: the page loads again, the panel open. */
@@ -246,6 +265,77 @@ export function parseContactForm(value: unknown): ContactFormPreview | undefined
   } catch {
     return undefined;
   }
+}
+
+/**
+ * v3.27.3: the texts of factory:place, each as the schema's text() takes it (trimmed, one line, within its limit,
+ * PLACE_TEXT_MAX, no invisible characters); undefined when any of them is not (the message is dropped).
+ */
+export function parsePlaceTexts(value: unknown): PlaceTexts | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const input = value as Record<string, unknown>;
+  const texts = {
+    title: schemaText(input.title, PLACE_TEXT_MAX.title),
+    hint: schemaText(input.hint, PLACE_TEXT_MAX.hint),
+    slot: schemaText(input.slot, PLACE_TEXT_MAX.slot),
+    cancel: schemaText(input.cancel, PLACE_TEXT_MAX.cancel),
+  };
+  return Object.values(texts).every((text) => text !== undefined) ? (texts as PlaceTexts) : undefined;
+}
+
+/** v3.27.3: a visible section's box, relative to the page's top left (document coordinates). */
+export type PlaceBox = { id: string; top: number; bottom: number; left: number; width: number };
+
+/** v3.27.3: an insertion slot: the section it follows, the y of its middle line, its left side and width (document coordinates). */
+export type PlaceSlot = { after: string; y: number; left: number; width: number };
+
+/**
+ * v3.27.3: the insertion slots of the visible sections, in the page's order: one after every section, none before the
+ * first (it holds the page's h1 and stays first). Its middle line is on the boundary between the section and the next
+ * one (halfway across a gap between them), after the last one `below` px under its bottom; `inset` px in from the
+ * section's sides.
+ */
+export function placeSlots(boxes: PlaceBox[], { inset = 12, below = 24 }: { inset?: number; below?: number } = {}): PlaceSlot[] {
+  return boxes.map((box, index) => {
+    const next = boxes[index + 1];
+    const width = Math.max(0, box.width - 2 * inset);
+    return {
+      after: box.id,
+      y: Math.round(next ? (box.bottom + next.top) / 2 : box.bottom + below),
+      left: Math.round(box.left + (box.width - width) / 2),
+      width: Math.round(width),
+    };
+  });
+}
+
+/** v3.27.3: the index of the slot whose middle line is nearest to `y` (document coordinates), -1 without slots. */
+export function nearestSlot(slots: { y: number }[], y: number): number {
+  let nearest = -1;
+  let distance = Infinity;
+  slots.forEach((slot, index) => {
+    const away = Math.abs(slot.y - y);
+    if (away < distance) [nearest, distance] = [index, away];
+  });
+  return nearest;
+}
+
+/**
+ * v3.27.3: how far the window scrolls in one frame while the card is dragged at `y` (the pointer in the window, `height`
+ * tall): up within `edge` px of its top, down within `edge` px of its bottom, faster nearer the edge (at most `max` px,
+ * also past it); 0 elsewhere.
+ */
+export function autoScrollStep(y: number, height: number, { edge = 64, max = 18 }: { edge?: number; max?: number } = {}): number {
+  if (y < edge) return -Math.ceil(max * Math.min(1, (edge - y) / edge));
+  if (y > height - edge) return Math.ceil(max * Math.min(1, (y - (height - edge)) / edge));
+  return 0;
+}
+
+/**
+ * v3.27.3: a slot's name for a screen reader: its words (the editor's `slot`) and the section it follows, by
+ * `after` ("after {section}" in the site's language, editorPanel.placeAfter).
+ */
+export function slotLabel(slot: string, after: string, section: string): string {
+  return `${slot}: ${after.replace("{section}", section)}`;
 }
 
 /** The kind of a button (its class button--<kind>), or undefined for anything that is not one a site styles. */
@@ -500,6 +590,12 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
   }
 
   if (message.type === "factory:focus-form") return { type: "factory:focus-form" };
+
+  if (message.type === "factory:place") {
+    if (message.place === null) return { type: "factory:place", place: null };
+    const place = parsePlaceTexts(message.place);
+    return place ? { type: "factory:place", place } : undefined;
+  }
 
   if (message.type === "factory:texts") {
     const sections = editableTexts(message.sections);

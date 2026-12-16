@@ -357,5 +357,6 @@ export default {
     plainOnly: "To pole to dane (liczba, cena, godzina): bez pogrubienia i kursywy.",
     done: "Gotowe",
     resize: "Przeciągnij, aby zmienić szerokość panelu",
+    placeAfter: "po sekcji {section}",
   },
 } satisfies Dictionary;

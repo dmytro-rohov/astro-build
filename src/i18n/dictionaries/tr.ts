@@ -356,5 +356,6 @@ export default {
     plainOnly: "Bu alan veri içerir (sayı, fiyat, saat): kalın veya italik yok.",
     done: "Tamam",
     resize: "Panelin genişliğini değiştirmek için sürükleyin",
+    placeAfter: "{section} bölümünden sonra",
   },
 } satisfies Dictionary;

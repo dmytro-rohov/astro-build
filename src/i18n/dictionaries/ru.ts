@@ -356,5 +356,6 @@ export default {
     plainOnly: "Это поле с данными (число, цена, время): без жирного и курсива.",
     done: "Готово",
     resize: "Перетащите, чтобы изменить ширину панели",
+    placeAfter: "после раздела {section}",
   },
 } satisfies Dictionary;
