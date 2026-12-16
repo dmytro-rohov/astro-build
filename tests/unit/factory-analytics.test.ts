@@ -1,8 +1,13 @@
 // v3.28: Mytko Factory Analytics on the engine's side: the click classes (src/site/analytics-events.ts), the consent
-// plan's provider, the CSP's collector origin, several Google verification codes and the schema.
+// plan's provider, the CSP's collector origin, several Google verification codes and the schema; v3.28.1 the banner's
+// texts.
 import { describe, expect, test } from "vitest";
+import { availableLanguages, getDictionary } from "../../src/i18n/dictionaries";
+import en from "../../src/i18n/dictionaries/en";
+import pl from "../../src/i18n/dictionaries/pl";
+import uk from "../../src/i18n/dictionaries/uk";
 import { classify } from "../../src/site/analytics-events";
-import { consentPlan } from "../../src/site/consent";
+import { bannerDescription, consentPlan, FACTORY_ANALYTICS_PROVIDER, onlyFactoryAnalytics, providerName } from "../../src/site/consent";
 import { collectOrigin, cspForSite } from "../../src/site/csp";
 import { verificationTags } from "../../src/site/seo";
 import { loadSite, SiteValidationError } from "../../src/site/loader";
@@ -50,6 +55,48 @@ describe("consent plan", () => {
   test("the boolean of 3.27 still means Google Analytics alone", () => {
     expect(consentPlan({ pages } as never, true).scope).toBe("analytics:Google Analytics");
     expect(consentPlan({ pages } as never, false).banner).toBe(false);
+  });
+});
+
+// v3.28.1: the banner's texts after the privacy review: no "Google Analytics cookies" on a site that has neither.
+describe("the banner's texts", () => {
+  const pages = [{ ...demoSite().pages[0], sections: [] }];
+  const youtube = { id: "video", type: "embed", variant: "default", content: { title: "Film", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" } };
+  const withEmbed = [{ ...demoSite().pages[0], sections: [youtube] }];
+  const texts = { description: "GA", descriptionFactory: "Factory", descriptionMany: "Many" };
+
+  test("Mytko Factory alone gets descriptionFactory; with Google Analytics or another category the texts of 3.28", () => {
+    expect(bannerDescription(consentPlan({ pages } as never, [FACTORY_ANALYTICS_PROVIDER]), texts)).toBe("Factory");
+    expect(bannerDescription(consentPlan({ pages } as never, ["Google Analytics", "Mytko Factory"]), texts)).toBe("GA");
+    expect(bannerDescription(consentPlan({ pages } as never, ["Google Analytics"]), texts)).toBe("GA");
+    expect(bannerDescription(consentPlan({ pages: withEmbed } as never, ["Mytko Factory"]), texts)).toBe("Many");
+    expect(bannerDescription(consentPlan({ pages: withEmbed } as never, false), texts)).toBe("Many");
+    expect(onlyFactoryAnalytics(consentPlan({ pages } as never, ["Mytko Factory"]))).toBe(true);
+    expect(onlyFactoryAnalytics(consentPlan({ pages } as never, ["Google Analytics", "Mytko Factory"]))).toBe(false);
+  });
+
+  test("the site's own consent.description still wins", () => {
+    const plan = consentPlan({ pages, consent: { description: "Nasz tekst" } } as never, ["Mytko Factory"]);
+    expect(bannerDescription(plan, texts)).toBe("Nasz tekst");
+  });
+
+  test("the provider is named with what it is in the site's language, the scope keeps its plain name", () => {
+    expect(providerName("Mytko Factory", pl.cookies.factoryProvider)).toBe("Mytko Factory (statystyki odwiedzin)");
+    expect(providerName("Mytko Factory", uk.cookies.factoryProvider)).toBe("Mytko Factory (статистика відвідувань)");
+    expect(providerName("Mytko Factory", en.cookies.factoryProvider)).toBe("Mytko Factory (visit statistics)");
+    expect(providerName("Google Analytics", en.cookies.factoryProvider)).toBe("Google Analytics");
+    expect(consentPlan({ pages } as never, ["Mytko Factory"]).scope).toBe("analytics:Mytko Factory");
+  });
+
+  test("every language has the Factory's banner text and the provider's name", () => {
+    expect(availableLanguages).toHaveLength(12);
+    for (const lang of availableLanguages) {
+      const cookies = getDictionary(lang).cookies;
+      expect(cookies.descriptionFactory, lang).toContain("Mytko Factory");
+      expect(cookies.descriptionFactory, lang).not.toMatch(/Google/);
+      expect(cookies.factoryProvider, lang).toMatch(/^Mytko Factory \([^,:|()]+\)$/);
+      expect(`${cookies.descriptionFactory} ${cookies.factoryProvider}`, lang).not.toMatch(/\u2014/);
+    }
   });
 });
 

@@ -152,7 +152,8 @@ site still gets a report with the readable issues.
   gets an `/impressum` page linked from the footer.
 - `privacy` (since 3.16, optional) holds what the privacy page cannot know from the rest of site.json:
   `processors` (who processes the data for the site), `serverLogDays` (only when the hosting keeps server
-  logs with IP addresses) and `aiAssisted` (the site was made with AI, marked as such on every page).
+  logs with IP addresses), `ipOnTheFly` (since 3.28.1: the host uses IP addresses only on the fly, no visit logs)
+  and `aiAssisted` (the site was made with AI, marked as such on every page).
   See [Privacy page and AI marking](#privacy-page-and-ai-marking).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
@@ -686,6 +687,15 @@ receipt), a video started by a click (`site:embed-load`) and `window.siteAnalyti
 privacy page explains it in every language. `mode: "cookieless"` (no consent, no storage) exists for a later legal
 decision. Also v3.28: `meta.verification.google` takes up to three codes (one tag each).
 
+v3.28.1, the texts after the privacy review: a site whose only optional use is Mytko Factory Analytics gets its own
+banner text (`cookies.descriptionFactory`: visits counted without cookies, nothing before "accept"; with Google
+Analytics the banner keeps `cookies.description` / `descriptionMany`, and `consent.description` still wins). Where the
+providers are listed the collector reads "Mytko Factory (visit statistics)" in the site's language
+(`cookies.factoryProvider`); the scope keeps "Mytko Factory", so a stored choice stays valid. The privacy page's
+paragraph (`pages.privacy.factoryAnalyticsText`) gives the legal basis (consent, GDPR art. 6(1)(a) and art. 399 of the
+Polish Electronic Communications Law), how to withdraw it, who processes the data and where, how long (180 days of
+detailed records, 25 months of daily totals, backups up to 6 months longer) and what a request about one's data needs.
+
 Google Analytics 4 is enabled only when `PUBLIC_GA_MEASUREMENT_ID` is set
 (build time, also as a Docker build arg). Without it the site sets no optional
 cookies and **no banner is shown**.
@@ -720,6 +730,10 @@ site's data; the build report flags it for legal review before launch. v3.16 (`s
 - **Server logs** are mentioned only with `privacy.serverLogDays`: the hosting's technical data (IP
   address, date and time) in the data section, and "kept for up to N days" (the days in the language's own
   plural forms) in the retention section. Without it the page says nothing about server logs.
+- **IP addresses only on the fly** (v3.28.1, `privacy.ipOnTheFly: true`, set by the Factory for its hosting): the
+  data section says the server uses the visitor's IP address only to deliver the page and protect it against abuse
+  (request limits), does not store it, on the basis of a legitimate interest (`pages.privacy.ipText`). Meant for a
+  host without visit logs, so without `serverLogDays`.
 - **Processors** (`privacy.processors`) are listed in their own section, each as "name: purpose, location".
 - **AI** (`privacy.aiAssisted: true`): a note before the date ("The texts and layout of this website were
   prepared with the help of artificial intelligence in Mytko Factory.", in the site's language).
@@ -740,7 +754,8 @@ site's data; the build report flags it for legal review before launch. v3.16 (`s
 
 `processors`: at most 10, each `name` (120 characters), `purpose` (160) and an optional `location` (80: where
 the data are processed and, outside the EEA, the transfer safeguard), written in the site's language.
-`serverLogDays`: a whole number from 1 to 365. Every key is optional, and so is the block.
+`serverLogDays`: a whole number from 1 to 365. `ipOnTheFly`: `true` or left out. Every key is optional, and so is
+the block.
 
 **Machine-readable AI marking** (EU AI Act art. 50(2)): an AI-assisted site marks every page, also in a
 `SITE_NOINDEX` build:
@@ -1699,8 +1714,15 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.1: the texts of Mytko Factory Analytics after its privacy review, in all 12 languages ([Cookies and
+Analytics](#cookies-and-analytics)): a new privacy page paragraph, the banner's own text for a site that asks only about
+Mytko Factory (`cookies.descriptionFactory`) and the provider named with what it is (`cookies.factoryProvider`). New
+optional `site.privacy.ipOnTheFly`: the privacy page says the host uses visitors' IP addresses only on the fly
+(`pages.privacy.ipText`). Existing sites build unchanged unless they set it; only sites with Mytko Factory Analytics
+get the new texts.
 
 v3.27.3: the editor places a new section on the page (`factory:place`, answered by `factory:place-at` or
 `factory:place-cancel`, feature `section-place`; [Placing a new section](#placing-a-new-section-v3273)): every

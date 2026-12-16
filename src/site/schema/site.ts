@@ -133,6 +133,10 @@ export const PrivacySchema = z.strictObject({
     .max(365)
     .optional()
     .describe("Days the hosting keeps server logs with IP addresses. Without it the privacy page says nothing about server logs (a host that keeps none)."),
+  ipOnTheFly: z
+    .boolean()
+    .optional()
+    .describe("v3.28.1: true: the host processes visitors' IP addresses only on the fly (no visit logs); the privacy page says so. For a host without server logs, so without serverLogDays."),
   aiAssisted: z
     .boolean()
     .optional()

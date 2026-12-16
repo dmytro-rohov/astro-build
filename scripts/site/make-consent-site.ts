@@ -19,10 +19,14 @@ fs.writeFileSync(file, `${JSON.stringify(site, null, 2)}\n`);
 console.log(`consent site: ${out}`);
 
 // v3.28: the same site with Mytko Factory Analytics (tests/e2e/factory-analytics-network.spec.ts), its endpoint a host
-// the test answers itself.
+// the test answers itself; v3.28.1: like a Factory site, its host uses IP addresses only on the fly.
 const factoryOut = path.resolve(".generated/factory-analytics-site");
 fs.rmSync(factoryOut, { recursive: true, force: true });
 fs.cpSync(out, factoryOut, { recursive: true });
-const factorySite = { ...site, analytics: { ...(site.analytics ?? {}), factory: { endpoint: "https://collect.example.test/api/collect", site: "consentTestSite0001", mode: "consent" } } };
+const factorySite = {
+  ...site,
+  analytics: { ...(site.analytics ?? {}), factory: { endpoint: "https://collect.example.test/api/collect", site: "consentTestSite0001", mode: "consent" } },
+  privacy: { ...(site.privacy ?? {}), ipOnTheFly: true },
+};
 fs.writeFileSync(path.join(factoryOut, "site.json"), `${JSON.stringify(factorySite, null, 2)}\n`);
 console.log(`factory analytics site: ${factoryOut}`);
