@@ -1266,8 +1266,10 @@ const texts = JSON.stringify(t.editorPanel);
       const withinPage = link instanceof HTMLAnchorElement && link.hash && link.origin === location.origin && link.pathname === location.pathname && !link.target;
       // v3.28.2: in the editor's frame a link to another page of the site (the menu's, the footer's, a post's card)
       // opens it, a moment after the click: a double click changes the link's words instead (as a button's), so the
-      // first click waits for it. A key (Enter) opens it at once.
-      if (channel.pages && link instanceof HTMLAnchorElement && sitePageLink({ href: link.href, target: link.target, download: link.hasAttribute("download") ? "1" : "" }, location.href)) {
+      // first click waits for it. A key (Enter) opens it at once. A photo under the pointer stays a photo's click
+      // (v3.17: reported, nothing else), as a post card's cover under its stretched link.
+      const onPhoto = event.detail > 0 && link ? (() => { const under = pointed(event.clientX, event.clientY); return Boolean(under && "photo" in under); })() : false;
+      if (channel.pages && !onPhoto && link instanceof HTMLAnchorElement && sitePageLink({ href: link.href, target: link.target, download: link.hasAttribute("download") ? "1" : "" }, location.href)) {
         event.preventDefault();
         event.stopPropagation();
         clearTimeout(opening);

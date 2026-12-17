@@ -138,30 +138,34 @@ test.describe("editor bridge", () => {
     await expect(preview.locator(".is-editor-focus")).toHaveCount(0);
   });
 
-  test("select: a click selects its section, links do not navigate", async ({ page, baseURL }) => {
+  test("select: a click selects its section; v3.28.2: a link to another page of the site opens it, a double click does not", async ({ page, baseURL }) => {
     // The cookie banner (a button outside the sections) works as usual and selects nothing.
     await preview.locator("[data-consent-reject]").click();
     await expect(preview.locator("[data-cookie-consent]")).toBeHidden();
-    // A link to another page in the header: no navigation, nothing selected (not a section).
-    await preview.locator('header a[href="/contact"]:visible').first().click();
-    // A link to another page inside a section (not a button, v3.11): no navigation, the section is selected.
-    const link = preview.locator('main > [data-section-type] a[href^="/blog/"]:not(.button)').first();
-    const linkSection = await link.evaluate((element) => element.closest("[data-section-type]")!.id);
-    await link.click();
     // Plain text inside a section.
     await preview.locator(`#${sections[1].id} h2`).first().click();
-
     await expect.poll(async () => (await received(page, "factory:select")).map((message) => message.data)).toEqual([
-      { type: "factory:select", id: linkSection },
       { type: "factory:select", id: sections[1].id },
     ]);
-    expect(preview.url()).toBe(`${baseURL}/`);
-    expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
 
     // A link within the page works as usual (the header's: it scrolls, selects nothing).
     await preview.locator('header a[href^="/#"]:visible').first().click();
     await expect.poll(() => preview.url()).toMatch(/\/#.+$/);
-    expect(await received(page, "factory:select")).toHaveLength(2);
+    expect(await received(page, "factory:select")).toHaveLength(1);
+
+    // A double click on a link to another page (its words, when the editor sent them): no page change.
+    await preview.locator('header a[href="/contact"]:visible').first().dblclick();
+    await page.waitForTimeout(600);
+    expect(new URL(preview.url()).pathname).toBe("/");
+    expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
+
+    // One click on a post's link inside a section: that page opens in the frame and says ready from there.
+    const link = preview.locator('main > [data-section-type] a[href^="/blog/"]:not(.button)').first();
+    const target = await link.getAttribute("href");
+    await link.click();
+    await expect.poll(() => new URL(preview.url()).pathname).toBe(target);
+    await expect.poll(async () => (await received(page, "factory:ready")).map((message) => message.data.page)).toEqual(["/", target]);
+    expect(baseURL).toBeTruthy();
   });
 
   test("buttons (v3.11): a click reports the kind and does nothing else, a kind is highlighted, a style shows live", async ({ page, baseURL }) => {
