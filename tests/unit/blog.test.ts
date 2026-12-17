@@ -8,6 +8,7 @@ import {
   postPhotos,
   postsByMonth,
   readingMinutes,
+  readAlso,
   relatedPosts,
   selectPosts,
   slugify,
@@ -51,6 +52,11 @@ describe("blog helpers", () => {
     expect(selectPosts(posts, { order: "manual", category: "porady" }).map((entry) => entry.id)).toEqual(["a", "c"]);
     expect(relatedPosts(posts, posts[1], 3, "manual").map((entry) => entry.id)).toEqual(["a", "c", "d"]);
     expect(adjacentPosts(posts, posts[0])).toMatchObject({ newer: { id: "b" }, older: { id: "d" } });
+  });
+
+  test("v3.28.3: read also: the posts a post names, in its order; unknown ids and itself left out; none named: the blog picks", () => {
+    expect(readAlso(posts, { ...posts[0], related: ["d", "zz", "a", "b"] }, 3).map((entry) => entry.id)).toEqual(["d", "b"]);
+    expect(readAlso(posts, posts[0], 3).map((entry) => entry.id)).toEqual(relatedPosts(posts, posts[0], 3).map((entry) => entry.id));
   });
 
   test("a list takes one category and the newest N", () => {

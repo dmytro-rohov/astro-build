@@ -1652,6 +1652,8 @@ each post has its own date, cover, category and tags); every post gets its own p
 }
 ```
 
+- **Read also** (v3.28.3, `post.related`): up to 3 ids of other posts, shown under the post in that order (an unknown id
+  and the post itself are left out); without it the blog picks three, the same category first.
 - **The order** (v3.28.2, `blog.order`): `"date"` (default) newest first, the same day the later in `posts` first;
   `"manual"`: the lists show the posts as `posts` has them (the first one first), "read also" too. The timeline
   layout, a post's "older" and "newer" links and the RSS feed stay by date.
@@ -1718,8 +1720,11 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.3: a post names the posts shown under it (`post.related`, up to 3 ids, in that order; [Blog](#blog)); without it
+the blog picks them as before (the same category first). Existing sites build unchanged.
 
 v3.28.2: the blog's own order (`blog.order: "manual"`, [Blog](#blog)): the lists (the blog page, the latest posts,
 "read also") show the posts in the order of `blog.posts`; the timeline, a post's older and newer neighbours and the

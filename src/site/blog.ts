@@ -111,6 +111,15 @@ export function relatedPosts(posts: readonly Post[], post: Post, count = 3, orde
   return [...same, ...others.filter((other) => !same.includes(other))].slice(0, count);
 }
 
+/**
+ * v3.28.3: the posts shown under this one: the ones it names (post.related, in that order; unknown ids and the post
+ * itself left out) or, naming none, relatedPosts().
+ */
+export function readAlso(posts: readonly Post[], post: Post, count = 3, order: PostOrder = "date"): Post[] {
+  const chosen = (post.related ?? []).flatMap((id) => posts.filter((other) => other.id === id && other.id !== post.id)).slice(0, count);
+  return post.related?.length ? chosen : relatedPosts(posts, post, count, order);
+}
+
 /** The posts before (older) and after (newer) this one. */
 export function adjacentPosts(posts: readonly Post[], post: Post): { older?: Post; newer?: Post } {
   const sorted = sortPosts(posts);
