@@ -25,7 +25,7 @@ declare module "virtual:site" {
 }
 
 declare module "virtual:site/analytics" {
-  /** GA4 Measurement ID or "" — the only site value shipped to the browser. */
+  /** GA4 Measurement ID or "": the only site value shipped to the browser. v3.28.4: checked at build time (src/site/ga-id.ts). */
   export const gaId: string;
   /** v3.28: Factory Analytics (endpoint, the public site key, the mode) or null. */
   export const factory: { endpoint: string; site: string; mode: "consent" | "cookieless" } | null;

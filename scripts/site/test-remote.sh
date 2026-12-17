@@ -30,6 +30,10 @@ npx tsx scripts/site/build.ts --site "$SITE" --out "$OUT" >/dev/null 2>&1 || fai
 grep -q "action=\"$ENDPOINT\"" "$OUT/contact/index.html" || fail "form does not post to the form service"
 grep -q 'name="siteId" value="remote-demo"' "$OUT/contact/index.html" || fail "form does not send siteId"
 grep -q "form-action 'self' https://forms.example.com" "$OUT/contact/index.html" || fail "CSP does not allow the form service"
+# v3.28.4: the footer's year renews itself (its element and script), and no comment ships but the signature.
+grep -q '<span data-year>' "$OUT/index.html" || fail "no [data-year] in the footer"
+grep -q '\[data-year\]' "$OUT/index.html" || fail "no script for the footer's year"
+[ "$(grep -o '<!--' "$OUT/index.html" | wc -l)" = "1" ] || fail "a comment other than the signature in the page"
 
 OUT_DIR="$OUT" PORT=$PORT HOST=localhost node server.mjs >/dev/null 2>&1 &
 PID=$!

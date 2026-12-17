@@ -1,18 +1,17 @@
 /**
  * Google Analytics 4, from site.json `analytics.gaId` (PUBLIC_GA_MEASUREMENT_ID
  * in the environment overrides it, e.g. for test builds).
- * Without a valid ID analytics is disabled. v3.27: whether the consent banner is shown is decided by
+ * Without a valid ID analytics is disabled (v3.28.4: decided at build time, src/site/ga-id.ts: the module gets a real
+ * ID or "", so no check or placeholder ships to the browser). v3.27: whether the consent banner is shown is decided by
  * src/site/consent.ts (analytics is one of its categories); the choice lives in scripts/consent.ts.
  * Imports only "virtual:site/analytics" and the pure src/site/consent.ts, so it is safe in browser scripts.
  */
 import { FACTORY_ANALYTICS_PROVIDER } from "@/site/consent";
 import { factory, gaId } from "virtual:site/analytics";
 
-const measurementId = gaId.trim();
-
 export const ANALYTICS_CONFIG = {
-  measurementId,
-  enabled: /^G-[A-Z0-9]+$/.test(measurementId) && measurementId !== "G-XXXXXXXXXX",
+  measurementId: gaId,
+  enabled: gaId !== "",
   /** v3.28: Mytko Factory Analytics (scripts/factory-analytics.ts), or null. */
   factory,
 } as const;

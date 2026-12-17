@@ -114,6 +114,18 @@ test("factory signature: source comment, generator, humans.txt and the secret fo
   await expect(card).toBeHidden();
 });
 
+// v3.28.4: the footer's copyright year renews itself: the build's year in the HTML (without JavaScript, crawlers), the
+// visitor's on every page once it runs, so a site built one year does not show that year the next.
+test("footer: the copyright's year is the visitor's on every page", async ({ page, request }) => {
+  await page.clock.setFixedTime(new Date("2031-06-15T12:00:00Z"));
+
+  for (const path of PAGES) {
+    expect(await (await request.get(path)).text(), path).toMatch(/<p class="site-footer__copyright">© <span data-year>\d{4}<\/span> /);
+    await page.goto(path);
+    await expect(page.locator("footer [data-year]"), path).toHaveText("2031");
+  }
+});
+
 // v3.18: next to the signature, the link to the Factory's form for reporting illegal content (EU DSA notice and action).
 test("factory signature: the report content link names the site, opens a new tab and fits a 320 px phone", async ({ page }) => {
   await page.goto("/");

@@ -22,7 +22,7 @@ import { z } from "zod";
 import { archetypes } from "../../src/design-system/archetypes";
 import { ACCENT_FAMILIES, accentFamily } from "../../src/design-system/theme/families";
 import { fontFamilies, fontPairs, pairScripts, scriptsForLanguage, type FontPairId } from "../../src/design-system/fonts/library";
-import { icons } from "../../src/design-system/icons/library";
+import { ICON_NAMES, icons, OFFERED_ICON_NAMES, UNOFFERED_ICONS } from "../../src/design-system/icons/library";
 import { ENGINE_VERSION } from "../../src/site/engine";
 import { layoutTypes, sectionTypes } from "../../src/site/registry";
 import type { FieldMeta, ImageSlot } from "../../src/site/schema/fields";
@@ -193,14 +193,22 @@ const catalog = {
   accentFamilies: ACCENT_FAMILIES,
   // v3.13: what a custom layout may be (src/sections/custom/contract.ts).
   custom: customContract(cssTokens),
-  icons: Object.entries(icons).map(([name, icon]) => ({ name, category: icon.category, keywords: icon.keywords })),
+  // v3.28.4: only the icons the AI may pick (src/design-system/icons/library.ts UNOFFERED_ICONS: "sparkles" is never
+  // suggested; a site.json that has it still validates and renders).
+  icons: OFFERED_ICON_NAMES.map((name) => ({ name, category: icons[name].category, keywords: icons[name].keywords })),
   reservedSlugs: RESERVED_SLUGS,
   languages,
 };
 
 const fullSchema = z.toJSONSchema(SiteSchema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
 
-/** LLM variant: limits as text, no regex patterns or editor metadata. */
+/** v3.28.4: a JSON Schema enum of the icon set (every icon name in it). */
+const isIconList = (value: unknown): value is string[] => Array.isArray(value) && ICON_NAMES.every((name) => value.includes(name));
+
+/**
+ * LLM variant: limits as text, no regex patterns or editor metadata. v3.28.4: the icon lists without UNOFFERED_ICONS
+ * (site.schema.json keeps them: a site that has one still validates).
+ */
 function forLlm(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(forLlm);
   if (!node || typeof node !== "object") return node;
@@ -221,6 +229,7 @@ function forLlm(node: unknown): unknown {
     else if (key === "minItems" && Number(value) > 0) notes.push(`at least ${value} items`);
     else if (key === "maxItems") notes.push(`max ${value} items`);
     else if (["minLength", "minItems", "pattern", "format", "editor", "imageSlot", "$schema"].includes(key)) continue;
+    else if (key === "enum" && isIconList(value)) result[key] = value.filter((name) => !(UNOFFERED_ICONS as readonly string[]).includes(name));
     else result[key] = forLlm(value);
   }
 

@@ -79,9 +79,10 @@ export function loadGoogleAnalytics(): Promise<void> {
     if (!ANALYTICS_CONFIG.enabled) {
       analyticsLoadPromise = null;
 
+      // v3.28.4: the hint for a developer only in a development build, never in a site's script.
       reject(
         new Error(
-          "Analytics is disabled. Set PUBLIC_GA_MEASUREMENT_ID (G-…) in .env.",
+          import.meta.env.DEV ? "Analytics is disabled. Set PUBLIC_GA_MEASUREMENT_ID (G-…) in .env." : "Analytics is disabled.",
         ),
       );
 

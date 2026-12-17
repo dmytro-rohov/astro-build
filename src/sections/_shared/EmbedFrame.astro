@@ -31,7 +31,7 @@ const frameClass = { "16:9": "wide", "4:3": "standard", tall: "tall" }[provider.
   <Stack space="md" class="s-embed__placeholder">
     <p class="s-embed__notice">{format(t.sections.embedNotice, vars)}</p>
     <button type="button" class="button button--primary button--md" data-embed-load hidden>{format(t.sections.embedLoad, vars)}</button>
-    <!-- v3.27: on a site with consent settings, the click can also allow every embed from now on (the functional category). -->
+    {/* v3.27: on a site with consent settings, the click can also allow every embed from now on (the functional category). */}
     <label class="consent-remember" data-consent-remember hidden>
       <input type="checkbox" />
       <span>{t.sections.embedRemember}</span>

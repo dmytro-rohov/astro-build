@@ -696,7 +696,8 @@ Polish Electronic Communications Law), how to withdraw it, who processes the dat
 detailed records, 25 months of daily totals, backups up to 6 months longer) and what a request about one's data needs.
 
 Google Analytics 4 is enabled only when `PUBLIC_GA_MEASUREMENT_ID` is set
-(build time, also as a Docker build arg). Without it the site sets no optional
+(build time, also as a Docker build arg; v3.28.4: the ID is checked at build time, `src/site/ga-id.ts`, and the
+browser gets a real ID or none). Without it the site sets no optional
 cookies and **no banner is shown**.
 
 With analytics enabled:
@@ -1197,6 +1198,12 @@ whole set. The Lucide license is copied to `public/icons/LICENSE-lucide.txt`.
 **Adding an icon:** add an entry to `icons` in `library.ts` (category, keywords and the
 Lucide name in `lucide` when it differs), then `npm run build:system`.
 
+**Not offered to the AI** (v3.28.4): `UNOFFERED_ICONS` in `library.ts` lists the icons a site may keep but the AI
+that writes sites is never offered: `catalog.json` `icons` and the icon lists of `site.schema.llm.json` leave them out
+(`scripts/site/catalog.ts`), `site.schema.json` and the site schema keep them, so a site.json that has one still
+validates and renders. Today that is `sparkles`, the universal symbol of AI: on a business's site it reads as a
+generated page. It stays in the set (and in the count above).
+
 ```astro
 ---
 import Icon from "@/components/media/Icon.astro";
@@ -1313,14 +1320,15 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
   the site's own button CSS live (a constructed sheet, refused CSS answered with its problems, removed). v3.27.2:
   the contact form live (fields added, removed, reordered, typed values kept, the button's words, the text once sent,
   the form's own check on the new fields, a refused form not shown, off and on), the preview scrolled to the form;
-  without the variable: no templates in the form. v3.27.3: placing a new section (an outline in each visible section,
+  without the variable: no templates in the form; v3.28.4: no comment in the pages, their scripts and styles but the
+  Factory signature (`tests/e2e/shipped.ts`). v3.27.3: placing a new section (an outline in each visible section,
   a slot after each one on the boundary and none before the first, nothing in `<main>` changed, the card focused and
   named, clicks on the page doing nothing, the slots following a new order, a slot chosen by a click and by Tab and
   Enter, Escape, the cancel button, `null`, the card dragged onto a slot, a press and a drop on the card choosing
   nothing, the page scrolled near the edge, a phone's width); without the variable: none of its code in the build
 - **site** (`SITE_SMOKE=1`, any `SITE_DIR`) — one `<h1>` and valid JSON-LD per page,
-  nothing overflows and no section container collapses at 320/768/1440 px, axe clean;
-  used by the catalog and fixture tests
+  nothing overflows and no section container collapses at 320/768/1440 px, axe clean; v3.28.4: the footer's year is
+  the visitor's, no comment shipped but the signature; used by the catalog and fixture tests
 
 Every test fails on console errors or CSP violations. Google Analytics requests are
 blocked in tests.
@@ -1705,7 +1713,7 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 
 | Where | What |
 |---|---|
-| page source | a comment under the viewport meta: "mytko factory" in box-drawing letters, who built the site, a hint to open the console (no `--` inside, whatever the site name) |
+| page source | a comment under the viewport meta: "mytko factory" in box-drawing letters, who built the site, a hint to open the console (no `--` inside, whatever the site name); v3.28.4: the only comment a site ships |
 | browser console | v3.14.2: two small badges on one line, "Mytko Factory" and "❤️ with love" (`consoleSignature`), then who built the site with a link to factory.mytko.dev and the way to `/humans.txt` |
 | `/humans.txt` | the site owner, Mytko Website Factory and the studio, language, last build date, technology; ends with the hint to the footer mark (`<link rel="author">` points to it) |
 | `<meta name="generator">` | `Mytko Website Factory`, the only generator tag (v3.12: no versions, no Astro tag) |
@@ -1724,8 +1732,20 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.4`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.4: no tells of a generated site. The footer's copyright year renews itself: the HTML keeps the build's year
+in `<span data-year>` (pages without JavaScript, crawlers) and a small script of the footer puts the visitor's year
+into every `[data-year]`, in every language and footer layout, also in a static (remote) build. No comment ships but
+the [Factory signature](#factory-signature): the templates' HTML comments are template comments now, and a check of
+the production build (`tests/e2e/shipped.ts`: the pages, the scripts and styles in them, every script with its
+imports and every stylesheet) finds none in the HTML, CSS or JS. The consent script carries no developer text: the
+GA4 ID is checked at build time (`src/site/ga-id.ts`, the placeholder `G-XXXXXXXXXX` stays out of the browser), and
+Google Analytics stays off unless a real ID is configured. `sparkles`, the universal symbol of AI, is no longer
+offered to the AI that writes sites ([Icons](#icons)); a site that has it builds unchanged. A pricing plan's
+`highlighted` is described for the model as set only when the client said which plan most customers choose. Existing
+sites build unchanged.
 
 v3.28.3: a post names the posts shown under it (`post.related`, up to 3 ids, in that order; [Blog](#blog)); without it
 the blog picks them as before (the same category first). The author's profile (`blog.author.profile`: a link on the
