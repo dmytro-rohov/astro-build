@@ -642,6 +642,19 @@ export function suggestionAction(href: string): "add" | "dismiss" | undefined {
   return undefined;
 }
 
+/**
+ * v3.28.2: a link to another page of this site, which the editor's frame opens (the editor follows the page it shows):
+ * the same origin, http(s), another path, no target and no download. Anything else (another site, tel:, mailto:, a new
+ * tab, a file, an anchor of this page) is not.
+ */
+export function sitePageLink(link: { href: string; target?: string; download?: string }, here: string): boolean {
+  if (link.target || link.download) return false;
+  const url = URL.canParse(link.href) ? new URL(link.href) : undefined;
+  const page = URL.canParse(here) ? new URL(here) : undefined;
+  if (!url || !page || !/^https?:$/.test(url.protocol) || url.origin !== page.origin) return false;
+  return url.pathname.replace(/\/+$/, "") !== page.pathname.replace(/\/+$/, "");
+}
+
 /** v3.19: the editor's factory:access answer, undefined for anything else. */
 export function parseAccessMessage(data: unknown): AccessMessage | undefined {
   if (typeof data !== "object" || data === null) return undefined;

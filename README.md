@@ -1408,6 +1408,7 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:layout-applied" }` | after every layout message |
 | editor → preview | `{ type: "factory:focus", id }` | smooth scroll to the section (instant with reduced motion) and an outline (`.is-editor-focus`) until the next focus; `id: null` clears it. v3.27.1: the frame's own window scrolls (`window.scrollTo`, the section under the sticky header); the editor's page around the frame never moves |
 | preview → editor | `{ type: "factory:select", id }` | the visitor clicked inside a section |
+| (a click) | a link to another page of the site | v3.28.2, in the editor's frame only: the page opens there (`sitePageLink`: same origin, another path, no `target`, no `download`) a moment after the click (280 ms; Enter at once) and says `factory:ready` from there; a double click edits the link's words instead (the inline editor, as for a button). Other links (other sites, `tel:`, `mailto:`, new tabs, files) do nothing; a preview in its own tab keeps its page (the panel lives in it) |
 | preview → editor | `{ type: "factory:button", kind, section }` | v3.11: a click on a button the site styles (`primary`, `secondary`, `ghost`): nothing else happens (no link, no form, no frame); its kind is highlighted; `section` is the section's id or `null` (header, footer) |
 | editor → preview | `{ type: "factory:button-style", styles }` | v3.11: a `theme.buttons` value shown live, without a rebuild: checked value by value (anything else dropped) and set as the same custom properties the build makes, with the same rule for parts with their own palette; `styles: null` goes back to the built style |
 | preview → editor | `{ type: "factory:button-style-applied" }` | after every style message |
@@ -1518,9 +1519,10 @@ file (the picture cannot tell which one was clicked). The built file name names 
 `img-3-ab12cd34.webp`, whose id `assets.json` gives. `factory:text` names only the section: the texts are not
 marked field by field.
 
-In the editor, links do not leave the page: a click on a link to another page, `tel:`, `mailto:` or
+In the editor, links do not leave the page: a click on a link to another site, `tel:`, `mailto:` or
 a new tab only selects its section (the panel is the place to edit; header and footer links do
-nothing). Links within the page, buttons, forms and widgets (menu, sliders, lightbox, FAQ) work as
+nothing). v3.28.2: in the editor's frame a link to another page of the site opens that page (a double click edits its
+words); in a tab, where the page holds the panel, it does not. Links within the page, buttons, forms and widgets (menu, sliders, lightbox, FAQ) work as
 usual, except that a click on a photo only reports it (v3.17: a gallery's lightbox does not open).
 Opened on its own, outside a frame, a preview build behaves like a normal site (v3.19: for anyone but
 its owner, see below).
@@ -1540,7 +1542,7 @@ Factory's own colors on every site. It slides in, from the right, the editor's p
 `<editor origin>/edycja/<label>` (loaded on the first opening), `clamp(24rem, 32vw, 34rem)` wide, the whole
 screen on phones (below 48rem, where the panel closes with its own button). Open, the button closes it, as
 does Escape. While the panel is open the page behaves as in the editor's frame (`html[data-editor]`, clicks
-select sections, photos and texts are reported, links do not leave the page) and the panel drives it with the
+select sections, photos and texts are reported, links do not leave the page, not even for the site's own pages) and the panel drives it with the
 same messages; the panel is the child frame here, so it starts with `factory:hello`. Closed, the page is a
 normal site again (no section in focus, no buttons highlighted). After a change that needs a build the panel
 sends `factory:reload`: the page loads again with the panel open (sessionStorage `factory-editor:open`).
@@ -1650,6 +1652,9 @@ each post has its own date, cover, category and tags); every post gets its own p
 }
 ```
 
+- **The order** (v3.28.2, `blog.order`): `"date"` (default) newest first, the same day the later in `posts` first;
+  `"manual"`: the lists show the posts as `posts` has them (the first one first), "read also" too. The timeline
+  layout, a post's "older" and "newer" links and the RSS feed stay by date.
 - **The list** is the `posts` section (8 layouts, see the section table). On the blog page it shows
   every post with category buttons and "show more" (`perPage`, default 9); anywhere else
   `limit` gives "latest posts" (e.g. 3 on the home page) and `link` points to the blog. A blog
@@ -1713,8 +1718,15 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.2: the blog's own order (`blog.order: "manual"`, [Blog](#blog)): the lists (the blog page, the latest posts,
+"read also") show the posts in the order of `blog.posts`; the timeline, a post's older and newer neighbours and the
+RSS feed stay by date; the default `"date"` changes nothing. In the editor's frame a link to another page of the site
+(the menu's, the footer's, a post's card) opens it ([Editor Preview Bridge](#editor-preview-bridge)): one click goes
+there a moment later, a double click changes the link's words instead; other links stay closed, and a preview in its
+own tab (the panel in it) keeps its page. Existing sites build unchanged.
 
 v3.28.1: the texts of Mytko Factory Analytics after its privacy review, in all 12 languages ([Cookies and
 Analytics](#cookies-and-analytics)): a new privacy page paragraph and the banner's own text for a site that asks only

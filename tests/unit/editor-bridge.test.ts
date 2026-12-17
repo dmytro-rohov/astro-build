@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdsByFile, editorPanelUrls, imageMessage, imagePath, parseAccessMessage, parseButtonStyles, parseEditorMessage, previewEditorOrigin,
-  popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, suggestionAction, textFieldOf, textMessage, visibleText,
+  popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, shownText, sitePageLink, suggestionAction, textFieldOf, textMessage, visibleText,
 } from "../../src/site/editor-bridge";
 import { customCssUpdate, panelShift, parseContactForm, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 import { PLACE_TEXT_MAX, autoScrollStep, nearestSlot, parsePlaceTexts, placeSlots, slotLabel } from "../../src/site/editor-bridge";
@@ -220,6 +220,19 @@ describe("v3.19.1 suggestion boxes", () => {
     expect(suggestionAction("https://factory.mytko.dev/konto?section=team#projekty")).toBe("add");
     expect(suggestionAction("https://factory.mytko.dev/o/abc?section=faq")).toBe("add");
     for (const href of ["https://factory.mytko.dev/konto#projekty", "tel:+48123", "not a url", ""]) expect(suggestionAction(href)).toBeUndefined();
+  });
+
+  test("v3.28.2: a link to another page of the site opens in the editor's frame; others do not", () => {
+    const here = "https://kawa-1001-a.preview.factory.mytko.dev/";
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/blog" }, here)).toBe(true);
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/blog/pierwszy-wpis" }, `${here}blog`)).toBe(true);
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/#oferta" }, here)).toBe(false);
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/blog/" }, `${here}blog`)).toBe(false);
+    expect(sitePageLink({ href: "https://example.com/blog" }, here)).toBe(false);
+    expect(sitePageLink({ href: "tel:+48600100200" }, here)).toBe(false);
+    expect(sitePageLink({ href: "mailto:a@example.com" }, here)).toBe(false);
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/blog", target: "_blank" }, here)).toBe(false);
+    expect(sitePageLink({ href: "https://kawa-1001-a.preview.factory.mytko.dev/cennik.pdf", download: "1" }, here)).toBe(false);
   });
 });
 

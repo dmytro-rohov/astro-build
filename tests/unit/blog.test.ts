@@ -45,6 +45,14 @@ describe("blog helpers", () => {
     expect(sortPosts(posts).map((entry) => entry.id)).toEqual(["c", "b", "a", "d"]);
   });
 
+  test("v3.28.2: the blog's own order: as blog.posts has them, for the lists and related posts; neighbours stay by date", () => {
+    expect(sortPosts(posts, "manual").map((entry) => entry.id)).toEqual(["a", "b", "c", "d"]);
+    expect(selectPosts(posts, { order: "manual", limit: 2 }).map((entry) => entry.id)).toEqual(["a", "b"]);
+    expect(selectPosts(posts, { order: "manual", category: "porady" }).map((entry) => entry.id)).toEqual(["a", "c"]);
+    expect(relatedPosts(posts, posts[1], 3, "manual").map((entry) => entry.id)).toEqual(["a", "c", "d"]);
+    expect(adjacentPosts(posts, posts[0])).toMatchObject({ newer: { id: "b" }, older: { id: "d" } });
+  });
+
   test("a list takes one category and the newest N", () => {
     expect(selectPosts(posts, { limit: 2 }).map((entry) => entry.id)).toEqual(["c", "b"]);
     expect(selectPosts(posts, { category: "porady" }).map((entry) => entry.id)).toEqual(["c", "a"]);
