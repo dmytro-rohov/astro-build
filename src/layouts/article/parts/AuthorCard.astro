@@ -1,10 +1,14 @@
 ---
-/** v3.9: who writes (blog.author: photo, name, role, a sentence); with `cta` also the call to action button. */
+/**
+ * v3.9: who writes (blog.author: photo, name, role, a sentence); with `cta` also the call to action button. v3.28.3: the
+ * author's own profile as a link named by its network (rel="me": the same person).
+ */
 import { site } from "virtual:site";
 import Button from "@/components/ui/Button.astro";
 import Img from "@/components/media/Img.astro";
 import { t } from "@/i18n";
 import { getAsset } from "@/site/assets";
+import { profileLabel } from "@/site/blog";
 import type { Article } from "@/layouts/article/data";
 
 export interface Props {
@@ -34,5 +38,6 @@ const initials = name.split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).joi
     </p>
   </div>
   {author?.bio && <p class="article-author__bio">{author.bio}</p>}
+  {author?.profile && <p class="article-author__links"><a class="article-author__link" href={author.profile} rel="me">{profileLabel(author.profile)}</a></p>}
   {cta && article.cta && <Button href={article.cta.action.href} class="article-author__cta">{article.cta.action.label}</Button>}
 </aside>

@@ -1,6 +1,6 @@
 // v3.9: what every article layout shares (src/layouts/article/parts): the top of the post, the
 // trail, the byline, the table of contents, sharing, the author card, the box at the end, the
-// older/newer links, "read also" and the progress bar.
+// older/newer links and the progress bar ("read also": styles/blog/_related.scss).
 @use "../../abstracts/layers";
 @use "../../abstracts/mixins" as *;
 
@@ -135,6 +135,18 @@
 
   .article-byline__name {
     font-weight: var(--font-weight-semibold);
+  }
+
+  a.article-byline__name {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  a.article-byline__name:hover {
+    text-decoration-color: currentcolor;
   }
 
   .article-byline__updated {
@@ -433,44 +445,25 @@
     font-weight: var(--font-weight-bold);
   }
 
+  .article-author__links {
+    margin: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .article-author__link {
+    color: var(--color-action-primary);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
   .article-author__role,
   .article-author__bio {
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-relaxed);
-  }
-
-  // "Read also".
-  .article-related {
-    padding-block: var(--spacing-3xl);
-    background: var(--color-background-muted);
-  }
-
-  .article-related__title {
-    margin: 0 0 var(--spacing-xl);
-    font-family: var(--font-family-heading);
-    font-size: var(--font-size-2xl);
-  }
-
-  .article-related__list {
-    display: grid;
-    gap: var(--spacing-xl);
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-
-  @include mq(sm) {
-    .article-related__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @include mq(lg) {
-    .article-related__list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
   }
 
   // Reading progress: a thin bar over the very top of the screen.

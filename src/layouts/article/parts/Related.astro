@@ -1,26 +1,29 @@
 ---
-/** v3.9: "Read also" after the post: up to three cards, the same category first. */
+/** v3.9: "Read also" after the post: up to three cards, the same category first. v3.28.3: `posts` (the 404 page). */
 import Container from "@/components/layouts/Container.astro";
 import PostCover from "@/components/blog/PostCover.astro";
 import PostMeta from "@/components/blog/PostMeta.astro";
 import { postUrl } from "@/components/blog/data";
 import { t } from "@/i18n";
 import type { Article } from "@/layouts/article/data";
+import type { Post } from "@/site/schema/blog";
 import "@/styles/blog/_card.scss";
+import "@/styles/blog/_related.scss";
 
 export interface Props {
-  article: Article;
+  article?: Article;
+  posts?: Post[];
 }
 
-const { article } = Astro.props;
+const posts = Astro.props.posts ?? Astro.props.article?.related ?? [];
 ---
 
-{article.related.length > 0 && (
+{posts.length > 0 && (
   <section class="article-related" aria-labelledby="article-related-title">
     <Container size="xl">
       <h2 class="article-related__title" id="article-related-title">{t.blog.related}</h2>
       <ul class="article-related__list">
-        {article.related.map((post) => (
+        {posts.map((post) => (
           <li>
             <article class="post-card">
               <div class="post-card__media">

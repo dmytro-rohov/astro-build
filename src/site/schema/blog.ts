@@ -103,6 +103,11 @@ export const PostSchema = z.strictObject({
     .describe('"article": a text with chapters; "short": a photo post (one photo or a gallery and a few sentences, like an Instagram post).'),
   cover: field(imageSlot(BLOG_IMAGE_SLOTS.cover).optional(), { label: "Okładka", fieldType: "image", description: "Main photo: post lists, top of the post, sharing (at least 800 px wide)." }),
   category: Id.optional().describe("Id of one of blog.categories."),
+  related: z
+    .array(Id)
+    .max(3)
+    .optional()
+    .describe('v3.28.3: up to 3 ids of other posts shown under this one ("read also"), in this order; without it the blog picks them (the same category first). An id the blog does not have is left out.'),
   tags: field(z.array(text(30)).max(5).default([]), { label: "Tagi", fieldType: "list", description: "Up to 5 short keywords." }),
   body: field(z.array(PostBlock).min(1).max(120), { label: "Treść", fieldType: "list", description: "The post as blocks: paragraph, heading, list, quote, image, gallery, video, callout, cta." }),
   seo: z
@@ -126,6 +131,8 @@ const Author = z.strictObject({
   role: field(text(60).optional(), { label: "Kim jest", fieldType: "text", description: 'e.g. "fryzjerka, właścicielka salonu".' }),
   bio: field(multilineText(240).optional(), { label: "O autorze", fieldType: "textarea", description: "One or two sentences about the author." }),
   photo: field(imageSlot(BLOG_IMAGE_SLOTS.author).optional(), { label: "Zdjęcie autora", fieldType: "image", description: "Square portrait." }),
+  /** v3.28.3: the author's own profile (Instagram, LinkedIn, a page): a link on the author card, Google's sameAs. */
+  profile: field(HttpsUrl.optional(), { label: "Profil autora", fieldType: "text", description: "https link to the author's own profile, e.g. Instagram or LinkedIn." }),
 });
 
 export const BlogSchema = z.strictObject({

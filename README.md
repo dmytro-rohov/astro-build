@@ -1630,7 +1630,7 @@ each post has its own date, cover, category and tags); every post gets its own p
 ```jsonc
 "blog": {
   "path": "/blog",                       // a page in pages[] with a "posts" section
-  "author": { "name": "Anna Kowalska", "role": "instruktorka", "bio": "…", "photo": "asset:anna" },
+  "author": { "name": "Anna Kowalska", "role": "instruktorka", "bio": "…", "photo": "asset:anna", "profile": "https://www.instagram.com/anna" },
   "categories": [{ "id": "porady", "name": "Porady" }],
   "posts": [{
     "id": "pierwsza-lekcja", "slug": "jak-przygotowac-sie-do-pierwszej-lekcji",
@@ -1652,6 +1652,12 @@ each post has its own date, cover, category and tags); every post gets its own p
 }
 ```
 
+- **Read also** (v3.28.3, `post.related`): up to 3 ids of other posts, shown under the post in that order (an unknown id
+  and the post itself are left out); without it the blog picks three, the same category first.
+- **The author's profile** (v3.28.3, `author.profile`, https): the byline's name links to it (`rel="me"`), the author card
+  shows it named by its network ("Instagram", "LinkedIn") or its host, and the post's `BlogPosting` author gets `sameAs`.
+- **A gone post** (v3.28.3): the 404 page, asked for under the blog's address, also shows three posts ("read also") and
+  "all posts", so an old link still finds the blog (a redirect to the list would count as a soft 404).
 - **The order** (v3.28.2, `blog.order`): `"date"` (default) newest first, the same day the later in `posts` first;
   `"manual"`: the lists show the posts as `posts` has them (the first one first), "read also" too. The timeline
   layout, a post's "older" and "newer" links and the RSS feed stay by date.
@@ -1718,8 +1724,13 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.3: a post names the posts shown under it (`post.related`, up to 3 ids, in that order; [Blog](#blog)); without it
+the blog picks them as before (the same category first). The author's profile (`blog.author.profile`: a link on the
+byline's name, `sameAs`), and a 404 under the blog's address shows three posts and "all posts". Existing sites build
+unchanged.
 
 v3.28.2: the blog's own order (`blog.order: "manual"`, [Blog](#blog)): the lists (the blog page, the latest posts,
 "read also") show the posts in the order of `blog.posts`; the timeline, a post's older and newer neighbours and the

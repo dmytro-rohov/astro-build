@@ -8,6 +8,8 @@ const SOCIAL: [string, RegExp][] = [
   ["youtube", /(^|\.)(youtube\.com|youtu\.be)$/], ["linkedin", /(^|\.)linkedin\.com$/], ["x", /(^|\.)(x\.com|twitter\.com)$/],
   ["pinterest", /(^|\.)pinterest\.[a-z.]+$/], ["threads", /(^|\.)threads\.(net|com)$/], ["telegram", /(^|\.)t\.me$/],
 ];
+/** v3.28.3: the social network of a host ("instagram"), or undefined (also the author card's link, src/site/blog.ts). */
+export const socialNetwork = (host: string) => SOCIAL.find(([, pattern]) => pattern.test(host.toLowerCase().replace(/^www\./, "")))?.[0];
 const BOOKING: [string, RegExp][] = [
   ["booksy", /(^|\.)booksy\.com$/], ["calendly", /(^|\.)calendly\.com$/], ["znanylekarz", /(^|\.)znanylekarz\.pl$/], ["fresha", /(^|\.)fresha\.com$/],
   ["treatwell", /(^|\.)treatwell\.[a-z.]+$/], ["simplybook", /(^|\.)simplybook\.[a-z.]+$/], ["setmore", /(^|\.)setmore\.com$/], ["moment", /(^|\.)moment\.pl$/],

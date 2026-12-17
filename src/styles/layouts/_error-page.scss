@@ -5,4 +5,14 @@
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-none);
   }
+
+  // v3.28.3: under the blog's address, "read also" and "all posts" on one muted band.
+  .error-page__blog {
+    padding-bottom: var(--spacing-3xl);
+    background: var(--color-background-muted);
+  }
+
+  .error-page__blog .article-related {
+    padding-bottom: var(--spacing-xl);
+  }
 }

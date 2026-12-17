@@ -72,7 +72,7 @@ if (post && blog) {
     section,
     tags: post.tags,
     words: postText(post).split(/\s+/).filter(Boolean).length,
-    author: author ? { name: author.name, role: author.role, image: authorImage ? absolute(authorImage) : undefined, url: authorUrl } : undefined,
+    author: author ? { name: author.name, role: author.role, image: authorImage ? absolute(authorImage) : undefined, url: authorUrl, sameAs: author.profile ? [author.profile] : undefined } : undefined,
     siteUrl,
   });
 } else if (page && blog && page.slug === blog.path) {

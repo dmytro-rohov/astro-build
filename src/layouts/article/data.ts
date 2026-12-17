@@ -4,7 +4,7 @@
  */
 import { site } from "virtual:site";
 import { allPosts, blog, blogPage, categoryName, postUrl } from "@/components/blog/data";
-import { adjacentPosts, postChapters, postPhotos, relatedPosts } from "@/site/blog";
+import { adjacentPosts, postChapters, postPhotos, readAlso } from "@/site/blog";
 import { contactHref } from "@/sections/faq/layout";
 import { t } from "@/i18n";
 import type { Post } from "@/site/schema/blog";
@@ -23,7 +23,7 @@ export function articleOf(post: Post) {
     category: categoryName(post.category),
     chapters: postChapters(post),
     photos: postPhotos(post),
-    related: props.related === false ? [] : relatedPosts(allPosts, post, 3, blog?.order),
+    related: props.related === false ? [] : readAlso(allPosts, post, 3, blog?.order),
     adjacent: adjacentPosts(allPosts, post),
     author: blog?.author,
     blogTitle: blogPage?.title ?? t.blog.allPosts,

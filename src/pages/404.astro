@@ -4,6 +4,8 @@ import Section from "@/components/layouts/Section.astro";
 import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Button from "@/components/ui/Button.astro";
+import { allPosts, blog } from "@/components/blog/data";
+import Related from "@/layouts/article/parts/Related.astro";
 import { t } from "@/i18n";
 
 // Prerendered at build time — this also makes the build fail fast
@@ -11,6 +13,9 @@ import { t } from "@/i18n";
 export const prerender = true;
 
 const page = t.pages.notFound;
+// v3.28.3: an address under the blog's (a post taken down or deleted) also gets three posts and the way to all of them:
+// a visitor from an old link still finds the blog (a redirect to a list would be a "soft 404" for Google anyway).
+const posts = blog ? allPosts.slice(0, 3) : [];
 ---
 
 <BaseLayout
@@ -30,4 +35,19 @@ const page = t.pages.notFound;
       </Stack>
     </Container>
   </Section>
+  {blog && posts.length > 0 && (
+    <div class="error-page__blog" data-blog-path={blog.path} hidden>
+      <Related posts={posts} />
+      <Container size="xl">
+        <Button href={blog.path} variant="secondary">{t.blog.allPosts}</Button>
+      </Container>
+    </div>
+  )}
 </BaseLayout>
+
+<script>
+  // Shown only under the blog's address (the page itself cannot know where it was asked for).
+  const block = document.querySelector<HTMLElement>("[data-blog-path]");
+  if (block && location.pathname.startsWith(`${block.dataset.blogPath}/`)) block.hidden = false;
+</script>
+

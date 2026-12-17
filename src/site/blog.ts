@@ -2,6 +2,7 @@
  * v3.9: what the blog layouts need from blog.posts: order, addresses, chapters, reading time,
  * related posts. Pure TS (also used in tests, the RSS feed and the build scripts).
  */
+import { socialNetwork } from "./analytics-events";
 import { richTextLiteToPlain } from "./richtext";
 import type { Blog, Post } from "./schema/blog";
 
@@ -111,6 +112,15 @@ export function relatedPosts(posts: readonly Post[], post: Post, count = 3, orde
   return [...same, ...others.filter((other) => !same.includes(other))].slice(0, count);
 }
 
+/**
+ * v3.28.3: the posts shown under this one: the ones it names (post.related, in that order; unknown ids and the post
+ * itself left out) or, naming none, relatedPosts().
+ */
+export function readAlso(posts: readonly Post[], post: Post, count = 3, order: PostOrder = "date"): Post[] {
+  const chosen = (post.related ?? []).flatMap((id) => posts.filter((other) => other.id === id && other.id !== post.id)).slice(0, count);
+  return post.related?.length ? chosen : relatedPosts(posts, post, count, order);
+}
+
 /** The posts before (older) and after (newer) this one. */
 export function adjacentPosts(posts: readonly Post[], post: Post): { older?: Post; newer?: Post } {
   const sorted = sortPosts(posts);
@@ -159,4 +169,14 @@ export function postDescription(post: Pick<Post, "excerpt" | "seo">): string {
 
   const cut = text.slice(0, 159);
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.]$/, "")}…`;
+}
+
+const NETWORKS: Record<string, string> = {
+  facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", x: "X", pinterest: "Pinterest", threads: "Threads", telegram: "Telegram",
+};
+
+/** v3.28.3: the author's profile link in words: its network ("Instagram") or its host ("anna-fryzjer.pl"). */
+export function profileLabel(url: string): string {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return NETWORKS[socialNetwork(host) ?? ""] ?? host;
 }

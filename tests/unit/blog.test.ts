@@ -7,7 +7,9 @@ import {
   postPath,
   postPhotos,
   postsByMonth,
+  profileLabel,
   readingMinutes,
+  readAlso,
   relatedPosts,
   selectPosts,
   slugify,
@@ -51,6 +53,17 @@ describe("blog helpers", () => {
     expect(selectPosts(posts, { order: "manual", category: "porady" }).map((entry) => entry.id)).toEqual(["a", "c"]);
     expect(relatedPosts(posts, posts[1], 3, "manual").map((entry) => entry.id)).toEqual(["a", "c", "d"]);
     expect(adjacentPosts(posts, posts[0])).toMatchObject({ newer: { id: "b" }, older: { id: "d" } });
+  });
+
+  test("v3.28.3: read also: the posts a post names, in its order; unknown ids and itself left out; none named: the blog picks", () => {
+    expect(readAlso(posts, { ...posts[0], related: ["d", "zz", "a", "b"] }, 3).map((entry) => entry.id)).toEqual(["d", "b"]);
+    expect(readAlso(posts, posts[0], 3).map((entry) => entry.id)).toEqual(relatedPosts(posts, posts[0], 3).map((entry) => entry.id));
+  });
+
+  test("v3.28.3: the author's profile named by its network, else by its host", () => {
+    expect(profileLabel("https://www.instagram.com/anna.fryzjer")).toBe("Instagram");
+    expect(profileLabel("https://pl.linkedin.com/in/anna")).toBe("LinkedIn");
+    expect(profileLabel("https://www.anna-fryzjer.pl/o-mnie")).toBe("anna-fryzjer.pl");
   });
 
   test("a list takes one category and the newest N", () => {
@@ -190,6 +203,11 @@ describe("blog in site.json", () => {
       expect.arrayContaining(['blog.path: The blog page "/blog" needs a "posts" section that lists the posts.']),
     );
     expect(issues((site) => (site.blog.path = "/"))).toEqual(expect.arrayContaining([expect.stringMatching(/^blog\.path: The blog needs its own page/)]));
+  });
+
+  test("v3.28.3: the author's profile is an https link", () => {
+    expect(issues((site) => (site.blog.author = { name: "Anna", profile: "https://www.instagram.com/anna" }))).toEqual([]);
+    expect(issues((site) => (site.blog.author = { name: "Anna", profile: "http://anna.pl" }))).toEqual(expect.arrayContaining([expect.stringMatching(/^blog\.author\.profile: /)]));
   });
 
   test("post addresses are unique and free; categories exist; dates in order", () => {
