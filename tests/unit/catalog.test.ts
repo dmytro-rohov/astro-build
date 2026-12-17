@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vitest";
 import { ARCHETYPE_IDS } from "../../src/design-system/archetypes";
+import { ICON_NAMES } from "../../src/design-system/icons/library";
 import { sectionTypes } from "../../src/site/registry";
 
 test("the generated catalog covers every variant with min and max content and validates", () => {
@@ -41,6 +42,14 @@ test("catalog.json describes every section, variant and archetype; the LLM schem
   expect(catalog.archetypes.map((archetype: { id: string }) => archetype.id)).toEqual(ARCHETYPE_IDS);
   expect(catalog.fontPairs.length).toBeGreaterThan(0);
   expect(catalog.icons.length).toBeGreaterThan(0);
+  // v3.28.4: "sparkles" (the universal symbol of AI) is not offered: neither in catalog.json nor in the LLM schema's icon
+  // lists; the full schema keeps it (a site that has it validates). A plan is the most popular only from the client.
+  expect(catalog.icons.map((icon: { name: string }) => icon.name)).toEqual(ICON_NAMES.filter((name) => name !== "sparkles"));
+  expect(llm).not.toContain('"sparkles"');
+  expect(llm).toContain('"badge-check"');
+  expect(JSON.stringify(full)).toContain('"sparkles"');
+  const pricingFields = catalog.sections.find((section: { type: string }) => section.type === "pricing").content;
+  expect(pricingFields.find((field: { path: string }) => field.path === "plans[].highlighted").description).toMatch(/^Only when the client said which plan/);
   // Every dictionary is a site language, with its own name, Open Graph locale and the scripts its fonts need.
   const languages = new Map(catalog.languages.map((language: { code: string }) => [language.code, language]));
   expect(languages.get("pl")).toMatchObject({ name: "polski", englishName: "Polish", ogLocale: "pl_PL", dir: "ltr", scripts: ["latin", "latin-ext"] });

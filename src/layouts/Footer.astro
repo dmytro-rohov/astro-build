@@ -3,6 +3,9 @@
  * Site footer: the shell every variant shares (tone, container, copyright row). The body comes
  * from the component of the site's variant (src/layouts/footer/, "virtual:layout-components"),
  * which brings only its own styles.
+ * v3.28.4: the copyright's year renews itself: the HTML keeps the build's year (pages without JavaScript, crawlers),
+ * the script at the end puts the visitor's year into every `[data-year]`, so a site built one year does not show
+ * that year the next.
  */
 import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
@@ -29,6 +32,7 @@ export interface Props {
   phone?: string;
   phoneHref?: string;
   email?: string;
+  /** A line of its own instead of the dictionary's (its year stays as written). */
   copyright?: string;
   class?: string;
 }
@@ -44,10 +48,14 @@ const {
   phone = siteConfig.organization.phone,
   phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined,
   email = siteConfig.organization.email,
-  copyright = format(t.footer.copyright, { year, siteName: brandLabel }),
+  copyright,
   class: className,
   ...restProps
 } = Astro.props;
+
+// v3.28.4: the dictionary's line split at its {year} (the year goes in a [data-year] of its own), each part with the
+// site's name: a name with "{year}" in it stays text.
+const copyrightParts = t.footer.copyright.split("{year}").map((part) => format(part, { siteName: brandLabel }));
 
 const { variant, props } = site.layout.footer;
 const Variant = layoutComponents.footer;
@@ -96,7 +104,7 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
 
       <div class="site-footer__bottom">
         <p class="site-footer__copyright">
-          {copyright}
+          {copyright ?? copyrightParts.map((part, index) => <Fragment>{index > 0 && <span data-year>{year}</span>}{part}</Fragment>)}
         </p>
 
         {legal && <p class="site-footer__legal-id">{legal}</p>}
@@ -132,3 +140,9 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
     </Stack>
   </Container>
 </footer>
+
+<script>
+  // v3.28.4: this year, not the build's, wherever the page shows it (the copyright).
+  const year = String(new Date().getFullYear());
+  for (const element of document.querySelectorAll("[data-year]")) element.textContent = year;
+</script>

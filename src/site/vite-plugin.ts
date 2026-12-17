@@ -28,6 +28,7 @@ import { customCssModule, siteButtonsCss } from "./custom-css";
 import { formIconDrawings } from "./form-icons";
 import { CUSTOM_TYPE } from "../sections/custom/layout";
 import type { Site } from "./schema/site";
+import { gaMeasurementId } from "./ga-id";
 
 const SITE_ID = "virtual:site";
 const ANALYTICS_ID = "virtual:site/analytics";
@@ -117,10 +118,11 @@ export function siteVitePlugin(siteDir: string, options: { gaId: string; editorO
       const { site, assets } = loadSite(siteDir);
 
       if (id === resolved(ANALYTICS_ID)) {
-        // Resolved in astro.config (env/.env override, then site.json), same as the CSP.
+        // Resolved in astro.config (env/.env override, then site.json), same as the CSP. v3.28.4: checked here, at build
+        // time (src/site/ga-id.ts): the browser gets a real ID or "".
         // v3.28: Factory Analytics (site.json analytics.factory): the endpoint, the public site key and the mode only.
         const factory = site.analytics.factory ? { endpoint: site.analytics.factory.endpoint, site: site.analytics.factory.site, mode: site.analytics.factory.mode } : null;
-        return `export const gaId = ${JSON.stringify(options.gaId)};\nexport const factory = ${JSON.stringify(factory)};`;
+        return `export const gaId = ${JSON.stringify(gaMeasurementId(options.gaId))};\nexport const factory = ${JSON.stringify(factory)};`;
       }
 
       if (id === resolved(EDITOR_BRIDGE_ID)) {

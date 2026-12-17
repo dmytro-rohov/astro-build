@@ -1,7 +1,8 @@
 /**
  * Tests for ANY site built from site.json (SITE_DIR): every page loads with one
  * h1 and valid JSON-LD, nothing overflows at phone/tablet/desktop widths, axe
- * passes, v3.18 the footer's report content link names the site. Used for the
+ * passes, v3.18 the footer's report content link names the site, v3.28.4 the footer's year is the visitor's and
+ * no comment ships but the Factory signature. Used for the
  * generated catalog (every variant with min/max content, scripts/site/test-catalog.sh)
  * and the fixture sites (scripts/site/test-fixtures.sh).
  * Runs only when SITE_SMOKE=1.
@@ -11,6 +12,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
 import { focusRingProblems } from "./focus-ring";
+import { shippedComments, shippedFiles, htmlComments, isSignature } from "./shipped";
 
 const enabled = process.env.SITE_SMOKE === "1";
 const siteDir = path.resolve(process.env.SITE_DIR ?? ".generated/catalog");
@@ -34,6 +36,23 @@ test.describe(`site ${path.basename(siteDir)}`, () => {
     await expect(report).toBeVisible();
     await expect(report).toHaveAttribute("href", `https://factory.mytko.dev/zglos-tresc?site=${encodeURIComponent(new URL(page.url()).host)}`);
     await expect(report).toHaveAttribute("rel", "nofollow noopener");
+  });
+
+  // v3.28.4: in every footer layout and language the copyright's year renews itself: the build's year in the HTML
+  // (without JavaScript), the visitor's once the page runs.
+  test("footer: the copyright's year is the visitor's", async ({ page, request }) => {
+    expect(await (await request.get("/")).text()).toMatch(/<span data-year>\d{4}<\/span>/);
+    await page.clock.setFixedTime(new Date("2031-06-15T12:00:00Z"));
+    await page.goto("/");
+    await expect(page.locator("footer .site-footer__copyright [data-year]")).toHaveText("2031");
+  });
+
+  // v3.28.4: no comment in the pages, their scripts and styles but the Factory signature (tests/e2e/shipped.ts).
+  test("the build ships no comments but the Factory signature", async ({ request }) => {
+    for (const file of await shippedFiles(request, pages.map((entry) => entry.slug))) {
+      expect(shippedComments(file), file.url).toEqual([]);
+      if (file.kind === "html") expect(htmlComments(file.text).filter(isSignature), file.url).toHaveLength(1);
+    }
   });
 
   for (const { slug } of pages) {

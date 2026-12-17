@@ -206,7 +206,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
     
     <title>{fullTitle}</title>
 
-    <!-- Open Graph -->
+    {/* Open Graph */}
     <meta property="og:type" content={ogType}/>
     <meta property="og:site_name" content={siteConfig.name}/>
     <meta property="og:title" content={ogTitle}/>
@@ -231,7 +231,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
       </>
     )}
 
-    <!-- Twitter/X -->
+    {/* Twitter/X */}
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content={ogTitle}/>
     <meta name="twitter:description" content={ogDescription}/>
@@ -247,7 +247,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
 
   <body>
     <a class="skip-link" href="#main-content">{t.common.skipToContent}</a>
-    <!-- v3.12: the consent banner right after the skip link, first in the Tab order (WCAG 2.4.11). -->
+    {/* v3.12: the consent banner right after the skip link, first in the Tab order (WCAG 2.4.11). */}
     <CookieConsent />
     {showHeader && <Header />}
     <main id="main-content">

@@ -14,7 +14,7 @@ const Plan = z.strictObject({
     description: "Up to 10 short points. Word a feature the same way in every plan that has it (the table variant compares plans by these texts).",
   }),
   action: field(Action.optional(), { label: "Przycisk", fieldType: "link", description: "Call to action for this plan." }),
-  highlighted: field(z.boolean().optional(), { label: "Wyróżniony", fieldType: "toggle", description: "Mark as the most popular plan (at most one)." }),
+  highlighted: field(z.boolean().optional(), { label: "Wyróżniony", fieldType: "toggle", description: "Only when the client said which plan most customers choose: it shows as the most popular (at most one). Never a guess." }),
 });
 
 export const pricing = defineSectionType({

@@ -2,11 +2,13 @@
  * v3.6: the editor preview bridge (src/components/EditorBridge.astro).
  * With PREVIEW_EDITOR_ORIGIN (npm run test:bridge, http://localhost:<port>) the demo site is loaded
  * in an iframe of a tiny editor page served on that origin, next to a frame of another origin whose
- * messages must be ignored. Without it (the normal e2e run) the build must have no bridge at all.
+ * messages must be ignored. Without it (the normal e2e run) the build must have no bridge at all, and v3.28.4 no
+ * comment but the Factory signature (tests/e2e/shipped.ts).
  */
 import http from "node:http";
 import type { Frame, Page } from "@playwright/test";
-import { test, expect } from "./fixtures";
+import { test, expect, PAGES } from "./fixtures";
+import { shippedComments, shippedFiles, htmlComments, isSignature } from "./shipped";
 import { buttonsCssSheet } from "../../src/design-system/theme/buttons-css";
 
 const editorOrigin = process.env.PREVIEW_EDITOR_ORIGIN ?? "";
@@ -1067,6 +1069,19 @@ test.describe("without an editor origin", () => {
     for (const source of sources) {
       // v3.27.3: nor any of placing a new section.
       expect(source).not.toMatch(/factory:ready|factory:image|is-editor-focus|editor-photo-outline|factory:place|editor-place/);
+    }
+  });
+
+  // v3.28.4: a comment in a site's source is a tell of a generated site. Every page (and the 404 page), the scripts and
+  // styles in it, every script it loads with its imports and every stylesheet: no comment but the Factory signature.
+  test("the build ships no comments but the Factory signature", async ({ request }) => {
+    const files = await shippedFiles(request, [...PAGES, "/no-such-page"]);
+    expect(files.filter((file) => file.kind === "js").length).toBeGreaterThan(1);
+    expect(files.filter((file) => file.kind === "css").length).toBeGreaterThan(0);
+
+    for (const file of files) {
+      expect(shippedComments(file), file.url).toEqual([]);
+      if (file.kind === "html") expect(htmlComments(file.text).filter(isSignature), file.url).toHaveLength(1);
     }
   });
 

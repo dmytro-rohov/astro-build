@@ -7,6 +7,7 @@
  * `keywords` (Polish + English) help the orchestrator / AI pick a fitting icon.
  * Adding an icon: add an entry (Lucide name in `lucide` when it differs), run
  * `npm run build:system`. Icons outside Lucide are not supported (one consistent family).
+ * v3.28.4: an icon in UNOFFERED_ICONS stays valid but is never offered to the AI that writes sites.
  */
 
 export type IconCategory =
@@ -197,6 +198,16 @@ export const ICON_NAMES = Object.keys(icons) as [IconName, ...IconName[]];
 
 /** Icons the engine itself renders (always in the sprite). */
 export const ENGINE_ICONS: readonly IconName[] = ["arrow-right", "check", "clock", "lightbulb", "mail", "map-pin", "navigation", "phone"];
+
+/**
+ * v3.28.4: icons kept for the sites that already use them (site.json still validates and renders them) but no longer
+ * offered to the AI that writes sites: catalog.json `icons` and the icon lists of the LLM schema leave them out
+ * (scripts/site/catalog.ts). "sparkles" is the universal symbol of AI: on a business's site it reads as a generated page.
+ */
+export const UNOFFERED_ICONS: readonly IconName[] = ["sparkles"];
+
+/** v3.28.4: the icons the AI may pick: every icon of the set but UNOFFERED_ICONS. */
+export const OFFERED_ICON_NAMES: readonly IconName[] = ICON_NAMES.filter((name) => !UNOFFERED_ICONS.includes(name));
 
 /** File name in lucide-static/icons/ for an icon. */
 export const lucideName = (name: IconName): string => ("lucide" in icons[name] ? (icons[name] as IconEntry).lucide! : name);
