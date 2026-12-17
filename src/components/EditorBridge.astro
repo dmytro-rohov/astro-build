@@ -60,7 +60,7 @@ const texts = JSON.stringify(t.editorPanel);
     visibleText, type BridgeSection, type EditableText, type MarkRun,
   } from "@/site/editor-bridge";
   import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
-  import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
+  import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, sitePageLink, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
   import { BUTTON_KINDS, buttonColorVars, buttonVars, fixButtonStyles, vanishingKinds, type ButtonKind, type ButtonPalette, type ButtonStyles } from "@/design-system/theme/buttons";
   import { BUTTONS_CSS_LAYER } from "@/design-system/theme/buttons-css";
   import type { ContactFormPreview } from "@/site/editor-bridge";
@@ -1137,13 +1137,22 @@ const texts = JSON.stringify(t.editorPanel);
     accepts(event: MessageEvent): boolean;
     /** The editor drives the page now (in a tab: the panel is open); otherwise clicks are the site's own. */
     active(): boolean;
+    /**
+     * v3.28.2: the site's own pages open here (the editor's frame: the editor follows the page it shows). Not in a tab,
+     * where the page holds the panel: leaving it would close the panel.
+     */
+    pages?: boolean;
   }
 
   /** The page driven by the editor through `channel`; `onPanel` gets the panel's own requests (a tab only). */
   type PanelRequest = "factory:reload" | "factory:close" | "factory:detach" | "factory:attach";
 
+  /** v3.28.2: how long a click on a link to another page waits for a second click (a double click edits its words). */
+  const OPEN_DELAY = 280;
+
   function connect(channel: Channel, onPanel?: (type: PanelRequest) => void) {
     let focused: HTMLElement | undefined;
+    let opening = 0;
     const post = (message: object) => channel.post(message);
     // v3.21: the texts the editor lets the client change in place, by section id.
     let texts: Record<string, EditableText[]> = {};
@@ -1211,8 +1220,8 @@ const texts = JSON.stringify(t.editorPanel);
       }
     });
 
-    // Links do not leave the page (other pages, tel:, mailto:, new tabs): the panel is the place to
-    // edit. Links within the page, buttons, forms and widgets work as usual; any click inside a
+    // Links do not leave the page (other sites, tel:, mailto:, new tabs; v3.28.2: the site's own pages open in the
+    // editor's frame): the panel is the place to edit. Links within the page, buttons, forms and widgets work as usual; any click inside a
     // section selects it. v3.11: a button the site styles (a kind of theme.buttons) does nothing on a
     // click, not even its form or its frame: its kind is highlighted and reported instead. v3.17: a click
     // on a photo selects its section and reports the photo, and nothing else happens (no link, no lightbox).
@@ -1255,6 +1264,21 @@ const texts = JSON.stringify(t.editorPanel);
 
       const link = target?.closest("a[href]");
       const withinPage = link instanceof HTMLAnchorElement && link.hash && link.origin === location.origin && link.pathname === location.pathname && !link.target;
+      // v3.28.2: in the editor's frame a link to another page of the site (the menu's, the footer's, a post's card)
+      // opens it, a moment after the click: a double click changes the link's words instead (as a button's), so the
+      // first click waits for it. A key (Enter) opens it at once. A photo under the pointer stays a photo's click
+      // (v3.17: reported, nothing else), as a post card's cover under its stretched link.
+      const onPhoto = event.detail > 0 && link ? (() => { const under = pointed(event.clientX, event.clientY); return Boolean(under && "photo" in under); })() : false;
+      if (channel.pages && !onPhoto && link instanceof HTMLAnchorElement && sitePageLink({ href: link.href, target: link.target, download: link.hasAttribute("download") ? "1" : "" }, location.href)) {
+        event.preventDefault();
+        event.stopPropagation();
+        clearTimeout(opening);
+        if (event.detail > 1) return;
+        const href = link.href;
+        if (event.detail === 0) location.assign(href);
+        else opening = window.setTimeout(() => location.assign(href), OPEN_DELAY);
+        return;
+      }
       if (link && !withinPage) event.preventDefault();
 
       const section = target?.closest<HTMLElement>(SECTION);
@@ -1299,6 +1323,21 @@ const texts = JSON.stringify(t.editorPanel);
       if (event.detail > 1 && textAt(event)) event.preventDefault();
     });
     document.addEventListener("dblclick", (event) => {
+      // v3.28.2: a double click on a link to another page of the site: its words (the click's page change waits, and
+      // goes).
+      clearTimeout(opening);
+      const pageLink = channel.pages && !inline.editing() && !placer.active() && event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (pageLink && sitePageLink({ href: pageLink.href, target: pageLink.target, download: pageLink.hasAttribute("download") ? "1" : "" }, location.href)) {
+        const owner = pageLink.closest<HTMLElement>(SECTION);
+        const container = owner ?? pageLink.closest<HTMLElement>(".site-footer, .site-header");
+        const key = owner ? owner.id : container?.matches(".site-footer") ? "footer" : "navbar";
+        const hit = container && event.target instanceof Element ? inline.match(key, container, event.target) : undefined;
+        if (hit) {
+          event.preventDefault();
+          inline.start(hit);
+          return;
+        }
+      }
       // v3.24: a double click on a button the site styles changes its words (one click shows its style).
       // v3.27.3: none while placing a new section.
       const pressed = channel.active() && !inline.editing() && !placer.active() && event.target instanceof Element ? event.target.closest<HTMLElement>(".button") : null;
@@ -1338,6 +1377,7 @@ const texts = JSON.stringify(t.editorPanel);
       post: (message) => window.parent.postMessage(message, origin),
       accepts: (event) => event.origin === origin && event.source === window.parent,
       active: () => true,
+      pages: true,
     };
     // v3.14: in the editor every block shows as it is, without entrance animations (styles/components/_reveal.scss).
     document.documentElement.dataset.editor = "";

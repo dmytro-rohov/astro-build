@@ -134,6 +134,11 @@ export const BlogSchema = z.strictObject({
     .describe("The page that lists all posts (a page in pages[] with a posts section); posts live at <path>/<slug>."),
   author: field(Author.optional(), { label: "Autor", fieldType: "text", description: "One author for every post. Without it the business is the author." }),
   categories: field(listWithIds(Category, 0, 12).default([]), { label: "Kategorie", fieldType: "list", description: "0–12 categories; each post may belong to one." }),
+  order: field(z.enum(["date", "manual"]).default("date"), {
+    label: "Kolejność wpisów",
+    fieldType: "select",
+    description: 'v3.28.2: "date" (newest first, the default) or "manual": the lists show posts in the order of posts[] (the first one first). The timeline, a post\'s older and newer neighbours and the RSS feed stay by date.',
+  }),
   posts: field(listWithIds(PostSchema, 0, MAX_POSTS).default([]), {
     label: "Wpisy",
     fieldType: "list",

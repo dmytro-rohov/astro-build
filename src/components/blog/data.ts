@@ -10,8 +10,8 @@ import type { Post } from "@/site/schema/blog";
 
 export const blog = site.blog;
 
-/** All posts, newest first. */
-export const allPosts: Post[] = blog ? selectPosts(blog.posts) : [];
+/** All posts, newest first (v3.28.2: or in the blog's own order, blog.order "manual"). */
+export const allPosts: Post[] = blog ? selectPosts(blog.posts, { order: blog.order }) : [];
 
 export const postUrl = (post: Post) => postPath(blog ?? { path: "/blog" }, post);
 

@@ -10,17 +10,21 @@ const WORDS_PER_MINUTE = 200;
 
 export const postPath = (blog: Pick<Blog, "path">, post: Pick<Post, "slug">) => `${blog.path}/${post.slug}`;
 
-/** Newest first; the same day: the later in blog.posts first (it was added later). */
-export function sortPosts(posts: readonly Post[]): Post[] {
+/** v3.28.2: how the lists order the posts: by date, or as blog.posts has them (the client's own order). */
+export type PostOrder = "date" | "manual";
+
+/** Newest first; the same day: the later in blog.posts first (it was added later). v3.28.2: "manual": as blog.posts. */
+export function sortPosts(posts: readonly Post[], order: PostOrder = "date"): Post[] {
+  if (order === "manual") return [...posts];
   return posts
     .map((post, index) => ({ post, index }))
     .sort((a, b) => b.post.date.localeCompare(a.post.date) || b.index - a.index)
     .map(({ post }) => post);
 }
 
-/** The posts a list shows: newest first, of one category, at most `limit`. */
-export function selectPosts(posts: readonly Post[], { limit, category }: { limit?: number; category?: string } = {}): Post[] {
-  const sorted = sortPosts(posts).filter((post) => !category || post.category === category);
+/** The posts a list shows: newest first (or in the blog's own order), of one category, at most `limit`. */
+export function selectPosts(posts: readonly Post[], { limit, category, order = "date" }: { limit?: number; category?: string; order?: PostOrder } = {}): Post[] {
+  const sorted = sortPosts(posts, order).filter((post) => !category || post.category === category);
   return limit ? sorted.slice(0, limit) : sorted;
 }
 
@@ -101,8 +105,8 @@ export function postChapters(post: Pick<Post, "body">): Chapter[] {
 }
 
 /** Up to `count` other posts: the same category first, then the newest. */
-export function relatedPosts(posts: readonly Post[], post: Post, count = 3): Post[] {
-  const others = sortPosts(posts).filter((other) => other.id !== post.id);
+export function relatedPosts(posts: readonly Post[], post: Post, count = 3, order: PostOrder = "date"): Post[] {
+  const others = sortPosts(posts, order).filter((other) => other.id !== post.id);
   const same = post.category ? others.filter((other) => other.category === post.category) : [];
   return [...same, ...others.filter((other) => !same.includes(other))].slice(0, count);
 }

@@ -23,7 +23,7 @@ export function articleOf(post: Post) {
     category: categoryName(post.category),
     chapters: postChapters(post),
     photos: postPhotos(post),
-    related: props.related === false ? [] : relatedPosts(allPosts, post, 3),
+    related: props.related === false ? [] : relatedPosts(allPosts, post, 3, blog?.order),
     adjacent: adjacentPosts(allPosts, post),
     author: blog?.author,
     blogTitle: blogPage?.title ?? t.blog.allPosts,
