@@ -138,7 +138,7 @@ export function blogPostingSchema(options: {
   tags: string[];
   words: number;
   /** The blog's author; without one the owner wrote it. */
-  author?: { name: string; role?: string; image?: string; url?: string };
+  author?: { name: string; role?: string; image?: string; url?: string; sameAs?: string[] };
   siteUrl: URL | string;
 }): JsonLdNode {
   const owner = ownerReference(options.siteUrl);
@@ -167,6 +167,7 @@ export function blogPostingSchema(options: {
           url: isOwner ? owner.url : options.author.url,
           jobTitle: options.author.role,
           image: options.author.image,
+          sameAs: options.author.sameAs?.length ? options.author.sameAs : undefined,
           worksFor: site.business.kind === "personal" ? undefined : { "@id": schemaIds.organization(options.siteUrl) },
         }
       : owner,

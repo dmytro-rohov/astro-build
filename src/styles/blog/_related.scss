@@ -1,0 +1,37 @@
+// v3.9 blog: "read also", up to three post cards (after a post; v3.28.3 also on the 404 page under the blog's
+// address). Its own partial since v3.28.3, imported by the component (src/layouts/article/parts/Related.astro).
+@use "../abstracts/layers";
+@use "../abstracts/mixins" as *;
+
+@layer widgets {
+  .article-related {
+    padding-block: var(--spacing-3xl);
+    background: var(--color-background-muted);
+  }
+
+  .article-related__title {
+    margin: 0 0 var(--spacing-xl);
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-2xl);
+  }
+
+  .article-related__list {
+    display: grid;
+    gap: var(--spacing-xl);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  @include mq(sm) {
+    .article-related__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @include mq(lg) {
+    .article-related__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}

@@ -131,6 +131,8 @@ const Author = z.strictObject({
   role: field(text(60).optional(), { label: "Kim jest", fieldType: "text", description: 'e.g. "fryzjerka, właścicielka salonu".' }),
   bio: field(multilineText(240).optional(), { label: "O autorze", fieldType: "textarea", description: "One or two sentences about the author." }),
   photo: field(imageSlot(BLOG_IMAGE_SLOTS.author).optional(), { label: "Zdjęcie autora", fieldType: "image", description: "Square portrait." }),
+  /** v3.28.3: the author's own profile (Instagram, LinkedIn, a page): a link on the author card, Google's sameAs. */
+  profile: field(HttpsUrl.optional(), { label: "Profil autora", fieldType: "text", description: "https link to the author's own profile, e.g. Instagram or LinkedIn." }),
 });
 
 export const BlogSchema = z.strictObject({

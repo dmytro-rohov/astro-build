@@ -1,7 +1,8 @@
 ---
 /**
  * v3.9: the author (small photo and name, else the business) and the update date when there is one
- * (v3.12: in a <time> with the machine-readable date, the words around it from the dictionary).
+ * (v3.12: in a <time> with the machine-readable date, the words around it from the dictionary). v3.28.3: the name links
+ * to the author's own profile when there is one (rel="me").
  */
 import { site } from "virtual:site";
 import Img from "@/components/media/Img.astro";
@@ -24,7 +25,7 @@ const [updatedBefore, updatedAfter = ""] = t.blog.updated.split("{date}");
 <p class="article-byline">
   {photo && <Img src={photo.image} alt="" kind="decorative" aspect={[1, 1]} focal={photo.focal} widths={[80]} sizes="40px" class="article-byline__photo" />}
   <span class="article-byline__text">
-    <span class="article-byline__name">{name}</span>
+    {article.author?.profile ? <a class="article-byline__name" href={article.author.profile} rel="me">{name}</a> : <span class="article-byline__name">{name}</span>}
     {updated && <span class="article-byline__updated">{updatedBefore}<time datetime={updated}>{postDate(updated)}</time>{updatedAfter}</span>}
   </span>
 </p>
