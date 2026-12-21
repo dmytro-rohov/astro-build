@@ -54,7 +54,7 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
               {plan.period && <span class="s-plan-row__period">{plan.period}</span>}
             </p>
             {plan.action && (
-              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" class="s-plan-row__action"><Fragment set:html={renderMarks(plan.action.label)} /></Button>
+              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" class="s-plan-row__action" icon={plan.action.icon} field={`plans.${content.plans.indexOf(plan)}.action`}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
             )}
           </div>
         </li>

@@ -42,7 +42,7 @@ const { plans, featured } = featuredOrder(content.plans);
             {plan.description && <p class="s-tier__description"><Fragment set:html={renderMarks(plan.description)} /></p>}
           </div>
           {plan.action && (
-            <Button href={plan.action.href} variant={index === featured ? "primary" : "secondary"} class="s-tier__action"><Fragment set:html={renderMarks(plan.action.label)} /></Button>
+            <Button href={plan.action.href} variant={index === featured ? "primary" : "secondary"} class="s-tier__action" icon={plan.action.icon} field={`plans.${content.plans.indexOf(plan)}.action`}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
           )}
           {plan.features.length > 0 && (
             <ul class="s-tier__features">

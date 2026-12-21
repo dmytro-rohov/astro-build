@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineSectionType } from "../../site/schema/define";
-import { Action, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
+import { Action, IconAction, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
 
 const Highlight = z.strictObject({
   id: Id,
@@ -28,7 +28,7 @@ export const hero = defineSectionType({
       fieldType: "textarea",
       description: "One or two sentences that support the headline.",
     }),
-    primaryAction: field(Action.optional(), {
+    primaryAction: field(IconAction.optional(), {
       label: "Główny przycisk",
       fieldType: "link",
       description: "Main call to action, e.g. book a visit.",

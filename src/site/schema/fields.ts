@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { UNSAFE_CHARACTERS } from "./characters";
+import { ICON_NAMES } from "../../design-system/icons/library";
 
 /** How a field is edited in the future site editor. */
 export type FieldType = "text" | "textarea" | "richtext-lite" | "image" | "link" | "list" | "select" | "toggle";
@@ -138,11 +139,22 @@ export const richTextLite = (max: number) =>
       "Every [text](link) must use https://, mailto:, tel:, a site path or an anchor.",
     );
 
-/** Button or link: visible label + safe target. */
+/**
+ * Button or link: visible label + safe target. v3.29: the client's icon at its end, added in the editor (a button that
+ * shows one of its own, a call to action's knob or a headline pill's arrow, takes it instead of the engine's).
+ */
 export const Action = z.strictObject({
   label: text(30),
   href: SafeUrl,
+  icon: field(z.enum(ICON_NAMES).optional(), {
+    label: "Ikona przycisku",
+    fieldType: "select",
+    description: "The client's icon at the end of the button, set in the editor: never set it when generating a site.",
+  }),
 });
+
+/** v3.29: the actions that always show an icon (the knob, the pill, "all posts"): the same Action. */
+export const IconAction = Action;
 
 /** Adds unique-id validation to a list of items that each have an `id`. */
 export function listWithIds<T extends z.ZodObject<{ id: typeof Id }>>(item: T, min: number, max: number) {

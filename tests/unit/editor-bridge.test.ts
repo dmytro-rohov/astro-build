@@ -5,6 +5,7 @@ import {
 } from "../../src/site/editor-bridge";
 import { customCssUpdate, panelShift, parseContactForm, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 import { PLACE_TEXT_MAX, autoScrollStep, nearestSlot, parsePlaceTexts, placeSlots, slotLabel } from "../../src/site/editor-bridge";
+import { buttonAction, iconAddMessage, iconIn, iconMessage } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -549,5 +550,64 @@ describe("v3.27.3 placing a new section", () => {
   test("a slot's name: its words and the section it follows", () => {
     expect(slotLabel("Wstaw tutaj", "po sekcji {section}", "O nas")).toBe("Wstaw tutaj: po sekcji O nas");
     expect(slotLabel("Put it here", "after {section}", "hero")).toBe("Put it here: after hero");
+  });
+});
+
+describe("v3.29 the client's icons", () => {
+  const mark = (iconField?: string, icon?: string) => ({ dataset: { ...(iconField ? { iconField } : {}), ...(icon ? { icon } : {}) } as DOMStringMap });
+
+  test("a click on an icon: its part, where the content holds it, its name", () => {
+    expect(iconMessage("features", mark("items.2.icon", "scissors"))).toEqual({ type: "factory:icon", section: "features", path: "items.2.icon", name: "scissors" });
+    expect(iconMessage("team", mark("members.0.socials.1.icon", "mail"))).toEqual({ type: "factory:icon", section: "team", path: "members.0.socials.1.icon", name: "mail" });
+    expect(iconMessage("footer", mark("footer.socialLinks.0.icon", "globe"))).toEqual({ type: "factory:icon", section: "footer", path: "footer.socialLinks.0.icon", name: "globe" });
+    // A button's icon (a call to action's knob, the blog's "all posts").
+    expect(iconMessage("rezerwacja", mark("primaryAction.icon", "phone"))).toEqual({ type: "factory:icon", section: "rezerwacja", path: "primaryAction.icon", name: "phone" });
+    expect(iconMessage("blog", mark("link.icon", "arrow-right"))).toMatchObject({ path: "link.icon" });
+  });
+
+  test("anything else is not an icon's click", () => {
+    const wrong: [string | undefined, string | undefined][] = [
+      ["items.2.title", "star"], ["items.x.icon", "star"], ["__proto__.0.icon", "star"], ["icon", "star"], ["primaryAction.href", "star"], ["items.2.icon", "no-such-icon"], ["items.2.icon", undefined], [undefined, "star"],
+    ];
+    for (const [path, name] of wrong) expect(iconMessage("features", mark(path, name)), `${path} ${name}`).toBeUndefined();
+    expect(iconMessage("", mark("items.0.icon", "star"))).toBeUndefined();
+  });
+
+  test("factory:icon-set: a known icon at an icon's path, else dropped", () => {
+    expect(parseEditorMessage({ type: "factory:icon-set", section: "features", path: "items.0.icon", name: "coffee" })).toEqual({ type: "factory:icon-set", section: "features", path: "items.0.icon", name: "coffee" });
+    expect(parseEditorMessage({ type: "factory:icon-set", section: "footer", path: "footer.socialLinks.1.icon", name: "phone" })).toEqual({ type: "factory:icon-set", section: "footer", path: "footer.socialLinks.1.icon", name: "phone" });
+    for (const wrong of [
+      { section: "", path: "items.0.icon", name: "coffee" },
+      { section: "features", path: "items.0.title", name: "coffee" },
+      { section: "features", path: "items.0.icon", name: "<svg onload=x>" },
+      { section: "features", path: "items.0.icon" },
+      { section: 7, path: "items.0.icon", name: "coffee" },
+    ]) expect(parseEditorMessage({ type: "factory:icon-set", ...wrong }), JSON.stringify(wrong)).toBeUndefined();
+  });
+
+  test("a button without an icon: its plus asks for one at its action's path; a button's own action in its click", () => {
+    expect(iconAddMessage("start", "primaryAction")).toEqual({ type: "factory:icon", section: "start", path: "primaryAction.icon", name: null });
+    expect(iconAddMessage("cennik", "plans.1.action")).toMatchObject({ path: "plans.1.action.icon" });
+    expect(iconAddMessage("navbar", "navbar.cta")).toMatchObject({ section: "navbar", path: "navbar.cta.icon" });
+    for (const field of [undefined, "", "plans.x.action", "primaryAction.icon.x", "a.b.c.d"]) expect(iconAddMessage("start", field), String(field)).toBeUndefined();
+    const button = (actionField?: string) => ({ dataset: (actionField ? { actionField } : {}) as DOMStringMap });
+    expect(buttonAction("start", button("primaryAction"), undefined)).toEqual({ part: "start", path: "primaryAction", icon: null });
+    expect(buttonAction("start", button("primaryAction"), "phone")).toEqual({ part: "start", path: "primaryAction", icon: "phone" });
+    expect(buttonAction("start", button("primaryAction"), "no-such")).toMatchObject({ icon: null });
+    expect(buttonAction("start", button(), "phone")).toEqual({});
+    expect(buttonAction(undefined, button("primaryAction"), "phone")).toEqual({});
+    // An icon taken away (null) is a message too.
+    expect(parseEditorMessage({ type: "factory:icon-set", section: "start", path: "primaryAction.icon", name: null })).toEqual({ type: "factory:icon-set", section: "start", path: "primaryAction.icon", name: null });
+  });
+
+  test("the icon under the pointer: also under a card's link, never under anything else", () => {
+    const icon = { closest: () => icon, matches: () => false } as unknown as Element;
+    const link = { closest: () => null, matches: (selector: string) => selector === "a[href]" } as unknown as Element;
+    const card = { closest: () => null, matches: () => false } as unknown as Element;
+    expect(iconIn([icon])).toBe(icon);
+    expect(iconIn([link, icon])).toBe(icon);
+    expect(iconIn([card, icon])).toBeUndefined();
+    expect(iconIn([link, card])).toBeUndefined();
+    expect(iconIn([])).toBeUndefined();
   });
 });

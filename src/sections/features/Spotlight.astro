@@ -30,7 +30,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.items.map((item, index) => (
         <li class:list={["s-features-spotlight__item", index === active && "s-features-spotlight__item--active"]}>
           <span class="s-features-spotlight__icon" aria-hidden="true">
-            {item.icon ? <Icon name={item.icon} size="1.5rem" /> : String(index + 1).padStart(2, "0")}
+            {item.icon ? <Icon name={item.icon} size="1.5rem" field={`items.${index}.icon`} /> : String(index + 1).padStart(2, "0")}
           </span>
           {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}
           <ItemHeading class="s-features-spotlight__title" id={`${section.id}-${item.id}-title`}><Fragment set:html={renderMarks(item.title)} /></ItemHeading>

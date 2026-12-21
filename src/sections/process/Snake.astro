@@ -32,7 +32,7 @@ const StepHeading = headingLevel === "h1" ? "h2" : "h3";
       {content.steps.map((step, index) => (
         <li class="s-process__step">
           <span class="s-process__node" aria-hidden="true">
-            {step.icon ? <Icon name={step.icon} size="1.75rem" /> : index + 1}
+            {step.icon ? <Icon name={step.icon} size="1.75rem" field={`steps.${index}.icon`} /> : index + 1}
           </span>
           <div class="s-process__body">
             {/* An icon takes the number's place in the node: name the step in the text instead. */}

@@ -36,6 +36,7 @@ import { site } from "virtual:site";
 import { t } from "@/i18n";
 import { resolveTheme } from "@/design-system/theme";
 import type { ButtonPalette } from "@/design-system/theme/buttons";
+import { formIcons } from "virtual:form-icons";
 
 interface Props {
   /** The editor's origin, e.g. https://factory.mytko.dev. */
@@ -50,13 +51,17 @@ const { background, border, action } = theme.colorScheme === "dark" ? theme.dark
 const ownPalette: ButtonPalette = { background: { primary: background.primary, muted: background.muted }, border: { default: border.default }, action };
 // v3.19: the button's and the panel's names in the site's language.
 const texts = JSON.stringify(t.editorPanel);
+// v3.29: the drawing of every icon of the set, for an icon the client picks in the editor (shown at once; the site's
+// sprite holds only the icons it uses). Data, not a script: "<" escaped.
+const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
 ---
 
 <span hidden data-editor-origin={origin} data-button-palette={site.theme.allowLowContrastButtons ? undefined : JSON.stringify(ownPalette)} data-editor-texts={texts}></span>
+<script is:inline type="application/json" data-editor-icons set:html={iconDrawings}></script>
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
+    buttonAction, buttonKindOf, editorPanelUrls, iconAddMessage, iconIn, iconMessage, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
     visibleText, type BridgeSection, type EditableText, type MarkRun,
   } from "@/site/editor-bridge";
   import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
@@ -81,6 +86,124 @@ const texts = JSON.stringify(t.editorPanel);
     return section && found ? { section, ...found } : undefined;
   }
 
+  /** v3.29: an icon's part of the page: its section (by id), or the layout's footer or navbar. */
+  function iconOwner(mark: Element): { owner: HTMLElement; key: string } | undefined {
+    const section = mark.closest<HTMLElement>(SECTION);
+    if (section) return { owner: section, key: section.id };
+    const layout = mark.closest<HTMLElement>(".site-footer, .site-header");
+    return layout ? { owner: layout, key: layout.matches(".site-footer") ? "footer" : "navbar" } : undefined;
+  }
+
+  /** v3.29: the client's icon under the pointer and its part, if any. */
+  function iconAt(x: number, y: number) {
+    const mark = iconIn(document.elementsFromPoint(x, y));
+    const part = mark ? iconOwner(mark) : undefined;
+    return mark && part ? { mark, ...part } : undefined;
+  }
+
+  let drawings: Record<string, string> | undefined;
+  /** v3.29: an icon's drawing (the inside of its 24 by 24 <svg>), from the set the page carries. */
+  function iconDrawing(name: string): string | undefined {
+    if (!drawings) {
+      try {
+        drawings = JSON.parse(document.querySelector("script[data-editor-icons]")?.textContent || "{}") as Record<string, string>;
+      } catch {
+        drawings = {};
+      }
+    }
+    return Object.hasOwn(drawings, name) ? drawings[name] : undefined;
+  }
+
+  /**
+   * v3.29: the editor's pick for an icon shown at once: every mark of that path in its part (Bento's first feature shows
+   * its icon twice), drawn as the sprite draws it (Lucide: a 24 by 24 stroke).
+   */
+  function setIcon(section: string, path: string, name: string | null) {
+    const owner = section === "footer" ? document.querySelector(".site-footer") : section === "navbar" ? document.querySelector(".site-header") : sections().find((item) => item.id === section);
+    if (!owner) return;
+    const marks = [...owner.querySelectorAll<SVGSVGElement>(`[data-icon-field="${CSS.escape(path)}"]`)];
+    // None: a button's own icon goes (an icon the engine draws there anyway comes back with the next build).
+    if (name === null) {
+      for (const mark of marks) if (mark.classList.contains("button__icon")) mark.remove();
+      return;
+    }
+    const drawing = iconDrawing(name);
+    if (drawing === undefined) return;
+    // A button without one: its icon at its end, as Button.astro draws it.
+    if (!marks.length && path.endsWith(".icon")) {
+      const button = owner.querySelector<HTMLElement>(`[data-action-field="${CSS.escape(path.slice(0, -".icon".length))}"]`);
+      if (button) {
+        const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        for (const [attribute, value] of [["class", "button__icon"], ["width", "1.125em"], ["height", "1.125em"], ["aria-hidden", "true"], ["focusable", "false"], ["data-icon-field", path]]) mark.setAttribute(attribute, value);
+        // Before the new tab words a link may have (NewTab.astro, last in it).
+        const newTab = button.querySelector(".visually-hidden-inline");
+        if (newTab) newTab.before(mark);
+        else button.append(mark);
+        marks.push(mark);
+      }
+    }
+    for (const mark of marks) {
+      for (const [attribute, value] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) {
+        mark.setAttribute(attribute, value);
+      }
+      mark.innerHTML = drawing;
+      mark.dataset.icon = name;
+    }
+  }
+
+  /**
+   * v3.29 (the owner, 2026-12-21): a button of the content without an icon shows a round "+" on its end under the
+   * pointer (half on it, half beside its words); a click on it asks the editor for an icon (iconAddMessage). Only while
+   * the editor drives the page; a phone's finger never hovers (the button's settings in the panel add one too).
+   */
+  function iconAdder(active: () => boolean, label: string) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "editor-icon-add";
+    chip.hidden = true;
+    chip.setAttribute("aria-label", label);
+    chip.title = label;
+    chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    document.body.append(chip);
+    let frame = 0;
+    let target: { button: HTMLElement; key: string; field: string } | undefined;
+
+    const place = () => {
+      if (!target) {
+        chip.hidden = true;
+        return;
+      }
+      const box = target.button.getBoundingClientRect();
+      chip.hidden = false;
+      Object.assign(chip.style, { left: `${Math.round(box.right - 12)}px`, top: `${Math.round(box.top + box.height / 2 - 14)}px` });
+    };
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const { clientX, clientY } = event;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const top = document.elementFromPoint(clientX, clientY);
+        // On the "+" itself: the button stays its target.
+        if (top === chip || chip.contains(top)) return;
+        const button = active() ? top?.closest<HTMLElement>(".button[data-action-field]") : null;
+        const owner = button && !button.querySelector("[data-icon-field]") ? iconOwner(button) : undefined;
+        target = button && owner ? { button, key: owner.key, field: button.dataset.actionField ?? "" } : undefined;
+        place();
+      });
+    }, { passive: true });
+    document.addEventListener("scroll", () => { target = undefined; place(); }, { passive: true, capture: true });
+    return {
+      owns: (element?: Element) => Boolean(element && chip.contains(element)),
+      /** The button the "+" stands on, gone once used. */
+      take: () => {
+        const taken = target;
+        target = undefined;
+        place();
+        return taken;
+      },
+    };
+  }
+
   /**
    * v3.17: the photo under the pointer outlined (and the pointer a hand): one box over the page, as a
    * photo may lie under an overlay (a cover hero) or a card's link. Within the parts that clip it.
@@ -93,10 +216,11 @@ const texts = JSON.stringify(t.editorPanel);
     document.body.append(box);
     let frame = 0;
 
-    // v3.21: a text that can be edited in place gets the box too (dotted, no hand).
-    const show = (photo?: HTMLElement, section?: HTMLElement, text = false) => {
+    // v3.21: a text that can be edited in place gets the box too (dotted, no hand). v3.29: an icon, around it.
+    const show = (photo?: Element, section?: HTMLElement, text = false, icon = false) => {
       box.hidden = !photo;
       box.classList.toggle("editor-photo-outline--text", text);
+      box.classList.toggle("editor-photo-outline--icon", icon);
       if (photo && !text) document.documentElement.dataset.editorPhoto = "";
       else delete document.documentElement.dataset.editorPhoto;
       if (!photo || !section) return;
@@ -116,6 +240,8 @@ const texts = JSON.stringify(t.editorPanel);
       const { clientX, clientY } = event;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        const icon = active() ? iconAt(clientX, clientY) : undefined;
+        if (icon) return show(icon.mark, icon.owner, false, true);
         const found = active() ? pointed(clientX, clientY) : undefined;
         const text = found && "text" in found ? textHit(found.section, found.text) : undefined;
         show(found && "photo" in found ? found.photo : text, found?.section, Boolean(text));
@@ -820,7 +946,8 @@ const texts = JSON.stringify(t.editorPanel);
       // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
       // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
       // v3.27.3: "section-place" (factory:place, factory:place-at, factory:place-cancel).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place"],
+      // v3.29: "icons" (factory:icon, factory:icon-set).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -1212,6 +1339,7 @@ const texts = JSON.stringify(t.editorPanel);
       if (message?.type === "factory:focus-form") scrollToContactForm();
 
       if (message?.type === "factory:texts") texts = message.sections;
+      if (message?.type === "factory:icon-set") setIcon(message.section, message.path, message.name);
 
       // v3.27.3: placing a new section, only while the editor drives the page (null: it ends, no answer).
       if (message?.type === "factory:place") {
@@ -1237,6 +1365,19 @@ const texts = JSON.stringify(t.editorPanel);
         }
         return;
       }
+      // v3.29: a button's "+": its section selected and an icon asked for.
+      if (adder.owns(target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const taken = adder.take();
+        const asked = taken ? iconAddMessage(taken.key, taken.field) : undefined;
+        if (taken && asked) {
+          const sectionElement = taken.button.closest<HTMLElement>(SECTION);
+          if (sectionElement) post({ type: "factory:select", id: sectionElement.id });
+          post(asked);
+        }
+        return;
+      }
       // v3.21: clicks inside the text being edited (the caret) or on its bar are theirs; any other click ends the edit
       // (saved when changed).
       if (inline.owns(target)) return;
@@ -1253,12 +1394,27 @@ const texts = JSON.stringify(t.editorPanel);
         post({ type: "factory:suggestion", section: suggestion.id, action });
         return;
       }
+      // v3.29: an icon of the content (a service's, a feature's, a step's, a profile's): its section selected and the icon
+      // reported; nothing else happens (no link followed).
+      const icon = event.detail > 0 ? iconAt(event.clientX, event.clientY) : undefined;
+      const iconReport = icon ? iconMessage(icon.key, icon.mark as SVGElement) : undefined;
+      if (icon && iconReport) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (icon.owner.matches(SECTION)) post({ type: "factory:select", id: icon.owner.id });
+        post(iconReport);
+        return;
+      }
       const kind = buttonKindOf(target);
       if (kind) {
         event.preventDefault();
         event.stopPropagation();
         highlightButtons(kind);
-        post({ type: "factory:button", kind, section: target?.closest<HTMLElement>(SECTION)?.id ?? null });
+        // v3.29: and its own action, when the content holds it (the editor's settings of this button: its icon).
+        const pressed = target?.closest<HTMLElement>(".button");
+        const owner = pressed ? iconOwner(pressed) : undefined;
+        const own = pressed?.querySelector<SVGElement>("[data-icon-field]")?.dataset.icon;
+        post({ type: "factory:button", kind, section: target?.closest<HTMLElement>(SECTION)?.id ?? null, ...buttonAction(owner?.key, pressed, own) });
         return;
       }
 
@@ -1357,6 +1513,7 @@ const texts = JSON.stringify(t.editorPanel);
     });
 
     // v3.27.3: nothing outlined under the pointer while placing a new section.
+    const adder = iconAdder(() => channel.active() && !placer.active() && !inline.editing(), readTexts().addIcon);
     const outline = hoverOutline(() => channel.active() && !placer.active(), (sectionElement, element) => (inline.editing() ? undefined : inline.match(sectionElement.id, sectionElement, element)?.element));
     return {
       /** v3.19: the panel closed: no section in focus, no buttons highlighted, no photo outlined. v3.27.3: placing cancelled. */
@@ -1392,6 +1549,8 @@ const texts = JSON.stringify(t.editorPanel);
    * "window" in a window of its own (the frame comes back as its relay).
    */
   const OPEN_KEY = "factory-editor:open";
+  /** v3.29: the panel was opened once on this browser: the round button stops calling for it. */
+  const OPENED_KEY = "factory-editor:opened";
   /** How long the editor has to say whether the visitor may edit. */
   const ACCESS_MS = 15000;
   const PENCIL = '<svg class="factory-edit-launcher__open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
@@ -1408,14 +1567,14 @@ const texts = JSON.stringify(t.editorPanel);
   /** Phones: the panel takes the whole screen (as in _editor-bridge.scss) and has no handle. */
   const NARROW = "(width < 48rem)";
 
-  type Texts = { open: string; close: string; panel: string; attach: string; drag: string; resize: string };
+  type Texts = { open: string; close: string; panel: string; attach: string; drag: string; resize: string; addIcon: string };
   /** Where the panel is: nowhere (a normal site), in the page, in a window of its own (v3.20). */
   type Mode = "closed" | "page" | "window";
 
   function readTexts(): Texts {
     const fallback = {
       open: "Edit the site", close: "Close the editing panel", panel: "Mytko Factory editing panel", attach: "Bring the editing panel back to the page", drag: "Drag the panel",
-      resize: "Drag to change the panel's width",
+      resize: "Drag to change the panel's width", addIcon: "Add an icon",
     };
     try {
       const read = JSON.parse(marker?.getAttribute("data-editor-texts") ?? "{}") as Partial<Texts>;
@@ -1653,6 +1812,22 @@ const texts = JSON.stringify(t.editorPanel);
     let frame: HTMLIFrameElement | undefined;
     let mode: Mode = "closed";
 
+    // v3.29 (the owner, 2026-12-21: the way into editing must be plain to see): until the panel has been opened once on
+    // this browser, the button calls for it (a ring pulses around it, its pencil nods now and then) and its words stand
+    // beside it for a while; hovering it or a key's focus shows them again. Calm with reduced motion (no movement).
+    const hint = document.createElement("span");
+    hint.className = "factory-edit-launcher__hint";
+    hint.textContent = texts.open;
+    hint.setAttribute("aria-hidden", "true");
+    const opened = () => {
+      try { return localStorage.getItem(OPENED_KEY) === "1"; } catch { return false; }
+    };
+    if (!opened()) {
+      button.classList.add("is-calling");
+      window.setTimeout(() => { if (mode === "closed") hint.classList.add("is-shown"); }, 900);
+      window.setTimeout(() => hint.classList.remove("is-shown"), 9000);
+    }
+
     const channel: Channel = {
       post: (message) => frame?.contentWindow?.postMessage(message, origin),
       accepts: (event) => event.origin === origin && Boolean(frame) && event.source === frame?.contentWindow,
@@ -1674,6 +1849,11 @@ const texts = JSON.stringify(t.editorPanel);
 
     function show(next: Mode, instant = false) {
       mode = next;
+      if (next !== "closed") {
+        button.classList.remove("is-calling");
+        hint.classList.remove("is-shown");
+        try { localStorage.setItem(OPENED_KEY, "1"); } catch { /* no storage: it calls again on the next visit */ }
+      }
       if (next !== "closed" && !frame) {
         frame = document.createElement("iframe");
         frame.className = "factory-edit-panel__frame";
@@ -1720,7 +1900,7 @@ const texts = JSON.stringify(t.editorPanel);
       }).observe(banner);
     }
 
-    document.body.append(panel, button);
+    document.body.append(panel, button, hint);
     show(reopen, reopen !== "closed");
   }
 

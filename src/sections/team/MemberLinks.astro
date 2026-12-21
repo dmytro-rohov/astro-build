@@ -10,14 +10,16 @@ export interface Props {
   links: { label: string; href: string; icon: string }[];
   /** Id of the member's name. */
   describedBy: string;
+  /** v3.29: where the content holds these links ("members.2.socials"): each icon's path for the editor (Icon.astro). */
+  field?: string;
   class?: string;
 }
 
-const { links, describedBy, class: className } = Astro.props;
+const { links, describedBy, field, class: className } = Astro.props;
 ---
 
 <ul class:list={["s-team-links", className]}>
-  {links.map((link) => (
+  {links.map((link, index) => (
     <li class="s-team-links__item">
       <a
         class="s-team-links__link"
@@ -27,7 +29,7 @@ const { links, describedBy, class: className } = Astro.props;
         aria-describedby={describedBy}
         {...(link.href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
-        <Icon name={link.icon} size="1.125rem" />
+        <Icon name={link.icon} size="1.125rem" field={field && `${field}.${index}.icon`} />
       </a>
     </li>
   ))}

@@ -38,6 +38,7 @@ const NameHeading = headingLevel === "h1" ? "h2" : "h3";
           {member.socials && member.socials.length > 0 && (
             <MemberLinks
               links={member.socials}
+              field={`members.${content.members.indexOf(member)}.socials`}
               describedBy={`${section.id}-${member.id}-name`}
               class={`s-team-social__links s-team-social__links--${member.socials.length}`}
             />

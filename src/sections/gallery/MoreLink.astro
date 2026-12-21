@@ -4,7 +4,7 @@ import Button from "@/components/ui/Button.astro";
 import Icon from "@/components/media/Icon.astro";
 
 export interface Props {
-  link?: { label: string; href: string };
+  link?: { label: string; href: string; icon?: string };
   align?: "left" | "center";
 }
 
@@ -13,8 +13,8 @@ const { link, align = "center" } = Astro.props;
 
 {link && (
   <div class:list={["s-gallery__more", `s-gallery__more--${align}`]}>
-    <Button href={link.href} variant="secondary">
-      {link.label}<Icon name="arrow-right" size="1.125em" />
+    <Button href={link.href} variant="secondary" field="link">
+      {link.label}<Icon name={link.icon ?? "arrow-right"} size="1.125em" field="link.icon" />
     </Button>
   </div>
 )}

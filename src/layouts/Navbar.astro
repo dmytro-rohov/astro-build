@@ -14,6 +14,8 @@ export type NavAction = {
   label: string;
   href: string;
   external?: boolean;
+  /** v3.29: the client's icon (navbar.cta.icon). */
+  icon?: string;
 };
 
 export interface Props {
@@ -85,6 +87,8 @@ const lists = split && items.length > 1
     <Button
       href={cta.href}
       external={cta.external}
+      icon={cta.icon}
+      field="navbar.cta"
       size="sm"
       class="navbar__cta navbar__cta--bar"
     >
@@ -125,7 +129,7 @@ const lists = split && items.length > 1
         ))}
         {split && cta && index === lists.length - 1 && (
           <li class="navbar__item navbar__item--cta">
-            <Button href={cta.href} external={cta.external} size="sm" class="navbar__cta">
+            <Button href={cta.href} external={cta.external} icon={cta.icon} field="navbar.cta" size="sm" class="navbar__cta">
               <Fragment set:html={renderMarks(cta.label)} />
             </Button>
           </li>
@@ -137,6 +141,8 @@ const lists = split && items.length > 1
       <Button
         href={cta.href}
         external={cta.external}
+        icon={cta.icon}
+        field="navbar.cta"
         size="sm"
         class="navbar__cta"
       >

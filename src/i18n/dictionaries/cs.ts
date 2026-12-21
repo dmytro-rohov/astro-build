@@ -359,6 +359,7 @@ export default {
     plainOnly: "Toto pole obsahuje data (číslo, cenu, čas): bez tučného písma a kurzívy.",
     done: "Hotovo",
     resize: "Přetažením změníte šířku panelu",
+    addIcon: "Přidat ikonu",
     placeAfter: "za sekcí {section}",
   },
 } satisfies Dictionary;

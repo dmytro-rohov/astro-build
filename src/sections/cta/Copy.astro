@@ -25,7 +25,8 @@ export interface Props {
 const { content, headingLevel, align = "start", secondary = "ghost", arrow = false, class: className } = Astro.props;
 const Heading = headingLevel;
 const href = content.primaryAction.href;
-const knob = href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "mail" : "arrow-right";
+// v3.29: the client's icon for the button, else the one its link calls for.
+const knob = content.primaryAction.icon ?? (href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "mail" : "arrow-right");
 ---
 
 <div class:list={["s-cta-copy", `s-cta-copy--${align}`, className]}>
@@ -33,10 +34,10 @@ const knob = href.startsWith("tel:") ? "phone" : href.startsWith("mailto:") ? "m
   <Heading class="s-cta-copy__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
   {content.description && <p class="s-cta-copy__description" set:html={renderMarks(content.description)}></p>}
   <Cluster gap="md" justify={align === "center" ? "center" : "start"} class="s-actions s-cta-copy__actions">
-    <Button href={content.primaryAction.href} size="lg" class={arrow ? "s-cta-copy__arrowed" : undefined}>
+    <Button href={content.primaryAction.href} size="lg" class={arrow ? "s-cta-copy__arrowed" : undefined} icon={arrow ? undefined : content.primaryAction.icon} field="primaryAction">
       <Fragment set:html={renderMarks(content.primaryAction.label)} />
-      {arrow && <span class="s-cta-copy__knob"><Icon name={knob} size="1rem" /></span>}
+      {arrow && <span class="s-cta-copy__knob"><Icon name={knob} size="1rem" field="primaryAction.icon" /></span>}
     </Button>
-    {content.secondaryAction && <Button href={content.secondaryAction.href} variant={secondary} size="lg"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
+    {content.secondaryAction && <Button href={content.secondaryAction.href} variant={secondary} size="lg" icon={content.secondaryAction.icon} field="secondaryAction"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
   </Cluster>
 </div>

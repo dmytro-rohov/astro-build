@@ -1,21 +1,31 @@
 ---
 import { spriteUrl } from "@/design-system/sprite.generated";
+import { editorOrigin } from "virtual:editor-bridge";
 
 export interface Props {
   name: string;
   size?: string;
   class?: string;
   label?: string;
+  /**
+   * v3.29: where the content holds this icon ("items.2.icon", "members.0.socials.1.icon", "footer.socialLinks.0.icon":
+   * the path the editor saves a client's texts at). In a preview build for the factory editor the icon carries it
+   * (data-icon-field) with its name (data-icon): the editor bridge reports a click on it and swaps it live
+   * (README "Editor Preview Bridge"). Not in other builds; an icon fixed in code has none.
+   */
+  field?: string;
 }
 
 const { 
   name,
   size = "1em",
   class: className,
-  label,  
+  label,
+  field,
 } = Astro.props;
 
 const isDecorative = !label;
+const mark = editorOrigin && field ? { "data-icon-field": field, "data-icon": name } : {};
 ---
 
 <svg
@@ -26,6 +36,7 @@ const isDecorative = !label;
   role={isDecorative ? undefined : "img"}
   aria-label={label}
   focusable="false"
+  {...mark}
 >
   <use href={`${spriteUrl}#${name}`} />
 </svg>

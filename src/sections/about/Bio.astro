@@ -63,7 +63,7 @@ const story = Boolean(rest || content.highlights || content.quote);
                 ))}
               </ul>
             )}
-            {content.action && <Button href={content.action.href} class="s-about-bio__action"><Fragment set:html={renderMarks(content.action.label)} /></Button>}
+            {content.action && <Button href={content.action.href} class="s-about-bio__action" icon={content.action.icon} field="action"><Fragment set:html={renderMarks(content.action.label)} /></Button>}
           </div>
         )}
       </div>

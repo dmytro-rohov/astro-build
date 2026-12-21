@@ -1,5 +1,5 @@
 /**
- * Generates the AI / editor catalog from the schemas into dist-catalog/:
+ * Generates the AI / editor catalog from the schemas into dist-catalog/ (v3.29: icons.json, the editor's icon picker):
  * - site.schema.json      full JSON Schema of site.json (with editor metadata)
  * - site.schema.llm.json  the same, simplified for LLM structured output: length
  *                         and count limits moved into descriptions, regex
@@ -35,6 +35,7 @@ import { MAX_DIFFICULTY } from "../../src/lib/contact/challenge";
 import { getFlag } from "./args";
 import { customContract } from "../../src/sections/custom/contract";
 import { writeJson } from "./lib";
+import { formIconDrawings } from "../../src/site/form-icons";
 
 const out = path.resolve(getFlag("out") ?? "dist-catalog");
 
@@ -335,6 +336,14 @@ fs.writeFileSync(
 writeJson(path.join(out, "site.schema.json"), { title: "Mytko site.json", ...fullSchema });
 writeJson(path.join(out, "site.schema.llm.json"), { title: "Mytko site.json (for LLM structured output)", ...(forLlm(fullSchema) as object) });
 writeJson(path.join(out, "catalog.json"), clean(catalog));
+// v3.29: the icons an editor shows and lets the client pick, with their drawings (the inside of a 24 by 24 Lucide <svg>, as the
+// preview's factory:icon-set draws them): a file of its own, never in what the AI reads.
+const drawings = formIconDrawings();
+writeJson(path.join(out, "icons.json"), {
+  engineVersion: ENGINE_VERSION,
+  // Every icon a site may show (its drawing for the editor), "offered: false" for one the editor never offers to pick.
+  icons: ICON_NAMES.map((name) => ({ name, category: icons[name].category, keywords: icons[name].keywords, svg: drawings[name], ...(UNOFFERED_ICONS.includes(name) ? { offered: false } : {}) })),
+});
 
 console.log(
   `✔ Catalog: ${catalog.sections.length} section types (${catalog.sections.reduce((sum, section) => sum + section.variants.length, 0)} variants), ` +

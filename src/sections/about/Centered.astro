@@ -24,6 +24,6 @@ const { content, props } = section;
     <RichText text={content.body} class="s-about-centered__body" />
     {content.points && <Points items={content.points} headingLevel={headingLevel === "h1" ? "h2" : "h3"} class="s-about-centered__points" />}
     {content.highlights && <Highlights items={content.highlights} align="center" />}
-    <Actions primary={content.action} align="center" size="md" />
+    <Actions primary={content.action} fields={{ primary: "action" }} align="center" size="md" />
   </Stack>
 </SectionShell>

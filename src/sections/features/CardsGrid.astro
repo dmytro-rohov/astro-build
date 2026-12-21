@@ -28,9 +28,9 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
   <Stack space="2xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "center"} />
     <ul class:list={["s-features-cols", `s-features-cols--${columns}`, "s-features-cards"]}>
-      {content.items.map((item) => (
+      {content.items.map((item, index) => (
         <Card as="li" variant="elevated" padding="lg" class="s-features-cards__item">
-          {item.icon && <span class="s-features-cards__icon" aria-hidden="true"><Icon name={item.icon} size="1.5rem" /></span>}
+          {item.icon && <span class="s-features-cards__icon" aria-hidden="true"><Icon name={item.icon} size="1.5rem" field={`items.${index}.icon`} /></span>}
           {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}
           <ItemHeading class="s-features-cards__title" id={`${section.id}-${item.id}-title`}><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
           <p class="s-features-cards__description" set:html={renderMarks(item.description)}></p>

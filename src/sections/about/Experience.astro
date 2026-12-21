@@ -39,7 +39,7 @@ const media = Boolean(image || badge);
       <RichText text={content.body} />
       {content.points && <Points items={content.points} headingLevel={headingLevel === "h1" ? "h2" : "h3"} class="s-about-exp__points" />}
       {facts.length > 0 && <Highlights items={facts} />}
-      <Actions primary={content.action} size="md" />
+      <Actions primary={content.action} fields={{ primary: "action" }} size="md" />
     </Stack>
     {media && (
       <div class:list={["s-about-exp__media", !image && "s-about-exp__media--badge"]}>

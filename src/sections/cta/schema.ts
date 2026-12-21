@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineSectionType } from "../../site/schema/define";
-import { Action, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
+import { Action, IconAction, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
 
 const Highlight = z.strictObject({
   id: Id,
@@ -16,7 +16,7 @@ export const cta = defineSectionType({
     eyebrow: field(text(40).optional(), { label: "Nadtytuł", fieldType: "text", description: "Short label above the title." }),
     title: field(text(80), { label: "Tytuł", fieldType: "text", description: "Action-oriented headline." }),
     description: field(multilineText(220).optional(), { label: "Opis", fieldType: "textarea", description: "Why act now, one or two sentences." }),
-    primaryAction: field(Action, { label: "Główny przycisk", fieldType: "link", description: "The action." }),
+    primaryAction: field(IconAction, { label: "Główny przycisk", fieldType: "link", description: "The action." }),
     secondaryAction: field(Action.optional(), { label: "Drugi link", fieldType: "link", description: "Optional secondary link." }),
     highlights: field(listWithIds(Highlight, 1, 3).optional(), {
       label: "Wyróżniki",

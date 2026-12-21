@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineSectionType } from "../../site/schema/define";
-import { Action, field, Id, multilineText, text } from "../../site/schema/fields";
+import { IconAction, field, Id, multilineText, text } from "../../site/schema/fields";
 
 /** v3.9: props every list layout shares (which posts, how many, the category filter). */
 const ListProps = {
@@ -22,7 +22,7 @@ export const posts = defineSectionType({
     eyebrow: field(text(40).optional(), { label: "Nadtytuł", fieldType: "text", description: "Short label above the title." }),
     title: field(text(90), { label: "Tytuł", fieldType: "text", description: 'Section headline, e.g. "Blog" or "Najnowsze wpisy".' }),
     description: field(multilineText(240).optional(), { label: "Opis", fieldType: "textarea", description: "What the blog is about, one or two sentences." }),
-    link: field(Action.optional(), {
+    link: field(IconAction.optional(), {
       label: "Link do bloga",
       fieldType: "link",
       description: 'Link under a short list, e.g. { "label": "Wszystkie wpisy", "href": "/blog" } (home page).',

@@ -32,7 +32,7 @@ const last = content.steps.length - 1;
       {content.steps.map((step, index) => (
         <li class:list={["s-process__step", `s-process__step--tone-${Math.round((4 * index) / last)}`]}>
           <span class="s-process__ring" aria-hidden="true">
-            {step.icon ? <Icon name={step.icon} size="2rem" /> : stepNumber(index)}
+            {step.icon ? <Icon name={step.icon} size="2rem" field={`steps.${index}.icon`} /> : stepNumber(index)}
           </span>
           <span class="s-process__arrow" aria-hidden="true">
             {step.icon && <span class="s-process__arrow-number">{stepNumber(index)}</span>}
