@@ -33,7 +33,7 @@ const Heading = headingLevel;
     <div class="s-hero-bold__headline">
       <Heading class="s-hero-bold__title"><Fragment set:html={renderMarks(content.title)} /></Heading>
       {content.primaryAction && (
-        <Button href={content.primaryAction.href} size="lg" class="s-hero-bold__pill">
+        <Button href={content.primaryAction.href} size="lg" class="s-hero-bold__pill" field="primaryAction">
           <Fragment set:html={renderMarks(content.primaryAction.label)} />
           <span class="s-hero-bold__arrow"><Icon name={content.primaryAction.icon ?? "arrow-right"} size="1.125em" field="primaryAction.icon" /></span>
         </Button>
@@ -56,7 +56,7 @@ const Heading = headingLevel;
       </div>
     )}
     {content.secondaryAction && (
-      <Button href={content.secondaryAction.href} variant="ghost" size="lg" class="s-hero-bold__link">
+      <Button href={content.secondaryAction.href} variant="ghost" size="lg" class="s-hero-bold__link" icon={content.secondaryAction.icon} field="secondaryAction">
         <Fragment set:html={renderMarks(content.secondaryAction.label)} />
       </Button>
     )}

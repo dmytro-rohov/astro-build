@@ -36,7 +36,7 @@ const image = content.image ? getAsset(content.image) : undefined;
       </div>
       <RichText text={content.body} />
       {content.highlights && <Highlights items={content.highlights} />}
-      <Actions primary={content.action} size="md" />
+      <Actions primary={content.action} fields={{ primary: "action" }} size="md" />
     </Stack>
     {image && (
       <div class="s-about-textured__media">

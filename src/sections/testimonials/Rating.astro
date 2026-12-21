@@ -48,7 +48,7 @@ const basis = [reviews, summary?.source].filter(Boolean).join(" · ");
           </div>
         </div>
       )}
-      {content.ratingLink && <Button href={content.ratingLink.href} variant="secondary" class="s-rating__link"><Fragment set:html={renderMarks(content.ratingLink.label)} /></Button>}
+      {content.ratingLink && <Button href={content.ratingLink.href} variant="secondary" class="s-rating__link" icon={content.ratingLink.icon} field="ratingLink"><Fragment set:html={renderMarks(content.ratingLink.label)} /></Button>}
     </div>
     <ul class="s-rating__list">
       {content.items.map((item) => (

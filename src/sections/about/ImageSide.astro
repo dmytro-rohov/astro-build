@@ -28,7 +28,7 @@ const detail = image && content.secondImage ? getAsset(content.secondImage) : un
       <SectionHeader eyebrow={content.eyebrow} title={content.title} headingLevel={headingLevel} />
       <RichText text={content.body} />
       {content.highlights && <Highlights items={content.highlights} />}
-      <Actions primary={content.action} size="md" />
+      <Actions primary={content.action} fields={{ primary: "action" }} size="md" />
     </Stack>
     {image && (
       <div class="s-about__media">

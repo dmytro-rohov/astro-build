@@ -139,25 +139,22 @@ export const richTextLite = (max: number) =>
       "Every [text](link) must use https://, mailto:, tel:, a site path or an anchor.",
     );
 
-/** Button or link: visible label + safe target. */
-export const Action = z.strictObject({
-  label: text(30),
-  href: SafeUrl,
-});
-
 /**
- * v3.29: a button that shows an icon at its end (a call to action's knob, a headline pill's arrow, the blog's "all
- * posts"): its icon, else the one the engine picks (an arrow; a phone for tel:, an envelope for mailto: on the knob).
+ * Button or link: visible label + safe target. v3.29: the client's icon at its end, added in the editor (a button that
+ * shows one of its own, a call to action's knob or a headline pill's arrow, takes it instead of the engine's).
  */
-export const IconAction = z.strictObject({
+export const Action = z.strictObject({
   label: text(30),
   href: SafeUrl,
   icon: field(z.enum(ICON_NAMES).optional(), {
     label: "Ikona przycisku",
     fieldType: "select",
-    description: "Icon at the end of the button (see icons in catalog.json); leave it out for the engine's own (an arrow, a phone for tel:, an envelope for mailto:).",
+    description: "The client's icon at the end of the button, set in the editor: never set it when generating a site.",
   }),
 });
+
+/** v3.29: the actions that always show an icon (the knob, the pill, "all posts"): the same Action. */
+export const IconAction = Action;
 
 /** Adds unique-id validation to a list of items that each have an `id`. */
 export function listWithIds<T extends z.ZodObject<{ id: typeof Id }>>(item: T, min: number, max: number) {

@@ -52,9 +52,10 @@ export type EditableText = { path: string; kind: "text" | "textarea" | "rich"; v
 export type TextEditMessage = { type: "factory:text-edit"; section: string; path: string; value: string };
 /**
  * v3.29: an icon of the content clicked: its part (a section's id, or "footer" / "navbar" for the layout's), where the
- * content holds it (the path the editor saves texts at: "items.2.icon", "footer.socialLinks.0.icon") and its name.
+ * content holds it (the path the editor saves texts at: "items.2.icon", "footer.socialLinks.0.icon") and its name;
+ * name null: a button without one, its "+" clicked (the editor adds one).
  */
-export type IconMessage = { type: "factory:icon"; section: string; path: string; name: string };
+export type IconMessage = { type: "factory:icon"; section: string; path: string; name: string | null };
 
 /** v3.27.1: what the site's own CSS styles (theme.customCss): only its buttons. */
 export const CUSTOM_CSS_SCOPES = ["buttons"] as const;
@@ -115,8 +116,8 @@ export type EditorMessage =
   | { type: "factory:attach" }
   /** v3.21: the texts of the page's sections the client may change in place (the editor's, by section id). */
   | { type: "factory:texts"; sections: Record<string, EditableText[]> }
-  /** v3.29: an icon of the page shown as the editor's pick, before it is saved and built. */
-  | { type: "factory:icon-set"; section: string; path: string; name: string };
+  /** v3.29: an icon of the page shown as the editor's pick, before it is saved and built (null: a button's taken away). */
+  | { type: "factory:icon-set"; section: string; path: string; name: string | null };
 
 /**
  * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
@@ -388,6 +389,24 @@ export function iconMessage(section: string, mark: { dataset: DOMStringMap }): I
   return partId(section) && path && ICON_PATH.test(path) && oneOf(name, ICON_NAMES) ? { type: "factory:icon", section, path, name: name as string } : undefined;
 }
 
+// Where the content holds a button's action: "primaryAction", "plans.1.action", "navbar.cta", "footer.ctaAction".
+const ACTION_PATH = /^(?:(?:footer|navbar)\.)?[a-zA-Z]{1,40}(?:\.\d{1,3}\.[a-zA-Z]{1,40})?$/;
+
+/** v3.29: a button's "+" clicked: the icon its action may get (none yet). */
+export function iconAddMessage(section: string, field: string | undefined): IconMessage | undefined {
+  return partId(section) && field && ACTION_PATH.test(field) ? { type: "factory:icon", section, path: `${field}.icon`, name: null } : undefined;
+}
+
+/**
+ * v3.29: what a factory:button message says of the button's own action, when the content holds it: its part, the
+ * action's path and its icon now (null: none), for the editor's settings of that button.
+ */
+export function buttonAction(section: string | undefined, button: { dataset: DOMStringMap } | null | undefined, icon: string | undefined): { part: string; path: string; icon: string | null } | Record<string, never> {
+  const field = button?.dataset.actionField;
+  if (!section || !partId(section) || !field || !ACTION_PATH.test(field)) return {};
+  return { part: section, path: field, icon: icon && oneOf(icon, ICON_NAMES) ? icon : null };
+}
+
 /**
  * v3.29: the icon under the pointer (document.elementsFromPoint, the topmost first): also under a link laid over a
  * card (its stretched ::after); none once anything else lies over it.
@@ -634,8 +653,8 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
   }
 
   if (message.type === "factory:icon-set") {
-    return partId(message.section) && typeof message.path === "string" && ICON_PATH.test(message.path) && oneOf(message.name, ICON_NAMES)
-      ? { type: "factory:icon-set", section: message.section, path: message.path, name: message.name as string }
+    return partId(message.section) && typeof message.path === "string" && ICON_PATH.test(message.path) && (message.name === null || oneOf(message.name, ICON_NAMES))
+      ? { type: "factory:icon-set", section: message.section, path: message.path, name: message.name as string | null }
       : undefined;
   }
 

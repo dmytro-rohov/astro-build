@@ -45,7 +45,7 @@ const columns = !image && !aside && content.body.length > 600;
         <Img src={image.image} alt={image.alt} kind={image.alt ? "content" : "decorative"} aspect={[4, 5]} focal={image.focal} sizes="(min-width: 1024px) 34vw, 100vw" widths={[480, 720, 960]} class="s-about-ed__image" />
       )}
       <RichText text={content.body} class="s-about-ed__body" />
-      <Actions primary={content.action} size="md" />
+      <Actions primary={content.action} fields={{ primary: "action" }} size="md" />
     </div>
     {aside && (
       <div class="s-about-ed__aside">

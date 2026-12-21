@@ -44,7 +44,7 @@ export const cta = defineSectionType({
       description:
         "Brand-colored card with concentric circles on its right side, text and two buttons on the left — bold and confident; " +
         "good for a phone call or booking on business, auto and service sites.",
-      uses: ["eyebrow", "description", "secondaryAction", "primaryAction.icon"],
+      uses: ["eyebrow", "description", "secondaryAction"],
     },
     "gradient-cards": {
       description:

@@ -40,8 +40,8 @@ const Heading = headingLevel;
       </Stack>
 
       <Cluster class="cta__actions" gap="md" justify={align === "center" ? "center" : "start"}>
-        <Button href={content.primaryAction.href} size="lg"><Fragment set:html={renderMarks(content.primaryAction.label)} /></Button>
-        {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
+        <Button href={content.primaryAction.href} size="lg" icon={content.primaryAction.icon} field="primaryAction"><Fragment set:html={renderMarks(content.primaryAction.label)} /></Button>
+        {content.secondaryAction && <Button href={content.secondaryAction.href} variant="ghost" size="lg" icon={content.secondaryAction.icon} field="secondaryAction"><Fragment set:html={renderMarks(content.secondaryAction.label)} /></Button>}
       </Cluster>
     </Stack>
   </div>

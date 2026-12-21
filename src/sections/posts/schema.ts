@@ -31,50 +31,50 @@ export const posts = defineSectionType({
   variants: {
     cards: {
       description: "Cards in a grid (3 per row on desktops): cover, category, date, title and excerpt. The safe default for any blog.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     featured: {
       description:
         "The newest post large across the full width (cover beside the text), the rest as smaller cards below. For blogs with " +
         "good cover photos; strong on the blog page.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     rows: {
       description: "One post per row: cover on the left, category, date, title and excerpt on the right. Calm and readable, for longer excerpts.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     magazine: {
       description:
         "Magazine grid: one big post with the title on its photo, two medium ones beside it, then small cards. Lively, " +
         "news-like; for blogs with 4+ posts and photos.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     minimal: {
       description:
         "A typographic list without photos: date, category and a large title per row, a thin line between them. For expert " +
         "blogs (lawyers, advisers, therapists) and posts without photos.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     "photo-grid": {
       description:
         "Square photo tiles like an Instagram profile; the title shows on the photo. For photo posts (format \"short\") of " +
         "salons, studios, restaurants, makers. Posts without a cover show their title on a brand-colored tile.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     carousel: {
       description: "Cards in a sideways slider with arrows. For the home page (\"latest posts\") with 3–9 posts.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
     timeline: {
       description: "Posts grouped by month on a vertical line: date, title and excerpt, a small photo. For news and diaries of a business.",
-      uses: ["eyebrow", "description", "link", "link.icon"],
+      uses: ["eyebrow", "description", "link"],
       props,
     },
   },

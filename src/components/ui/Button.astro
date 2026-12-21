@@ -1,5 +1,7 @@
 ---
 import NewTab from "@/components/ui/NewTab.astro";
+import Icon from "@/components/media/Icon.astro";
+import { editorOrigin } from "virtual:editor-bridge";
 
 export interface Props {
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -10,6 +12,13 @@ export interface Props {
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
   class?: string;
+  /** v3.29: the client's icon at the button's end (an Action's icon). */
+  icon?: string;
+  /**
+   * v3.29: where the content holds this button's action ("primaryAction", "plans.1.action", "navbar.cta"): in an editor
+   * preview the button carries it (data-action-field), so the editor adds or changes its icon.
+   */
+  field?: string;
 }
 
 const {
@@ -20,8 +29,12 @@ const {
   disabled = false,
   type = "button",
   class: className,
+  icon,
+  field,
   ...restProps
 } = Astro.props;
+
+const mark = editorOrigin && field ? { "data-action-field": field } : {};
 
 const classList = [
   "button",
@@ -38,17 +51,19 @@ const isExternal =
 {href ? (
   <a
     {...restProps}
+    {...mark}
     class:list={classList}
     href={disabled ? undefined : href}
     target={isExternal ? "_blank" : undefined}
     rel={isExternal ? "noopener noreferrer" : undefined}
     aria-disabled={disabled ? "true" : undefined}
   >
-    <slot />{isExternal && <NewTab />}
+    <slot />{icon && <Icon name={icon} size="1.125em" class="button__icon" field={field && `${field}.icon`} />}{isExternal && <NewTab />}
   </a>
 ) : (
   <button
     {...restProps}
+    {...mark}
     class:list={classList}
     disabled={disabled}
     type={type}

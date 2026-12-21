@@ -5,7 +5,7 @@ import {
 } from "../../src/site/editor-bridge";
 import { customCssUpdate, panelShift, parseContactForm, parsePanelShift, scrollTarget, snapPanelShift, stepPanelShift } from "../../src/site/editor-bridge";
 import { PLACE_TEXT_MAX, autoScrollStep, nearestSlot, parsePlaceTexts, placeSlots, slotLabel } from "../../src/site/editor-bridge";
-import { iconIn, iconMessage } from "../../src/site/editor-bridge";
+import { buttonAction, iconAddMessage, iconIn, iconMessage } from "../../src/site/editor-bridge";
 
 const page = ["hero", "features", "pricing", "faq", "cta"];
 
@@ -583,6 +583,21 @@ describe("v3.29 the client's icons", () => {
       { section: "features", path: "items.0.icon" },
       { section: 7, path: "items.0.icon", name: "coffee" },
     ]) expect(parseEditorMessage({ type: "factory:icon-set", ...wrong }), JSON.stringify(wrong)).toBeUndefined();
+  });
+
+  test("a button without an icon: its plus asks for one at its action's path; a button's own action in its click", () => {
+    expect(iconAddMessage("start", "primaryAction")).toEqual({ type: "factory:icon", section: "start", path: "primaryAction.icon", name: null });
+    expect(iconAddMessage("cennik", "plans.1.action")).toMatchObject({ path: "plans.1.action.icon" });
+    expect(iconAddMessage("navbar", "navbar.cta")).toMatchObject({ section: "navbar", path: "navbar.cta.icon" });
+    for (const field of [undefined, "", "plans.x.action", "primaryAction.icon.x", "a.b.c.d"]) expect(iconAddMessage("start", field), String(field)).toBeUndefined();
+    const button = (actionField?: string) => ({ dataset: (actionField ? { actionField } : {}) as DOMStringMap });
+    expect(buttonAction("start", button("primaryAction"), undefined)).toEqual({ part: "start", path: "primaryAction", icon: null });
+    expect(buttonAction("start", button("primaryAction"), "phone")).toEqual({ part: "start", path: "primaryAction", icon: "phone" });
+    expect(buttonAction("start", button("primaryAction"), "no-such")).toMatchObject({ icon: null });
+    expect(buttonAction("start", button(), "phone")).toEqual({});
+    expect(buttonAction(undefined, button("primaryAction"), "phone")).toEqual({});
+    // An icon taken away (null) is a message too.
+    expect(parseEditorMessage({ type: "factory:icon-set", section: "start", path: "primaryAction.icon", name: null })).toEqual({ type: "factory:icon-set", section: "start", path: "primaryAction.icon", name: null });
   });
 
   test("the icon under the pointer: also under a card's link, never under anything else", () => {

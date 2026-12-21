@@ -44,7 +44,7 @@ const PlanHeading = headingLevel === "h1" ? "h2" : "h3";
           )}
           {plan.action && (
             <div class="s-plan-column__action">
-              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
+              <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} icon={plan.action.icon} field={`plans.${content.plans.indexOf(plan)}.action`}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
             </div>
           )}
         </li>

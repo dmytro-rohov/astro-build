@@ -33,7 +33,7 @@ const counted = !content.milestones?.length;
     <SectionHeader eyebrow={content.eyebrow} title={content.title} headingLevel={headingLevel} />
     <Stack space="lg" class="s-about-years-intro__text">
       <RichText text={content.body} />
-      <Actions primary={content.action} size="md" />
+      <Actions primary={content.action} fields={{ primary: "action" }} size="md" />
     </Stack>
   </div>
   {stops.length > 0 && (

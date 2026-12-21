@@ -42,7 +42,7 @@ const { count, categories, perPage, link, align = "center", class: className } =
   )}
   {link && (
     <div class:list={["posts-frame__link", `posts-frame__link--${align}`]}>
-      <Button href={link.href} variant="secondary">{link.label}<Icon name={link.icon ?? "arrow-right"} size="1.125em" field="link.icon" /></Button>
+      <Button href={link.href} variant="secondary" field="link">{link.label}<Icon name={link.icon ?? "arrow-right"} size="1.125em" field="link.icon" /></Button>
     </div>
   )}
 </div>

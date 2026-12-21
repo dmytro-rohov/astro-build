@@ -61,7 +61,7 @@ const inputId = `${section.id}-search`;
       {ask && (
         <div class="s-faq-desk__ask">
           <p class="s-faq-desk__ask-lead">{t.faq.askLead}</p>
-          <Button href={ask} variant="secondary" size="sm">{content.action?.label ?? t.faq.ask}</Button>
+          <Button href={ask} variant="secondary" size="sm" icon={content.action?.icon} field={content.action ? "action" : undefined}>{content.action?.label ?? t.faq.ask}</Button>
         </div>
       )}
     </div>

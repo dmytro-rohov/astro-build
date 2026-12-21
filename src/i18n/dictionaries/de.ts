@@ -359,6 +359,7 @@ export default {
     plainOnly: "Dieses Feld enthält Daten (Zahl, Preis, Uhrzeit): ohne Fett und Kursiv.",
     done: "Fertig",
     resize: "Ziehen, um die Breite des Panels zu ändern",
+    addIcon: "Symbol hinzufügen",
     placeAfter: "nach dem Abschnitt {section}",
   },
 } satisfies Dictionary;

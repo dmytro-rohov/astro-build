@@ -76,7 +76,7 @@ const cell = (index: number) => ["s-plan-table__plan", plans[index].highlighted 
             {plans.map((plan, index) => (
               <td class:list={cell(index)}>
                 {plan.action && (
-                  <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" aria-describedby={planId(index)}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
+                  <Button href={plan.action.href} variant={plan.highlighted ? "primary" : "secondary"} size="sm" aria-describedby={planId(index)} icon={plan.action.icon} field={`plans.${content.plans.indexOf(plan)}.action`}><Fragment set:html={renderMarks(plan.action.label)} /></Button>
                 )}
               </td>
             ))}

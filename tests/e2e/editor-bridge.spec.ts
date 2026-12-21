@@ -181,9 +181,10 @@ test.describe("editor bridge", () => {
     await cta.click();
     await preview.locator("main a.button--ghost").first().click();
 
+    // v3.29: a button of the content says its own action too (the editor's settings of that button: its icon).
     await expect.poll(async () => (await received(page, "factory:button")).map((message) => message.data)).toEqual([
-      { type: "factory:button", kind: "primary", section: ctaSection },
-      { type: "factory:button", kind: "ghost", section: expect.any(String) },
+      { type: "factory:button", kind: "primary", section: ctaSection, part: ctaSection, path: "primaryAction", icon: null },
+      expect.objectContaining({ type: "factory:button", kind: "ghost", section: expect.any(String) }),
     ]);
     expect(await received(page, "factory:select"), "a button selects no section").toHaveLength(0);
     expect(preview.url(), "a button does not navigate").toBe(`${baseURL}/`);
@@ -560,6 +561,32 @@ test.describe("editor bridge", () => {
     await page.waitForTimeout(200);
     await expect(icon).toHaveAttribute("data-icon", "scissors");
     expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
+  });
+
+  test("button icons (v3.29): a button without one shows a plus on hover, which asks for one; the pick drawn into it, null takes it away", async ({ page }) => {
+    await preview.locator("[data-consent-reject]").click();
+    const button = preview.locator('main > [data-section-type] a.button--primary[data-action-field="primaryAction"]').first();
+    const section = await button.evaluate((element) => element.closest("[data-section-type]")!.id);
+    await expect(button.locator("[data-icon-field]")).toHaveCount(0);
+    await button.hover();
+    const plus = preview.locator(".editor-icon-add");
+    await expect(plus).toBeVisible();
+    await plus.click();
+    await expect.poll(async () => (await received(page, "factory:icon")).map((message) => message.data)).toEqual([
+      { type: "factory:icon", section, path: "primaryAction.icon", name: null },
+    ]);
+    expect(preview.url(), "the plus does not follow the button's link").toMatch(/\/$/);
+
+    await send(page, { type: "factory:icon-set", section, path: "primaryAction.icon", name: "phone" }, siteOrigin);
+    const added = button.locator('[data-icon-field="primaryAction.icon"]');
+    await expect(added).toHaveAttribute("data-icon", "phone");
+    await expect(added).toHaveClass(/button__icon/);
+    // With an icon the plus is not offered any more.
+    await preview.locator("h1").hover();
+    await button.hover();
+    await expect(plus).toBeHidden();
+    await send(page, { type: "factory:icon-set", section, path: "primaryAction.icon", name: null }, siteOrigin);
+    await expect(button.locator("[data-icon-field]")).toHaveCount(0);
   });
 
   test("texts (v3.17): a double click on a section's text asks for its texts, not on a photo or a button", async ({ page }) => {
@@ -1128,6 +1155,6 @@ test.describe("without an editor origin", () => {
   test("icons carry no editor marks (v3.29: only a preview build has them) and no drawings", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("main svg use").first()).toBeAttached();
-    await expect(page.locator("[data-icon-field], [data-icon], script[data-editor-icons]")).toHaveCount(0);
+    await expect(page.locator("[data-icon-field], [data-icon], [data-action-field], script[data-editor-icons]")).toHaveCount(0);
   });
 });
