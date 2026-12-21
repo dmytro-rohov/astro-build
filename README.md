@@ -152,8 +152,8 @@ site still gets a report with the readable issues.
   gets an `/impressum` page linked from the footer.
 - `privacy` (since 3.16, optional) holds what the privacy page cannot know from the rest of site.json:
   `processors` (who processes the data for the site), `serverLogDays` (only when the hosting keeps server
-  logs with IP addresses), `ipOnTheFly` (since 3.28.1: the host uses IP addresses only on the fly, no visit logs)
-  and `aiAssisted` (the site was made with AI, marked as such on every page).
+  logs with IP addresses), `ipOnTheFly` (since 3.28.1: the host uses IP addresses only on the fly, no visit logs),
+  `basicStats` (since 3.30: the host counts page views on the server, without cookies or IP addresses) and `aiAssisted` (the site was made with AI, marked as such on every page).
   See [Privacy page and AI marking](#privacy-page-and-ai-marking).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
@@ -734,6 +734,12 @@ site's data; the build report flags it for legal review before launch. v3.16 (`s
   data section says the server uses the visitor's IP address only to deliver the page and protect it against abuse
   (request limits), does not store it, on the basis of a legitimate interest (`pages.privacy.ipText`). Meant for a
   host without visit logs, so without `serverLogDays`.
+- **Page views counted on the server** (v3.30, `privacy.basicStats: true`, set by the Factory for a live site with its
+  basic statistics on): the data section says the server counts page views for the owner without cookies and without
+  storing the IP address (the page, the referring site's name or campaign parameters, the type of device), keeps only
+  daily totals without any identifier for 25 months (backups up to 6 months longer), Mytko Factory keeping them on the
+  owner's behalf in the EU, on the basis of the owner's legitimate interest (`pages.privacy.basicStatsText`). Nothing
+  runs in the visitor's browser for it, so no banner.
 - **Processors** (`privacy.processors`) are listed in their own section, each as "name: purpose, location".
 - **AI** (`privacy.aiAssisted: true`): a note before the date ("The texts and layout of this website were
   prepared with the help of artificial intelligence in Mytko Factory.", in the site's language).
@@ -754,7 +760,7 @@ site's data; the build report flags it for legal review before launch. v3.16 (`s
 
 `processors`: at most 10, each `name` (120 characters), `purpose` (160) and an optional `location` (80: where
 the data are processed and, outside the EEA, the transfer safeguard), written in the site's language.
-`serverLogDays`: a whole number from 1 to 365. `ipOnTheFly`: `true` or left out. Every key is optional, and so is
+`serverLogDays`: a whole number from 1 to 365. `ipOnTheFly` and `basicStats`: `true` or left out. Every key is optional, and so is
 the block.
 
 **Machine-readable AI marking** (EU AI Act art. 50(2)): an AI-assisted site marks every page, also in a
@@ -1739,8 +1745,13 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.29** (`3.29.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.30** (`3.30.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.30.0: the privacy page of a site whose host counts page views on the server (the Mytko Factory basic statistics:
+daily totals, no cookies, no IP address, no script in the page) says so in all 12 languages, with the new optional
+`site.privacy.basicStats` ([Privacy page and AI marking](#privacy-page-and-ai-marking), `pages.privacy.basicStatsText`).
+Existing sites build unchanged unless they set it.
 
 v3.29.0: the client's icons in the editor. A preview built for the editor marks every icon drawn from the content (a
 service's, a feature's in all seven variants, a process step's, a team member's and the footer's profile links) with

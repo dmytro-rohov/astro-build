@@ -333,6 +333,8 @@ export const en = {
       serverLogsText: "Our hosting provider also records technical data (IP address, date and time of the request) for security reasons.",
       /** v3.28.1: site.privacy.ipOnTheFly: the host uses visitors' IP addresses only on the fly, it keeps no visit logs. */
       ipText: "The server that displays this website processes your IP address only on the fly, to deliver the page and protect it against abuse (request limits). We do not store the address. The legal basis is our legitimate interest in the website's security (Art. 6(1)(f) GDPR).",
+      /** v3.30: site.privacy.basicStats: the host counts page views on the server, without cookies or IP addresses. */
+      basicStatsText: "The server of this website also counts page views for its owner, without cookies and without storing your IP address: which page was opened, where the visit came from (only the referring site's name, such as google.com, or campaign parameters) and the type of device. Only daily totals are kept, with no identifier, so nobody can be recognised or followed with them. Mytko Factory (Dmytro Rohov, Wrocław, Poland) keeps these statistics on the owner's behalf on servers in the EU for 25 months; encrypted backups may keep them up to 6 months longer. The legal basis is the owner's legitimate interest in knowing how the website is used (Art. 6(1)(f) GDPR).",
       purposeHeading: "Purpose and legal basis",
       purposeText: "We use the data to reply to your message and to keep the website secure, on the basis of our legitimate interest (Art. 6(1)(f) GDPR) and of taking steps at your request before entering into a contract (Art. 6(1)(b) GDPR).",
       processorsHeading: "Who processes the data on our behalf",
