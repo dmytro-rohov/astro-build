@@ -39,7 +39,7 @@ const TROUGH = "M0 50C12.5 75 25 100 50 100S87.5 75 100 50";
             <path d={index % 2 === 0 ? CREST : TROUGH} />
           </svg>
           <span class:list={["s-process__node", !step.icon && "s-process__node--dot"]} aria-hidden="true">
-            {step.icon && <Icon name={step.icon} size="1.5rem" />}
+            {step.icon && <Icon name={step.icon} size="1.5rem" field={`steps.${index}.icon`} />}
           </span>
           <span class="s-process__numeral" data-number={stepNumber(index)} aria-hidden="true"></span>
           <div class="s-process__body">

@@ -36,7 +36,7 @@ const StepHeading = headingLevel === "h1" ? "h2" : "h3";
           {/* Icon (a dot without one) and the big number; the timeline puts them on both sides of its line. */}
           <span class="s-process__marker" aria-hidden="true">
             <span class:list={["s-process__icon", !step.icon && "s-process__icon--dot"]}>
-              {step.icon && <Icon name={step.icon} size="1.5rem" />}
+              {step.icon && <Icon name={step.icon} size="1.5rem" field={`steps.${index}.icon`} />}
             </span>
             <span class="s-process__index">{stepNumber(index)}</span>
           </span>

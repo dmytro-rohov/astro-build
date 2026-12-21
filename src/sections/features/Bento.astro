@@ -40,7 +40,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
           ]}
         >
           <span class="s-features-bento__icon" aria-hidden="true">
-            {item.icon ? <Icon name={item.icon} size="1.25rem" /> : String(index + 1).padStart(2, "0")}
+            {item.icon ? <Icon name={item.icon} size="1.25rem" field={`items.${index}.icon`} /> : String(index + 1).padStart(2, "0")}
           </span>
           <div class="s-features-bento__text">
             {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}
@@ -48,7 +48,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
             <p class="s-features-bento__description" set:html={renderMarks(item.description)}></p>
             {item.link && <ItemLink link={item.link} describedBy={`${section.id}-${item.id}-title`} class="s-features-bento__link" />}
           </div>
-          {index === 0 && item.icon && <Icon name={item.icon} size="12rem" class="s-features-bento__watermark" />}
+          {index === 0 && item.icon && <Icon name={item.icon} size="12rem" class="s-features-bento__watermark" field={`items.${index}.icon`} />}
         </li>
       ))}
     </ul>

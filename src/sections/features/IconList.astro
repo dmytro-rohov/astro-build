@@ -21,9 +21,9 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
   <Stack space="xl">
     <SectionHeader eyebrow={content.eyebrow} title={content.title} description={content.description} headingLevel={headingLevel} align={props.align ?? "left"} />
     <ul class="s-icon-list">
-      {content.items.map((item) => (
+      {content.items.map((item, index) => (
         <li class="s-icon-list__item">
-          <span class="s-icon-list__icon" aria-hidden="true"><Icon name={item.icon ?? "check"} size="1.25rem" /></span>
+          <span class="s-icon-list__icon" aria-hidden="true"><Icon name={item.icon ?? "check"} size="1.25rem" field={`items.${index}.icon`} /></span>
           <div class="s-icon-list__text">
             <ItemHeading class="s-icon-list__title"><Fragment set:html={renderMarks(item.title)} /></ItemHeading>
             <p class="s-icon-list__description" set:html={renderMarks(item.description)}></p>

@@ -15,10 +15,10 @@ const { links, round = false, class: className } = Astro.props;
 
 {links.length > 0 && (
   <ul class:list={["site-footer__social-list", round && "site-footer__social-list--round", className]}>
-    {links.map((item) => (
+    {links.map((item, index) => (
       <li class="site-footer__social-item">
         <a class="site-footer__social-link" href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.label} ${t.common.newTab}`}>
-          <Icon name={item.icon} />
+          <Icon name={item.icon} field={`footer.socialLinks.${index}.icon`} />
         </a>
       </li>
     ))}

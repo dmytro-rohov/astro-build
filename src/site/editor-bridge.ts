@@ -16,6 +16,9 @@
  * rules: parseContactForm) and the preview scrolled to it (factory:focus-form).
  * v3.27.3: a new section placed on the page (factory:place): the client chooses the slot after a section, the page
  * answers factory:place-at (or factory:place-cancel); its texts checked like the schema's one-line texts.
+ * v3.29: the client's icons (a service's, a feature's, a step's, a profile's): a click on one reports where the content
+ * holds it (factory:icon), the editor's pick shows at once (factory:icon-set), drawn from the whole set (the sprite has
+ * only the icons the site uses).
  */
 import {
   BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT,
@@ -47,6 +50,11 @@ export type EditableText = { path: string; kind: "text" | "textarea" | "rich"; v
 
 /** v3.21: a text changed in place: the section, the field's path and the new words. */
 export type TextEditMessage = { type: "factory:text-edit"; section: string; path: string; value: string };
+/**
+ * v3.29: an icon of the content clicked: its part (a section's id, or "footer" / "navbar" for the layout's), where the
+ * content holds it (the path the editor saves texts at: "items.2.icon", "footer.socialLinks.0.icon") and its name.
+ */
+export type IconMessage = { type: "factory:icon"; section: string; path: string; name: string };
 
 /** v3.27.1: what the site's own CSS styles (theme.customCss): only its buttons. */
 export const CUSTOM_CSS_SCOPES = ["buttons"] as const;
@@ -106,7 +114,9 @@ export type EditorMessage =
   /** v3.20: the panel is back in the page. */
   | { type: "factory:attach" }
   /** v3.21: the texts of the page's sections the client may change in place (the editor's, by section id). */
-  | { type: "factory:texts"; sections: Record<string, EditableText[]> };
+  | { type: "factory:texts"; sections: Record<string, EditableText[]> }
+  /** v3.29: an icon of the page shown as the editor's pick, before it is saved and built. */
+  | { type: "factory:icon-set"; section: string; path: string; name: string };
 
 /**
  * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
@@ -365,6 +375,32 @@ export function imageMessage(section: string, image: { asset?: string; src: stri
   return { type: "factory:image", section, asset: image.asset || null, src: imagePath(image.src, base), alt: image.alt };
 }
 
+/** v3.29: the mark of an icon the editor may swap (Icon.astro's `field` in a preview build). */
+export const ICON_FIELD = "[data-icon-field]";
+// Where the content holds an icon: a list item's ("items.2.icon"), a nested one's ("members.0.socials.1.icon"), the
+// layout's ("footer.socialLinks.0.icon").
+const ICON_PATH = /^(?:(?:footer|navbar)\.)?[a-zA-Z]{1,40}\.\d{1,3}(?:\.[a-zA-Z]{1,40}\.\d{1,3})?\.icon$/;
+const partId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 200;
+
+/** v3.29: the message for an icon clicked in a part of the page (undefined for a mark it does not know). */
+export function iconMessage(section: string, mark: { dataset: DOMStringMap }): IconMessage | undefined {
+  const { iconField: path, icon: name } = mark.dataset;
+  return partId(section) && path && ICON_PATH.test(path) && oneOf(name, ICON_NAMES) ? { type: "factory:icon", section, path, name: name as string } : undefined;
+}
+
+/**
+ * v3.29: the icon under the pointer (document.elementsFromPoint, the topmost first): also under a link laid over a
+ * card (its stretched ::after); none once anything else lies over it.
+ */
+export function iconIn(stack: Element[]): Element | undefined {
+  for (const element of stack) {
+    const mark = element.closest(ICON_FIELD);
+    if (mark) return mark;
+    if (!element.matches("a[href]")) return undefined;
+  }
+  return undefined;
+}
+
 /** v3.17: the message for a section's text double-clicked. */
 export function textMessage(section: string, field?: string): TextMessage {
   return field ? { type: "factory:text", section, field } : { type: "factory:text", section };
@@ -595,6 +631,12 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     if (message.place === null) return { type: "factory:place", place: null };
     const place = parsePlaceTexts(message.place);
     return place ? { type: "factory:place", place } : undefined;
+  }
+
+  if (message.type === "factory:icon-set") {
+    return partId(message.section) && typeof message.path === "string" && ICON_PATH.test(message.path) && oneOf(message.name, ICON_NAMES)
+      ? { type: "factory:icon-set", section: message.section, path: message.path, name: message.name as string }
+      : undefined;
   }
 
   if (message.type === "factory:texts") {

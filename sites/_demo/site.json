@@ -138,36 +138,42 @@
             "items": [
               {
                 "id": "tokens",
+                "icon": "palette",
                 "eyebrow": "Core",
                 "title": "Design tokens",
                 "description": "Stable token names for colors, spacing, typography, radius, shadows and motion. Change values per project without rewriting components."
               },
               {
                 "id": "layout",
+                "icon": "blocks",
                 "eyebrow": "Layout",
                 "title": "Layout primitives",
                 "description": "Compose pages with Container, Section, Stack, Cluster, Grid, Split and Sidebar instead of writing layout CSS from zero."
               },
               {
                 "id": "media",
+                "icon": "image",
                 "eyebrow": "Media",
                 "title": "Optimized media",
                 "description": "Reusable media components for images, pictures, figures and SVG sprite icons."
               },
               {
                 "id": "ui",
+                "icon": "grid",
                 "eyebrow": "UI",
                 "title": "Reusable components",
                 "description": "Button, Link, Card, Tag, Divider, Accordion and form primitives prepared for landing page development."
               },
               {
                 "id": "widgets",
+                "icon": "zap",
                 "eyebrow": "Widgets",
                 "title": "Ready sections",
                 "description": "Use ready-made widgets like Hero, FeatureGrid, CTA, FAQ and ContactForm to build pages faster."
               },
               {
                 "id": "backend",
+                "icon": "code",
                 "eyebrow": "Backend",
                 "title": "Contact form workflow",
                 "description": "A backend-ready ContactForm with Astro API route, validation and console delivery for development."

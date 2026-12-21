@@ -36,6 +36,7 @@ import { site } from "virtual:site";
 import { t } from "@/i18n";
 import { resolveTheme } from "@/design-system/theme";
 import type { ButtonPalette } from "@/design-system/theme/buttons";
+import { formIcons } from "virtual:form-icons";
 
 interface Props {
   /** The editor's origin, e.g. https://factory.mytko.dev. */
@@ -50,13 +51,17 @@ const { background, border, action } = theme.colorScheme === "dark" ? theme.dark
 const ownPalette: ButtonPalette = { background: { primary: background.primary, muted: background.muted }, border: { default: border.default }, action };
 // v3.19: the button's and the panel's names in the site's language.
 const texts = JSON.stringify(t.editorPanel);
+// v3.29: the drawing of every icon of the set, for an icon the client picks in the editor (shown at once; the site's
+// sprite holds only the icons it uses). Data, not a script: "<" escaped.
+const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
 ---
 
 <span hidden data-editor-origin={origin} data-button-palette={site.theme.allowLowContrastButtons ? undefined : JSON.stringify(ownPalette)} data-editor-texts={texts}></span>
+<script is:inline type="application/json" data-editor-icons set:html={iconDrawings}></script>
 
 <script>
   import {
-    buttonKindOf, editorPanelUrls, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
+    buttonKindOf, editorPanelUrls, iconIn, iconMessage, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
     visibleText, type BridgeSection, type EditableText, type MarkRun,
   } from "@/site/editor-bridge";
   import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
@@ -81,6 +86,51 @@ const texts = JSON.stringify(t.editorPanel);
     return section && found ? { section, ...found } : undefined;
   }
 
+  /** v3.29: an icon's part of the page: its section (by id), or the layout's footer or navbar. */
+  function iconOwner(mark: Element): { owner: HTMLElement; key: string } | undefined {
+    const section = mark.closest<HTMLElement>(SECTION);
+    if (section) return { owner: section, key: section.id };
+    const layout = mark.closest<HTMLElement>(".site-footer, .site-header");
+    return layout ? { owner: layout, key: layout.matches(".site-footer") ? "footer" : "navbar" } : undefined;
+  }
+
+  /** v3.29: the client's icon under the pointer and its part, if any. */
+  function iconAt(x: number, y: number) {
+    const mark = iconIn(document.elementsFromPoint(x, y));
+    const part = mark ? iconOwner(mark) : undefined;
+    return mark && part ? { mark, ...part } : undefined;
+  }
+
+  let drawings: Record<string, string> | undefined;
+  /** v3.29: an icon's drawing (the inside of its 24 by 24 <svg>), from the set the page carries. */
+  function iconDrawing(name: string): string | undefined {
+    if (!drawings) {
+      try {
+        drawings = JSON.parse(document.querySelector("script[data-editor-icons]")?.textContent || "{}") as Record<string, string>;
+      } catch {
+        drawings = {};
+      }
+    }
+    return Object.hasOwn(drawings, name) ? drawings[name] : undefined;
+  }
+
+  /**
+   * v3.29: the editor's pick for an icon shown at once: every mark of that path in its part (Bento's first feature shows
+   * its icon twice), drawn as the sprite draws it (Lucide: a 24 by 24 stroke).
+   */
+  function setIcon(section: string, path: string, name: string) {
+    const owner = section === "footer" ? document.querySelector(".site-footer") : section === "navbar" ? document.querySelector(".site-header") : sections().find((item) => item.id === section);
+    const drawing = iconDrawing(name);
+    if (!owner || drawing === undefined) return;
+    for (const mark of owner.querySelectorAll<SVGSVGElement>(`[data-icon-field="${CSS.escape(path)}"]`)) {
+      for (const [attribute, value] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) {
+        mark.setAttribute(attribute, value);
+      }
+      mark.innerHTML = drawing;
+      mark.dataset.icon = name;
+    }
+  }
+
   /**
    * v3.17: the photo under the pointer outlined (and the pointer a hand): one box over the page, as a
    * photo may lie under an overlay (a cover hero) or a card's link. Within the parts that clip it.
@@ -93,10 +143,11 @@ const texts = JSON.stringify(t.editorPanel);
     document.body.append(box);
     let frame = 0;
 
-    // v3.21: a text that can be edited in place gets the box too (dotted, no hand).
-    const show = (photo?: HTMLElement, section?: HTMLElement, text = false) => {
+    // v3.21: a text that can be edited in place gets the box too (dotted, no hand). v3.29: an icon, around it.
+    const show = (photo?: Element, section?: HTMLElement, text = false, icon = false) => {
       box.hidden = !photo;
       box.classList.toggle("editor-photo-outline--text", text);
+      box.classList.toggle("editor-photo-outline--icon", icon);
       if (photo && !text) document.documentElement.dataset.editorPhoto = "";
       else delete document.documentElement.dataset.editorPhoto;
       if (!photo || !section) return;
@@ -116,6 +167,8 @@ const texts = JSON.stringify(t.editorPanel);
       const { clientX, clientY } = event;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        const icon = active() ? iconAt(clientX, clientY) : undefined;
+        if (icon) return show(icon.mark, icon.owner, false, true);
         const found = active() ? pointed(clientX, clientY) : undefined;
         const text = found && "text" in found ? textHit(found.section, found.text) : undefined;
         show(found && "photo" in found ? found.photo : text, found?.section, Boolean(text));
@@ -820,7 +873,8 @@ const texts = JSON.stringify(t.editorPanel);
       // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
       // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
       // v3.27.3: "section-place" (factory:place, factory:place-at, factory:place-cancel).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place"],
+      // v3.29: "icons" (factory:icon, factory:icon-set).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -1212,6 +1266,7 @@ const texts = JSON.stringify(t.editorPanel);
       if (message?.type === "factory:focus-form") scrollToContactForm();
 
       if (message?.type === "factory:texts") texts = message.sections;
+      if (message?.type === "factory:icon-set") setIcon(message.section, message.path, message.name);
 
       // v3.27.3: placing a new section, only while the editor drives the page (null: it ends, no answer).
       if (message?.type === "factory:place") {
@@ -1251,6 +1306,17 @@ const texts = JSON.stringify(t.editorPanel);
         event.preventDefault();
         event.stopPropagation();
         post({ type: "factory:suggestion", section: suggestion.id, action });
+        return;
+      }
+      // v3.29: an icon of the content (a service's, a feature's, a step's, a profile's): its section selected and the icon
+      // reported; nothing else happens (no link followed).
+      const icon = event.detail > 0 ? iconAt(event.clientX, event.clientY) : undefined;
+      const iconReport = icon ? iconMessage(icon.key, icon.mark as SVGElement) : undefined;
+      if (icon && iconReport) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (icon.owner.matches(SECTION)) post({ type: "factory:select", id: icon.owner.id });
+        post(iconReport);
         return;
       }
       const kind = buttonKindOf(target);

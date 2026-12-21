@@ -48,7 +48,7 @@ const ItemHeading = headingLevel === "h1" ? "h2" : "h3";
         {content.items.map((item, index) => (
           <li class:list={["s-features-orbit__item", index < half ? "s-features-orbit__item--start" : "s-features-orbit__item--end", index === half && "s-features-orbit__item--turn"]}>
             <span class="s-features-orbit__icon" aria-hidden="true">
-              {item.icon ? <Icon name={item.icon} size="1.25rem" /> : index + 1}
+              {item.icon ? <Icon name={item.icon} size="1.25rem" field={`items.${index}.icon`} /> : index + 1}
             </span>
             <div class="s-features-orbit__text">
               {item.eyebrow && <p class="s-features-eyebrow"><Fragment set:html={renderMarks(item.eyebrow)} /></p>}

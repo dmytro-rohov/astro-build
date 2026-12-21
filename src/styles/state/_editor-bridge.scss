@@ -77,6 +77,13 @@
     box-shadow: none;
   }
 
+  // v3.29: a client's icon under the pointer (a click picks another): the box around it, the icon stays seen.
+  .editor-photo-outline--icon {
+    border-radius: 0.375rem;
+    outline-offset: 0.25rem;
+    box-shadow: none;
+  }
+
   .is-editor-editing {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 4px;
@@ -290,7 +297,7 @@
     }
   }
 
-  [data-editor-photo] main * {
+  [data-editor-photo] :is(main, .site-footer, .site-header) * {
     cursor: pointer !important;
   }
 

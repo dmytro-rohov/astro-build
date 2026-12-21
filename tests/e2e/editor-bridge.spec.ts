@@ -528,6 +528,40 @@ test.describe("editor bridge", () => {
     for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(frame![side] - shown![side]), side).toBeLessThan(1);
   });
 
+  test("icons (v3.29): a click on a feature's icon reports where the content holds it, the editor's pick shows at once", async ({ page }) => {
+    await preview.locator("[data-consent-reject]").click();
+    const icon = preview.locator("main > [data-section-type] [data-icon-field]").first();
+    await expect(icon).toHaveAttribute("data-icon-field", "items.0.icon");
+    await expect(icon).toHaveAttribute("data-icon", "palette");
+    const section = await icon.evaluate((element) => element.closest("[data-section-type]")!.id);
+
+    // A box around the icon under the pointer.
+    const outline = preview.locator(".editor-photo-outline");
+    await icon.hover();
+    await expect(outline).toBeVisible();
+    await expect(outline).toHaveClass(/editor-photo-outline--icon/);
+
+    await icon.click();
+    await expect.poll(async () => (await received(page, "factory:icon")).map((message) => message.data)).toEqual([
+      { type: "factory:icon", section, path: "items.0.icon", name: "palette" },
+    ]);
+    expect((await received(page, "factory:select")).map((message) => message.data.id)).toEqual([section]);
+
+    // The pick drawn at once (the sprite has no scissors): the drawing in place of the sprite's <use>.
+    await send(page, { type: "factory:icon-set", section, path: "items.0.icon", name: "scissors" }, siteOrigin);
+    await expect(icon).toHaveAttribute("data-icon", "scissors");
+    await expect(icon.locator("use")).toHaveCount(0);
+    await expect(icon.locator("circle")).toHaveCount(2);
+    await expect(icon).toHaveAttribute("viewBox", "0 0 24 24");
+    // Another item's icon stays; an unknown name or a text's path changes nothing.
+    await expect(preview.locator(`#${section} [data-icon-field="items.1.icon"]`)).toHaveAttribute("data-icon", "blocks");
+    await send(page, { type: "factory:icon-set", section, path: "items.0.icon", name: "no-such-icon" }, siteOrigin);
+    await send(page, { type: "factory:icon-set", section, path: "items.0.title", name: "star" }, siteOrigin);
+    await page.waitForTimeout(200);
+    await expect(icon).toHaveAttribute("data-icon", "scissors");
+    expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
+  });
+
   test("texts (v3.17): a double click on a section's text asks for its texts, not on a photo or a button", async ({ page }) => {
     await preview.locator("[data-consent-reject]").click();
     await preview.locator("main img[data-asset]").first().dblclick();
@@ -1089,5 +1123,11 @@ test.describe("without an editor origin", () => {
     await page.goto("/contact");
     await expect(page.locator("form[data-contact-form]")).toHaveCount(1);
     await expect(page.locator("[data-contact-prototypes], template")).toHaveCount(0);
+  });
+
+  test("icons carry no editor marks (v3.29: only a preview build has them) and no drawings", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("main svg use").first()).toBeAttached();
+    await expect(page.locator("[data-icon-field], [data-icon], script[data-editor-icons]")).toHaveCount(0);
   });
 });
