@@ -17,6 +17,7 @@ import { getAsset } from "@/site/assets";
 import { ogImageOf } from "@/site/og";
 import { FACTORY_URL, GENERATOR, sourceComment } from "@/site/signature";
 import { verificationTags } from "@/site/seo";
+import { markdownPath } from "@/site/agent-pages";
 import { graphNode } from "@/site/jsonld";
 import { aiMetaOf } from "@/site/privacy";
 import {
@@ -192,6 +193,8 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
     )}
     
     {isIndexable && <link rel="canonical" href={canonicalHref} />}
+    {/* v3.31: the page for AI assistants, where the build writes it (src/site/agent-pages.ts): indexable, its own canonical. */}
+    {isIndexable && canonicalHref === canonicalUrl.toString() && <link rel="alternate" type="text/markdown" href={markdownPath(canonicalUrl.pathname)} />}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     {hasSvgFavicon
       ? <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

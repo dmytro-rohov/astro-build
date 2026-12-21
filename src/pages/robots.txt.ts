@@ -23,6 +23,8 @@ export function GET({ site: origin }: APIContext) {
     "Allow: /",
     ...(site.contact.mode === "local" ? ["Disallow: /api/"] : []),
     "",
+    // v3.31: where AI assistants find the site's pages as Markdown (src/site/agent-pages.ts), a comment for people.
+    ...(noindex || site.meta.seo.noindex ? [] : [`# For AI assistants: ${new URL("/llms.txt", origin).href}`]),
     ...(hasSitemap(noindex, site.meta.seo) ? [`Sitemap: ${sitemapUrl.href}`, ""] : []),
   ].join("\n");
 
