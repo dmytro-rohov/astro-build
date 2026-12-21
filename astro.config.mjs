@@ -18,6 +18,7 @@ import { CSS_TARGET } from "./src/site/css-target.ts";
 import { cspForSite } from "./src/site/csp.ts";
 import { previewEditorOrigin } from "./src/site/editor-bridge.ts";
 import { sitemapDates } from "./src/site/sitemap.ts";
+import { writeAgentPages } from "./src/site/agent-pages.ts";
 
 const env = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
@@ -131,6 +132,23 @@ const sitemapHome = {
   },
 };
 
+/**
+ * v3.31: the site for AI assistants (src/site/agent-pages.ts): <page>.md beside every indexable page and /llms.txt,
+ * written from the built HTML. Only a build search engines may index: never SITE_NOINDEX (the previews) nor a site
+ * kept out of search (meta.seo.noindex). Nothing shows on the site itself.
+ * @type {import("astro").AstroIntegration}
+ */
+const agentPages = {
+  name: "mytko-agent-pages",
+  hooks: {
+    "astro:build:done": async ({ dir, logger }) => {
+      if (noindex || siteData.meta.seo.noindex) return;
+      const written = await writeAgentPages(fileURLToPath(dir), siteUrl.origin, { name: siteData.meta.name, blogPath: siteData.blog?.path });
+      logger.info(`pages for AI assistants: ${written.length ? `${written.length - 1} Markdown pages and /llms.txt` : "none"}`);
+    },
+  },
+};
+
 export default defineConfig({
   site: siteUrl.origin,
   // Build output; `npm run site:build -- --out <dir>` sets OUT_DIR.
@@ -201,6 +219,7 @@ export default defineConfig({
           }),
           sitemapHome,
         ]),
+    agentPages,
   ],
 
   security: {

@@ -18,12 +18,17 @@ export function GET({ site: origin }: APIContext) {
   }
 
   const sitemapUrl = new URL("/sitemap-index.xml", origin);
+  const tail = [
+    // v3.31: where AI assistants find the site's pages as Markdown (src/site/agent-pages.ts), a comment for people.
+    ...(noindex || site.meta.seo.noindex ? [] : [`# For AI assistants: ${new URL("/llms.txt", origin).href}`]),
+    ...(hasSitemap(noindex, site.meta.seo) ? [`Sitemap: ${sitemapUrl.href}`] : []),
+  ];
   const body = [
     "User-agent: *",
     "Allow: /",
     ...(site.contact.mode === "local" ? ["Disallow: /api/"] : []),
     "",
-    ...(hasSitemap(noindex, site.meta.seo) ? [`Sitemap: ${sitemapUrl.href}`, ""] : []),
+    ...(tail.length ? [...tail, ""] : []),
   ].join("\n");
 
   return new Response(body, {

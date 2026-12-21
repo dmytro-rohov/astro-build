@@ -581,6 +581,17 @@ import { t, format } from "@/i18n";
   (section descriptions, the about text, cut at a word to 155 characters) instead of repeating
   `meta.description` on every page; the home page keeps `meta.description`.
 - Every page has exactly one `<h1>`.
+- v3.31 the site for AI assistants (`src/site/agent-pages.ts`, the `mytko-agent-pages` integration), written from
+  the built HTML after every build search engines may index (never `SITE_NOINDEX`, never `meta.seo.noindex`):
+  - every indexable page with its own canonical gets `<page>.md` beside it (the home page `/index.md`): front matter
+    (`title`, `description`, `url`, `language`), then its `<main>` as Markdown; the navigation, controls (buttons,
+    forms), drawings, `aria-hidden` parts and screen-reader-only texts stay out;
+  - `/llms.txt` ([llmstxt.org](https://llmstxt.org/)): the site's name, the home page's description, the owner's facts
+    from its JSON-LD (type, address, area served, phone, e-mail, opening hours, price range, topics, map, profiles),
+    then the pages and, apart, the blog's posts, each with its description and Markdown address;
+  - each such page names its Markdown in `<link rel="alternate" type="text/markdown">`, the default `robots.txt` names
+    `/llms.txt` in a comment. Nothing shows on the site itself. The host should serve `.md` as `text/markdown` with a
+    `Link: <page>; rel="canonical"` header, so search engines keep the page itself (the Factory's Caddy does).
 - v3.27 the publisher's controls (the Factory's "Widoczność i SEO" panel writes them; `src/site/robots.ts`,
   `src/site/jsonld.ts`):
   - `meta.seo.noindex`: the whole published site out of search results: `noindex, follow` on every route, no
