@@ -409,6 +409,115 @@
     }
   }
 
+  // v3.29: until the panel has been opened once (on this browser) the button calls for it: two lime rings spread from it
+  // one after the other, its pencil nods every few seconds; its words stand beside it at first (and on hover or focus).
+  .factory-edit-launcher.is-calling {
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2px solid #baf82d;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgb(10 10 10 / 18%);
+      pointer-events: none;
+      animation: factory-edit-ring 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+
+    &::after {
+      animation-delay: 1.3s;
+    }
+
+    .factory-edit-launcher__open {
+      transform-origin: 20% 80%;
+      animation: factory-edit-nod 5s ease-in-out 1.5s infinite;
+    }
+  }
+
+  @keyframes factory-edit-ring {
+    from {
+      opacity: 0.75;
+      transform: scale(1);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1.85);
+    }
+  }
+
+  @keyframes factory-edit-nod {
+    0%,
+    14%,
+    100% {
+      transform: rotate(0);
+    }
+
+    4% {
+      transform: rotate(-16deg);
+    }
+
+    8% {
+      transform: rotate(12deg);
+    }
+
+    11% {
+      transform: rotate(-6deg);
+    }
+  }
+
+  // Its words: a dark pill on the button's inner side with a small arrow toward it, in the editor's own colors.
+  .factory-edit-launcher__hint {
+    position: fixed;
+    z-index: 2147483646;
+    inset-inline-end: calc(1.25rem + 3.5rem + 0.75rem);
+    bottom: calc(1.25rem + 0.875rem + var(--factory-edit-lift, 0px) + env(safe-area-inset-bottom, 0px));
+    padding: 0.4375rem 0.875rem;
+    border-radius: 999px;
+    background: #0a0a0a;
+    color: #f7f7f2;
+    box-shadow: 0 0 0 1px #3a3a3a, 0 0.5rem 1.25rem rgb(0 0 0 / 24%);
+    font: 600 0.875rem/1.4 system-ui, sans-serif;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(0.5rem);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: -0.3125rem;
+      top: 50%;
+      width: 0.625rem;
+      height: 0.625rem;
+      background: #0a0a0a;
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    &.is-shown {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .factory-edit-launcher:is(:hover, :focus-visible):not([aria-expanded="true"], [data-mode="window"]) + .factory-edit-launcher__hint {
+    opacity: 1;
+    transform: none;
+  }
+
+  .factory-edit-launcher:is([aria-expanded="true"], [data-mode="window"]) + .factory-edit-launcher__hint {
+    display: none;
+  }
+
+  [dir="rtl"] .factory-edit-launcher__hint {
+    transform: translateX(-0.5rem);
+
+    &.is-shown {
+      transform: none;
+    }
+  }
+
   .factory-edit-panel {
     // Closed, it is out of the window past its nearer edge: which way (1: right, -1: left) and how far it stands from
     // that edge (a share of the room beside it).
@@ -594,8 +703,19 @@
   @media (prefers-reduced-motion: reduce) {
     .factory-edit-launcher,
     .factory-edit-panel,
-    .factory-edit-panel.is-open {
+    .factory-edit-panel.is-open,
+    .factory-edit-launcher__hint {
       transition: none;
+    }
+
+    .factory-edit-launcher.is-calling::before,
+    .factory-edit-launcher.is-calling::after,
+    .factory-edit-launcher.is-calling .factory-edit-launcher__open {
+      animation: none;
+    }
+
+    .factory-edit-launcher.is-calling::after {
+      display: none;
     }
   }
 

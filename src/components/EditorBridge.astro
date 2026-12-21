@@ -1458,6 +1458,8 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
    * "window" in a window of its own (the frame comes back as its relay).
    */
   const OPEN_KEY = "factory-editor:open";
+  /** v3.29: the panel was opened once on this browser: the round button stops calling for it. */
+  const OPENED_KEY = "factory-editor:opened";
   /** How long the editor has to say whether the visitor may edit. */
   const ACCESS_MS = 15000;
   const PENCIL = '<svg class="factory-edit-launcher__open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
@@ -1719,6 +1721,22 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
     let frame: HTMLIFrameElement | undefined;
     let mode: Mode = "closed";
 
+    // v3.29 (the owner, 2026-12-21: the way into editing must be plain to see): until the panel has been opened once on
+    // this browser, the button calls for it (a ring pulses around it, its pencil nods now and then) and its words stand
+    // beside it for a while; hovering it or a key's focus shows them again. Calm with reduced motion (no movement).
+    const hint = document.createElement("span");
+    hint.className = "factory-edit-launcher__hint";
+    hint.textContent = texts.open;
+    hint.setAttribute("aria-hidden", "true");
+    const opened = () => {
+      try { return localStorage.getItem(OPENED_KEY) === "1"; } catch { return false; }
+    };
+    if (!opened()) {
+      button.classList.add("is-calling");
+      window.setTimeout(() => { if (mode === "closed") hint.classList.add("is-shown"); }, 900);
+      window.setTimeout(() => hint.classList.remove("is-shown"), 9000);
+    }
+
     const channel: Channel = {
       post: (message) => frame?.contentWindow?.postMessage(message, origin),
       accepts: (event) => event.origin === origin && Boolean(frame) && event.source === frame?.contentWindow,
@@ -1740,6 +1758,11 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
 
     function show(next: Mode, instant = false) {
       mode = next;
+      if (next !== "closed") {
+        button.classList.remove("is-calling");
+        hint.classList.remove("is-shown");
+        try { localStorage.setItem(OPENED_KEY, "1"); } catch { /* no storage: it calls again on the next visit */ }
+      }
       if (next !== "closed" && !frame) {
         frame = document.createElement("iframe");
         frame.className = "factory-edit-panel__frame";
@@ -1786,7 +1809,7 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
       }).observe(banner);
     }
 
-    document.body.append(panel, button);
+    document.body.append(panel, button, hint);
     show(reopen, reopen !== "closed");
   }
 
