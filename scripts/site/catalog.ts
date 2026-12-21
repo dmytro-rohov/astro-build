@@ -336,13 +336,13 @@ fs.writeFileSync(
 writeJson(path.join(out, "site.schema.json"), { title: "Mytko site.json", ...fullSchema });
 writeJson(path.join(out, "site.schema.llm.json"), { title: "Mytko site.json (for LLM structured output)", ...(forLlm(fullSchema) as object) });
 writeJson(path.join(out, "catalog.json"), clean(catalog));
-// v3.29: the icons an editor lets the client pick, with their drawings (the inside of a 24 by 24 Lucide <svg>, as the
+// v3.29: the icons an editor shows and lets the client pick, with their drawings (the inside of a 24 by 24 Lucide <svg>, as the
 // preview's factory:icon-set draws them): a file of its own, never in what the AI reads.
 const drawings = formIconDrawings();
 writeJson(path.join(out, "icons.json"), {
   engineVersion: ENGINE_VERSION,
-  icons: OFFERED_ICON_NAMES.map((name) => ({ name, category: icons[name].category, keywords: icons[name].keywords, svg: drawings[name] })),
-  names: ICON_NAMES,
+  // Every icon a site may show (its drawing for the editor), "offered: false" for one the editor never offers to pick.
+  icons: ICON_NAMES.map((name) => ({ name, category: icons[name].category, keywords: icons[name].keywords, svg: drawings[name], ...(UNOFFERED_ICONS.includes(name) ? { offered: false } : {}) })),
 });
 
 console.log(
