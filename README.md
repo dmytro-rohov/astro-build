@@ -1546,7 +1546,9 @@ that host's origin only, `edit: true` only for the order's owner, signed in; no 
 `false`: nothing happens and the page stays a normal site.
 
 For the owner a round button sits in the bottom right corner (above a cookie banner while it shows), in the
-Factory's own colors on every site. It slides in, from the right, the editor's panel: a frame of
+Factory's own colors on every site. v3.28.5: in the Mytko look, Factory Lime with a black pencil (as the panel's main
+button) and Factory Black once open; the panel's handle, the text popup, the place card and the outlines take the same
+palette (Factory Lime, Factory Black, neutral greys). It slides in, from the right, the editor's panel: a frame of
 `<editor origin>/edycja/<label>` (loaded on the first opening), `clamp(24rem, 32vw, 34rem)` wide, the whole
 screen on phones (below 48rem, where the panel closes with its own button). Open, the button closes it, as
 does Escape. While the panel is open the page behaves as in the editor's frame (`html[data-editor]`, clicks
@@ -1732,8 +1734,13 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.28** (`3.28.4`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.28** (`3.28.5`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.28.5: the editor's own parts in a preview (the button and the panel of the preview in its own tab, the text popup,
+the place card, the outlines) in the Mytko look: Factory Lime #baf82d with Factory Black #0a0a0a and neutral greys
+instead of the earlier greens, pill buttons in the popup. Only previews built for the editor carry them; sites build
+unchanged.
 
 v3.28.4: no tells of a generated site. The footer's copyright year renews itself: the HTML keeps the build's year
 in `<span data-year>` (pages without JavaScript, crawlers) and a small script of the footer puts the visitor's year
