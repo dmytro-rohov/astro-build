@@ -174,7 +174,7 @@ test.describe("editor bridge", () => {
     await preview.locator("[data-consent-reject]").click();
     expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual([
       "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form",
-      "section-place",
+      "section-place", "icons",
     ]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
