@@ -24,9 +24,4 @@
     align-items: center;
     text-align: center;
   }
-
-  // v3.18: the report link, under the lockup on a narrow phone, stays in the middle too.
-  .site-footer--centered .factory-credit {
-    justify-content: center;
-  }
 }

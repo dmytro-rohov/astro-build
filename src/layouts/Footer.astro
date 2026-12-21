@@ -5,14 +5,14 @@
  * which brings only its own styles.
  * v3.28.4: the copyright's year renews itself: the HTML keeps the build's year (pages without JavaScript, crawlers),
  * the script at the end puts the visitor's year into every `[data-year]`, so a site built one year does not show
- * that year the next. v3.32: site.factoryCredit false: the credit without "Powered by Mytko Factory" (the report link
- * stays).
+ * that year the next. v3.34: the bottom row ends with the "Report content" link alone; the Factory's credit is the strip
+ * under the footer (src/components/factory/FactoryStrip.astro, BaseLayout).
  */
 import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Link from "@/components/ui/Link.astro";
 import Divider from "@/components/ui/Divider.astro";
-import FactoryCredit from "@/components/FactoryCredit.astro";
+import ReportContent from "@/components/ReportContent.astro";
 import { siteConfig } from "@/config/site";
 import { analyticsProviders } from "@/config/analytics";
 import { consentPlan } from "@/site/consent";
@@ -126,7 +126,7 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
           </nav>
         )}
 
-        <FactoryCredit credit={site.factoryCredit !== false} />
+        <ReportContent />
 
         {!legalInBottom && consentBanner && (
           <button

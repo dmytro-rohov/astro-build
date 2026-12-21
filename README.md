@@ -155,8 +155,10 @@ site still gets a report with the readable issues.
   logs with IP addresses), `ipOnTheFly` (since 3.28.1: the host uses IP addresses only on the fly, no visit logs),
   `basicStats` (since 3.30: the host counts page views on the server, without cookies or IP addresses) and `aiAssisted` (the site was made with AI, marked as such on every page).
   See [Privacy page and AI marking](#privacy-page-and-ai-marking).
-- `factoryCredit` (since 3.32, optional): `false` leaves the footer's "Powered by Mytko Factory" out (the "Report
-  content" link stays). See [Factory Signature](#factory-signature).
+- `factoryCredit` (since 3.32, optional): since 3.34 `false` leaves all of the Factory's marks out: the strip under
+  the footer, the tab at the right edge and the Factory's welcome screen (the "Report content" link stays).
+  `preloader` (since 3.34, optional): the welcome screen, `{ "mode": "factory" | "own" | "none", "text"?: "…" }`.
+  See [Factory Signature](#factory-signature).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
 
@@ -1735,35 +1737,53 @@ each post has its own date, cover, category and tags); every post gets its own p
 
 v3.7: every site carries a few quiet easter eggs that lead to one another (`src/site/signature.ts`).
 Their texts are in the site's language (`signature` in every dictionary); the "Mytko Factory"
-lockup is a brand name and stays the same everywhere (v3.12: the words before it, "Powered by",
-are `signature.poweredBy` in every language). v3.12: no engine version anywhere on a site.
+lockup is a brand name and stays the same everywhere. v3.12: no engine version anywhere on a site.
 
 | Where | What |
 |---|---|
 | page source | a comment under the viewport meta: "mytko factory" in box-drawing letters, who built the site, a hint to open the console (no `--` inside, whatever the site name); v3.28.4: the only comment a site ships |
 | browser console | v3.14.2: two small badges on one line, "Mytko Factory" and "❤️ with love" (`consoleSignature`), then who built the site with a link to factory.mytko.dev and the way to `/humans.txt` |
-| `/humans.txt` | the site owner, Mytko Website Factory and the studio, language, last build date, technology; ends with the hint to the footer mark (`<link rel="author">` points to it) |
+| `/humans.txt` | the site owner, Mytko Website Factory and the studio, language, last build date, technology (`<link rel="author">` points to it); v3.34: no hint to a footer mark any more |
 | `<meta name="generator">` | `Mytko Website Factory`, the only generator tag (v3.12: no versions, no Astro tag) |
-| footer | "Powered by [mark] Mytko Factory" at the end of the bottom row; the link goes to factory.mytko.dev (`rel="noopener nofollow"`: a footer link on every client site must not look like a link scheme). The mark is a button that opens a native popover (no script) with a few words about how the site was made. |
-| footer, v3.18 | "Report content" (`signature.report`: "Zgłoś treść", "Inhalt melden", "Повідомити про вміст"…) right after the lockup: a link to the Factory's form for reporting illegal content on the site (EU Digital Services Act, notice and action), `https://factory.mytko.dev/zglos-tresc?site=<host>`. In a new tab, `rel="nofollow noopener"` for the same reason as the Factory link; as small as "Powered by" and in its color, underlined, the engine's focus ring; on a narrow phone it goes under the lockup. |
+| footer, v3.18 | "Report content" (`signature.report`: "Zgłoś treść", "Inhalt melden", "Повідомити про вміст"…) at the end of the bottom row: a link to the Factory's form for reporting illegal content on the site (EU Digital Services Act, notice and action), `https://factory.mytko.dev/zglos-tresc?site=<host>`. In a new tab, `rel="nofollow noopener"`, quiet and underlined like the footer's other small links, the engine's focus ring (`ReportContent.astro`). |
 
-The report link has no switch: the footer draws it on every page of every site the engine builds
-(`FactoryCredit.astro`). v3.32: the credit itself ("Powered by", the mark and its popover) is left out with
-`site.factoryCredit: false` (a paid option of the Factory's plans), and `/humans.txt` then ends without the hint to
-the mark; the page source comment, the console note and the generator tag stay. Both are drawn also in a preview build
-for the editor, where a click on them does nothing, like on
-every footer link ([Editor Preview Bridge](#editor-preview-bridge)). v3.18: `<host>` is the host of the URL the build
-is given, the one of the canonical links: `SITE_URL`, else `meta.url` (`?site=kowalski.pl`, a preview host for a
-preview build). A build with neither (its canonical links fall back to `http://localhost:4321`) links to the form
-without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the components as `siteUrl` of
-`virtual:site`).
+The report link has no switch: the footer draws it on every page of every site the engine builds, also in a preview
+build for the editor, where a click on it does nothing, like on every footer link
+([Editor Preview Bridge](#editor-preview-bridge)). v3.18: `<host>` is the host of the URL the build is given, the one
+of the canonical links: `SITE_URL`, else `meta.url` (`?site=kowalski.pl`, a preview host for a preview build). A build
+with neither (its canonical links fall back to `http://localhost:4321`) links to the form without the query
+(`reportUrl` in `src/site/signature.ts`; the URL reaches the components as `siteUrl` of `virtual:site`).
+
+### The Factory's marks (v3.34)
+
+In place of the footer's "Powered by [mark] Mytko Factory" and its popover (v3.7-v3.33), three marks in the Factory's
+own colors (lime #baf82d, black #0a0a0a, white), each in a dark and a light version (`src/site/branding.ts`,
+`src/components/factory/`, `src/styles/components/_factory-badges.scss`):
+
+| Mark | What |
+|---|---|
+| strip under the footer | a thin band with one line of words and the mark, no frame: "Made with ♥ \| (mark) Mytko Factory" (`signature.made`), linking to factory.mytko.dev with `utm_source=<host>&utm_medium=strip&utm_campaign=made-with`, `rel="noopener nofollow"`, new tab. The band takes the footer's tone: black under a dark footer, white under a light one (a guess from the theme in the HTML, then the footer's real background in the browser, also when an "auto" site's scheme changes). A screen reader hears `signature.sentence` ("Made with love by Mytko Factory."). |
+| tab at the right edge | fixed at the bottom right, flat side on the edge: the Mytko mark (`FactoryLogo.astro`, the window with its three dots and the m, as the Factory's favicon) on a lime disc, turned by 90 degrees (its foot on the edge), in a lime ring. The mouse, the keyboard's focus or a first touch turns the mark upright and opens the tab to the left with one line, `signature.cta` ("Want a website like this?"), and an arrow; a second touch follows the link (`utm_medium=tab`). The screen reader name is the call and `signature.sentence`. On the first page of a visit it opens once by itself for 4 s (never with less motion or for automated browsers). Dark or light from what is behind it (the first opaque background under it, or over a photo the text color there), checked as the page scrolls. It rises over the consent banner while that reaches the right edge, sits under the header's layer (the phone menu covers it), hides behind the welcome screen, in the editor (`html[data-editor]`) and in print. |
+| welcome screen | `site.preloader.mode`: `factory` (default) the Mytko mark built from its three dots (the Factory's own welcome screen, quicker), "Mytko Factory" and `signature.loading` ("We build websites with ♥"), 2.3 s; `own` (a paid option) the site's logo (or name), `preloader.text` and three dots in the site's accent, 1.5 s; `none`. In the page's own background and text colors. Once a visit (sessionStorage `mytko-factory:preloader`), never in a frame, for automated browsers (unless the address has `?preloader`), with less motion or without storage; a click, a key, the wheel or a touch skips it. A one-line inline script in the `<head>` puts `factory-preloading` on `<html>` before the first paint (its hash is in the CSP's script-src, `cspForSite().scriptHashes`); without JavaScript there is no welcome screen. |
+
+`site.factoryCredit: false` (a paid option of the Factory's plans) takes the strip, the tab and the Factory's welcome
+screen away; a site's `own` welcome screen stays. The page source comment, the console note, `/humans.txt`, the
+generator tag and the report link stay whatever is chosen. One fixture (`cafe-premium-dark`) has no marks, so the site
+smoke test checks both kinds.
 
 ---
 
 ## Version
 
-Current version: **v3.33** (`3.33.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.34** (`3.34.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.34.0: the Factory's three marks instead of the footer's "Powered by Mytko Factory": the strip under the footer
+("Made with ♥ | Mytko Factory"), the tab at the right edge that opens to "Want a website like this?" and the welcome
+screen of a visit's first page, each dark or light to fit the site ([The Factory's marks](#the-factorys-marks-v334)). The privacy page says what the welcome screen and the tab remember in the browser (`pages.privacy.preloaderStorageText`, `tabStorageText`: sessionStorage until the tab is closed).
+New optional `site.preloader` (`factory`, `own` with the site's logo and line, or `none`). `site.factoryCredit: false`
+now leaves all three out. The footer mark's popover is gone, and with it the hint in /humans.txt. Existing sites build
+unchanged in their content; they get the marks on their next build.
 
 v3.33.0: the site's map. `business.mapEmbed` (an OpenStreetMap or Google Maps embed link, set by the Factory from the
 address or the client's own map, never by the AI) is shown by the location sections after a click: under the "card",

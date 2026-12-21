@@ -214,3 +214,12 @@ test("factoryCredit: true, false or left out; nothing else", () => {
   expect(issuesFor((site) => (site.factoryCredit = true))).toEqual([]);
   expect(issuesFor((site) => (site.factoryCredit = "no"))[0]).toMatch(/^factoryCredit: /);
 });
+
+test("v3.34: preloader: factory, own (with a line) or none; nothing else", () => {
+  expect(issuesFor((site) => (site.preloader = { mode: "factory" }))).toEqual([]);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", text: "Witamy w Bułce" }))).toEqual([]);
+  expect(issuesFor((site) => (site.preloader = { mode: "none" }))).toEqual([]);
+  expect(issuesFor((site) => (site.preloader = { mode: "splash" }))[0]).toMatch(/^preloader\.mode: /);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", text: "x".repeat(81) }))[0]).toMatch(/^preloader\.text: /);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", color: "red" }))[0]).toMatch(/^preloader: /);
+});

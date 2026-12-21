@@ -1,9 +1,9 @@
 /**
- * v3.7: the Factory signature — small easter eggs every site carries: a comment with ASCII art in
- * the page source, a note in the browser console, /humans.txt and the secret mark in the footer.
- * Each one points to the next. The texts come from the site's dictionary (`t.signature`), so they
- * are in the site's language; the "mytko factory" lockup itself is a brand name. v3.18: next to the
- * footer mark, the link to the Factory's report form (REPORT_URL).
+ * v3.7: the Factory signature, small easter eggs every site carries: a comment with ASCII art in
+ * the page source, a note in the browser console and /humans.txt. Each one points to the next. The texts come from
+ * the site's dictionary (`t.signature`), so they are in the site's language; the "mytko factory" lockup itself is a
+ * brand name. v3.18: the footer's link to the Factory's report form (REPORT_URL). v3.34: the footer mark and its
+ * popover (the last secret) are gone with "Powered by"; the Factory's visible marks are in src/site/branding.ts.
  */
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -90,14 +90,11 @@ export type HumansSite = {
   lang: string;
   /** YYYY-MM-DD of the build. */
   updated: string;
-  /** v3.32: false when the footer has no mark (site.factoryCredit false): no hint to it. */
-  mark?: boolean;
 };
 
-/** /humans.txt (humanstxt.org): the site, the people behind it and the hint to the footer mark (when it has one). */
+/** /humans.txt (humanstxt.org): the site and the people behind it. */
 export function humansTxt(t: Texts, site: HumansSite): string {
   const h = t.humans;
-  const hint = site.mark === false ? [] : [`/* ${h.secret} */`, `  ${h.hint}`, ""];
   return [
     `/* ${h.team} */`,
     `  ${h.owner}: ${site.name}`,
@@ -110,6 +107,5 @@ export function humansTxt(t: Texts, site: HumansSite): string {
     `  ${h.updated}: ${site.updated}`,
     `  ${h.technology}: Astro, TypeScript, Sass`,
     "",
-    ...hint,
   ].join("\n");
 }

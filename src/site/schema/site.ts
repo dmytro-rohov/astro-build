@@ -554,11 +554,21 @@ const SiteBase = z
       .default({ mode: "local" }),
     // v3.16: the privacy page's processors, server logs and the AI marking (src/site/privacy.ts).
     privacy: PrivacySchema.optional(),
-    // v3.32: the footer's "Powered by Mytko Factory" (src/components/FactoryCredit.astro).
+    // v3.32: the footer's "Powered by Mytko Factory". v3.34: the Factory's three marks (src/site/branding.ts).
     factoryCredit: z
       .boolean()
       .optional()
-      .describe('v3.32: false: the footer shows no "Powered by Mytko Factory" and no mark (a paid option of the Factory\'s plans). The "Report content" link stays where it was, and so do the signature comment in the page source, the console note and /humans.txt. Default true.'),
+      .describe('v3.34: false: none of the Factory\'s marks: no strip "Made with ♥ | Mytko Factory" under the footer, no tab "Want a website like this?" at the right edge and no Factory welcome screen (a paid option of the Factory\'s plans). The "Report content" link in the footer stays, and so do the signature comment in the page source, the console note and /humans.txt. Default true.'),
+    // v3.34: the welcome screen of a visit's first page (src/components/factory/FactoryPreloader.astro).
+    preloader: z
+      .strictObject({
+        mode: z
+          .enum(["factory", "own", "none"])
+          .describe('factory: the Mytko mark and "We build websites with ♥" (only while factoryCredit is not false). own: the site\'s logo (or name) and its line (a paid option). none: no welcome screen.'),
+        text: text(80).optional().describe("own: a line under the logo, e.g. a greeting; none by default."),
+      })
+      .optional()
+      .describe("v3.34: the welcome screen shown on the first page of a visit, about 2 s (1.5 s for own), never with less motion. Default: factory."),
     // v3.27: the consent banner's look and texts, and its version (src/config/consent.ts, CookieConsent.astro).
     consent: z
       .strictObject({

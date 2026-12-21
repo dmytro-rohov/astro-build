@@ -27,25 +27,31 @@ test.describe(`site ${path.basename(siteDir)}`, () => {
   test.skip(!enabled, "set SITE_SMOKE=1 with SITE_DIR pointing at a site directory");
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  // v3.18: in every footer layout, the report content link (EU DSA notice and action) next to the signature names
-  // the site by the host of the URL the build is given (playwright.config: SITE_URL).
-  test("footer: the report content link next to the signature names the site", async ({ page }) => {
+  // v3.18: in every footer layout, the report content link (EU DSA notice and action) names the site by the host of
+  // the URL the build is given (playwright.config: SITE_URL).
+  test("footer: the report content link names the site", async ({ page }) => {
     await page.goto("/");
-    const report = page.locator("footer .factory-credit .factory-credit__report");
+    const report = page.locator("footer .site-footer__report");
     await expect(report).toHaveCount(1);
     await expect(report).toBeVisible();
     await expect(report).toHaveAttribute("href", `https://factory.mytko.dev/zglos-tresc?site=${encodeURIComponent(new URL(page.url()).host)}`);
     await expect(report).toHaveAttribute("rel", "nofollow noopener");
   });
 
-  // v3.32: site.factoryCredit false: no "Powered by Mytko Factory", no mark, no popover; the report link above stays.
-  test("footer: the Factory credit as the site says", async ({ page }) => {
-    await page.goto("/");
+  // v3.34: site.factoryCredit false: no strip under the footer, no tab, no Factory welcome screen; the report link
+  // above stays. The strip and the tab are on the screen without sideways scrolling.
+  test("the Factory's marks as the site says", async ({ page }) => {
+    await page.goto("/?preloader");
     const shown = siteJson.factoryCredit !== false;
-    await expect(page.locator("footer .factory-credit__name")).toHaveCount(shown ? 1 : 0);
-    await expect(page.locator("footer .factory-credit__mark")).toHaveCount(shown ? 1 : 0);
-    await expect(page.locator("#factory-signature")).toHaveCount(shown ? 1 : 0);
-    await expect(page.locator("footer .factory-credit__by")).toHaveCount(shown ? 1 : 0);
+    const own = siteJson.preloader?.mode === "own";
+    await expect(page.locator(".factory-strip")).toHaveCount(shown ? 1 : 0);
+    await expect(page.locator("a.factory-tab")).toHaveCount(shown ? 1 : 0);
+    await expect(page.locator(".factory-preloader--factory")).toHaveCount(shown && !own && siteJson.preloader?.mode !== "none" ? 1 : 0);
+    if (shown) {
+      await expect(page.locator(".factory-strip")).toHaveAttribute("data-tone", /^(dark|light)$/);
+      await expect(page.locator("a.factory-tab")).toBeVisible({ timeout: 5000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+    }
   });
 
   // v3.28.4: in every footer layout and language the copyright's year renews itself: the build's year in the HTML

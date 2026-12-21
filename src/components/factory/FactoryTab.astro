@@ -1,0 +1,127 @@
+---
+/**
+ * v3.34: the tab at the screen's right edge (src/site/branding.ts). Folded, the Mytko mark on a lime disc, turned by
+ * 90 degrees (its foot on the edge), in a lime ring with its flat side against the edge; it follows the page as it
+ * scrolls. Under the mouse, with the keyboard's focus or at a first touch the mark turns upright and the tab opens to
+ * the left with "Want a website like this?" and an arrow (the owner: one line, compact); a second touch (or any click
+ * when open) goes to the Factory in a new tab. A screen reader hears the call and who made the site. On the first page
+ * of a visit it opens once by itself for a few seconds, after the welcome screen. Dark or light from what is behind
+ * it, checked as the page scrolls; it rises over the consent banner while that is open, hides under the phone menu
+ * (below the header's layer), behind the welcome screen, in the Factory's editor (html[data-editor]) and in print.
+ */
+import FactoryLogo from "@/components/factory/FactoryLogo.astro";
+import { t } from "@/i18n";
+import { factoryLink } from "@/site/branding";
+import { siteUrl } from "virtual:site";
+import "@/styles/components/_factory-badges.scss";
+
+const s = t.signature;
+---
+
+<a class="factory-tab" data-factory-tab data-tone="dark" href={factoryLink("tab", siteUrl)} target="_blank" rel="noopener nofollow">
+  <span class="factory-tab__logo" aria-hidden="true"><FactoryLogo /></span>
+  <span class="factory-tab__body" aria-hidden="true">{s.cta}</span>
+  <svg class="factory-tab__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+  <span class="visually-hidden-inline">{`${s.cta} ${s.sentence} ${t.common.newTab}`}</span>
+</a>
+
+<script>
+  import { toneOf } from "@/site/branding-tone";
+
+  const tab = document.querySelector<HTMLAnchorElement>("[data-factory-tab]");
+  const PEEK_KEY = "mytko-factory:tab-peek";
+
+  if (tab) {
+    const root = document.documentElement;
+    // No look by itself with less motion, nor for automated browsers (it would cover what a test clicks).
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver;
+
+    // Open while any reason holds: the mouse over it, a first touch, the one look by itself.
+    const reasons = { hover: false, tap: false, peek: false };
+    const sync = () => tab.toggleAttribute("data-open", reasons.hover || reasons.tap || reasons.peek);
+    const set = (reason: keyof typeof reasons, value: boolean) => {
+      reasons[reason] = value;
+      sync();
+    };
+    const peeks: number[] = [];
+    const stopPeek = () => {
+      peeks.forEach(clearTimeout);
+      set("peek", false);
+    };
+
+    // The mouse only: a touch has no hover, and :hover would stay after a tap.
+    tab.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
+      stopPeek();
+      set("hover", true);
+    });
+    tab.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && set("hover", false));
+
+    // A touch on the folded tab opens it (for 4 s); a touch on the open one follows the link.
+    let pointer = "";
+    let fold = 0;
+    tab.addEventListener("pointerdown", (event) => {
+      pointer = event.pointerType;
+    });
+    tab.addEventListener("click", (event) => {
+      if (pointer !== "touch" || tab.hasAttribute("data-open")) return;
+      event.preventDefault();
+      stopPeek();
+      set("tap", true);
+      clearTimeout(fold);
+      fold = window.setTimeout(() => set("tap", false), 4000);
+    });
+
+    // Its place: the corner, or over the consent banner while that reaches the right edge. A constructed style sheet,
+    // not a style="" attribute (the CSP and the engine keep pages without them).
+    const banner = document.querySelector<HTMLElement>(".cookie-consent");
+    const sheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    let placed = -1;
+    const place = () => {
+      const edge = innerWidth < 640 ? 16 : 24;
+      let bottom = edge;
+      const box = banner?.getBoundingClientRect();
+      if (box && box.height > 0 && box.right > innerWidth - 96 && !banner?.hidden) bottom = Math.max(edge, innerHeight - box.top + 12);
+      bottom = Math.round(bottom);
+      if (bottom !== placed) sheet.replaceSync(`.factory-tab { --factory-tab-bottom: ${(placed = bottom)}px; }`);
+    };
+
+    // Its version: from what is behind it, at its middle, just in from the screen's edge.
+    const paint = () => {
+      const box = tab.getBoundingClientRect();
+      const stack = document.elementsFromPoint(innerWidth - 8, box.top + box.height / 2).filter((element) => !tab.contains(element));
+      const tone = toneOf(stack);
+      if (tab.dataset.tone !== tone) tab.dataset.tone = tone;
+    };
+
+    let queued = false;
+    const update = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        place();
+        paint();
+      });
+    };
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    // Without scrolling things change too: a slider, the scheme, the banner closing.
+    setInterval(() => document.visibilityState === "visible" && update(), 1000);
+
+    // The one look by itself: the first page of a visit, after the welcome screen.
+    const peek = () => {
+      try {
+        if (still || sessionStorage.getItem(PEEK_KEY)) return;
+        sessionStorage.setItem(PEEK_KEY, "1");
+      } catch {
+        return;
+      }
+      peeks.push(window.setTimeout(() => set("peek", true), 1200), window.setTimeout(() => set("peek", false), 5200));
+    };
+    if (root.classList.contains("factory-preloading")) addEventListener("factory:preloaded", peek, { once: true });
+    else peek();
+  }
+</script>
