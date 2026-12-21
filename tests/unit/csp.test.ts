@@ -56,3 +56,20 @@ test("v3.19: a preview build for the editor may frame the editor (its panel besi
   expect(cspForSite(video, "", "https://factory.mytko.dev").directives).toContain("frame-src https://www.youtube-nocookie.com https://factory.mytko.dev");
   expect(cspForSite(local, "").directives).toContain("frame-src 'none'");
 });
+
+test("v3.33: the site's map (business.mapEmbed) is framed where a location section shows it", () => {
+  const osm = "https://www.openstreetmap.org/export/embed.html?bbox=21.0%2C52.22%2C21.02%2C52.23&layer=mapnik&marker=52.225%2C21.01";
+  const own = "https://www.google.com/maps/embed?pb=!1m18!1m12";
+  const address = { street: "Hoża 51", postalCode: "00-681", city: "Warszawa" };
+  const site = (section: object, business: object = { mapEmbed: osm, address }) => ({ ...local, business, pages: [{ sections: [section] }] }) as never;
+  const hours = (variant: string, content: object = {}) => ({ type: "hours-location", variant, content });
+  for (const variant of ["card", "today", "week-strip", "map"]) expect(siteEmbedUrls(site(hours(variant))), variant).toEqual([osm]);
+  for (const variant of ["compact", "image-side"]) expect(siteEmbedUrls(site(hours(variant))), variant).toEqual([]);
+  expect(siteEmbedUrls(site({ type: "contact", variant: "map", content: {} }))).toEqual([osm]);
+  expect(siteEmbedUrls(site({ type: "contact", variant: "form-split", content: {} }))).toEqual([]);
+  // A section's own map first; without an address nothing is shown under the other variants.
+  expect(siteEmbedUrls(site(hours("map", { mapEmbed: own })))).toEqual([own]);
+  expect(siteEmbedUrls(site(hours("card"), { mapEmbed: osm }))).toEqual([]);
+  expect(cspForSite(site(hours("week-strip")), "").directives).toContain("frame-src https://www.openstreetmap.org");
+});
+

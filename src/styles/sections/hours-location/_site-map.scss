@@ -1,0 +1,101 @@
+// v3.33: the site's map under a location section without a map of its own (SiteMap.astro): a framed box, the drawn
+// map with the street at the pin, the consent card over its lower edge (below it on a phone), the provider's frame
+// once loaded.
+@use "../../abstracts/layers";
+@use "../../abstracts/mixins" as *;
+
+@layer sections {
+  .s-site-map {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(15rem, 1fr) auto;
+    overflow: clip;
+    background: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-background-surface));
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+  }
+
+  .s-site-map__canvas {
+    position: relative;
+    overflow: clip;
+  }
+
+  .s-site-map__art,
+  .s-site-map__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .s-site-map__frame {
+    border: 0;
+  }
+
+  .s-site-map__marker {
+    position: absolute;
+    inset-block-start: calc(50% + 0.75rem);
+    inset-inline: 0;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin-inline: auto;
+    padding: var(--spacing-xs) var(--spacing-md);
+    overflow: clip;
+    background: var(--color-background-surface);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-md);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .s-site-map__consent {
+    display: grid;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: var(--color-background-surface);
+    border-block-start: 1px solid var(--color-border-default);
+  }
+
+  .s-site-map__notice {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  .s-site-map__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm) var(--spacing-lg);
+    font-size: var(--font-size-sm);
+  }
+
+  .s-site-map[data-map-loaded] {
+    display: block;
+    min-height: 22rem;
+  }
+
+  @include mq(md) {
+    .s-site-map {
+      display: block;
+      min-height: 26rem;
+    }
+
+    .s-site-map__canvas {
+      position: absolute;
+      inset: 0;
+    }
+
+    // On the wide box the card sits in its lower start corner: the pin and its street stay in sight in the middle.
+    .s-site-map__consent {
+      position: absolute;
+      inset-block-end: var(--spacing-lg);
+      inset-inline-start: var(--spacing-lg);
+      max-width: 24rem;
+      border: 1px solid var(--card-border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-lg);
+    }
+  }
+}

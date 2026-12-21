@@ -23,6 +23,7 @@ const { business } = site;
 const inner = headingLevel === "h1" ? "h2" : "h3";
 const hasHours = business.hours.length > 0;
 const hasPlace = addressLines(business.address).length > 0 || Boolean(content.showPhone && business.phone);
+import SiteMap from "@/sections/hours-location/SiteMap.astro";
 ---
 
 <SectionShell id={section.id} type="hours-location" variant="card" tone={props.tone} spacing={props.spacing}>
@@ -32,5 +33,6 @@ const hasPlace = addressLines(business.address).length > 0 || Boolean(content.sh
       {hasHours && <Card variant="elevated" padding="lg"><Details part="hours" showPhone={content.showPhone} headingLevel={inner} /></Card>}
       {hasPlace && <Card variant="elevated" padding="lg"><Details part="address" mapUrl={content.mapUrl} showPhone={content.showPhone} headingLevel={inner} /></Card>}
     </div>
+    <SiteMap />
   </Stack>
 </SectionShell>

@@ -48,7 +48,8 @@
         "closed": true
       }
     ],
-    "priceRange": "$$"
+    "priceRange": "$$",
+    "mapEmbed": "https://www.openstreetmap.org/export/embed.html?bbox=16.8740%2C52.3790%2C16.8860%2C52.3870&layer=mapnik&marker=52.3830%2C16.8800"
   },
   "theme": {
     "archetype": "corporate",

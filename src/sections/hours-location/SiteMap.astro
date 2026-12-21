@@ -1,0 +1,87 @@
+---
+/**
+ * v3.33: the site's map (business.mapEmbed) under a location section that has no map of its own ("card", "today",
+ * "week-strip"): the drawn map with the street at the pin until the visitor clicks "Show the map", then the provider's
+ * frame (privacy: nothing is loaded before; v3.27 or once the visitor allowed the "functional" category). Nothing without
+ * the map or an address. In an editor preview a click on it opens the editor's map settings (the bridge).
+ */
+import MapArt from "@/sections/hours-location/MapArt.astro";
+import NewTab from "@/components/ui/NewTab.astro";
+import { site } from "virtual:site";
+import { format, t } from "@/i18n";
+import { embedProvider } from "@/site/embeds";
+import { addressLines } from "@/site/hours";
+// The consent line's look (the embed frame's), the drawn map's colors (the "map" variant's), then this box.
+import "@/styles/sections/_embed-frame.scss";
+import "@/styles/sections/hours-location/_map.scss";
+import "@/styles/sections/hours-location/_site-map.scss";
+
+const { business } = site;
+const provider = business.mapEmbed ? embedProvider(business.mapEmbed) : undefined;
+const frameUrl = provider?.frameUrl(new URL(business.mapEmbed!));
+const lines = addressLines(business.address);
+const place = lines.join(", ") || (business.name ?? site.meta.name);
+const marker = business.address?.street ?? business.address?.city;
+const vars = { provider: provider?.label ?? "" };
+---
+
+{frameUrl && lines.length > 0 && (
+  <div class="s-site-map" data-site-map data-map-src={frameUrl} data-map-title={format(t.sections.mapTitle, { place })}>
+    <div class="s-site-map__canvas">
+      <MapArt class="s-site-map__art" />
+      {marker && <p class="s-site-map__marker" aria-hidden="true">{marker}</p>}
+    </div>
+    <div class="s-site-map__consent">
+      <p class="s-site-map__notice">{format(t.sections.embedNotice, vars)}</p>
+      <p class="s-site-map__actions">
+        <button type="button" class="button button--primary button--sm" data-map-load hidden>{t.sections.mapLoad}</button>
+        <a class="link" href={frameUrl} target="_blank" rel="noopener noreferrer">{format(t.sections.embedOpen, vars)}<NewTab /></a>
+      </p>
+      <label class="consent-remember" data-consent-remember hidden>
+        <input type="checkbox" />
+        <span>{t.sections.embedRemember}</span>
+      </label>
+    </div>
+  </div>
+)}
+
+<script>
+  import { consentPlanOfPage, currentConsent, onConsentChange, saveConsent } from "@scripts/consent";
+
+  // The drawn map is swapped for the provider's frame only after a click, or by itself once the visitor allowed the
+  // "functional" category (as the "map" variant does).
+  const loads: (() => void)[] = [];
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-site-map]")) {
+    const button = root.querySelector<HTMLButtonElement>("[data-map-load]");
+    if (!button || !root.dataset.mapSrc) continue;
+
+    const load = (focus: boolean) => {
+      if (root.dataset.mapLoaded !== undefined) return;
+      const frame = document.createElement("iframe");
+      frame.src = root.dataset.mapSrc ?? "";
+      frame.title = root.dataset.mapTitle ?? "";
+      frame.className = "s-site-map__frame";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      root.replaceChildren(frame);
+      root.dataset.mapLoaded = "";
+      if (focus) frame.focus();
+    };
+
+    const remember = root.querySelector<HTMLElement>("[data-consent-remember]");
+    const asks = consentPlanOfPage()?.categories.includes("functional") ?? false;
+    if (remember) remember.hidden = !asks;
+
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      load(true);
+      if (asks && remember?.querySelector("input")?.checked) saveConsent({ ...(currentConsent() ?? {}), functional: true });
+    });
+    loads.push(() => load(false));
+  }
+
+  if (currentConsent()?.functional) for (const load of loads) load();
+  onConsentChange((categories) => {
+    if (categories.functional) for (const load of loads) load();
+  });
+</script>

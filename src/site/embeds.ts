@@ -71,6 +71,9 @@ export const EMBED_PROVIDERS: readonly EmbedProvider[] = [
   },
 ];
 
+/** v3.33: the location variants that show the site's map under them (SiteMap.astro). */
+export const SITE_MAP_VARIANTS: readonly string[] = ["card", "today", "week-strip"];
+
 /** Provider of an embed URL, or undefined when it is not allowed. */
 export function embedProvider(value: string): EmbedProvider | undefined {
   try {
@@ -85,13 +88,17 @@ export function embedProvider(value: string): EmbedProvider | undefined {
  * Embed URLs a site shows: embed sections, the map of a contact section in the "map" variant, and
  * v3.9 the videos in blog posts.
  */
-export function siteEmbedUrls(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog">>): string[] {
+export function siteEmbedUrls(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog" | "business">>): string[] {
+  // v3.33: the site's map, where a section shows it (its own map first; "card", "today", "week-strip" need an address).
+  const own = site.business?.mapEmbed;
+  const placed = Boolean(site.business?.address);
   const sections = site.pages
     .flatMap((page) => page.sections)
     .flatMap((section) => {
       if (section.type === "embed") return [section.content.url];
-      if (section.type === "contact" && section.variant === "map" && section.content.mapUrl) return [section.content.mapUrl];
-      if (section.type === "hours-location" && section.variant === "map" && section.content.mapEmbed) return [section.content.mapEmbed];
+      if (section.type === "contact" && section.variant === "map") return section.content.mapUrl ? [section.content.mapUrl] : own ? [own] : [];
+      if (section.type === "hours-location" && section.variant === "map") return section.content.mapEmbed ? [section.content.mapEmbed] : own ? [own] : [];
+      if (section.type === "hours-location" && SITE_MAP_VARIANTS.includes(section.variant) && own && placed) return [own];
       return [];
     });
   const videos = (site.blog?.posts ?? []).flatMap((post) => post.body.flatMap((block) => (block.type === "video" ? [block.url] : [])));

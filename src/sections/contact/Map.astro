@@ -27,6 +27,8 @@ export interface Props {
 const { section, headingLevel } = Astro.props;
 const { content, props } = section;
 const { business } = site;
+// v3.33: the section's own map, else the site's (business.mapEmbed).
+const mapEmbed = content.mapUrl ?? business.mapEmbed;
 const name = business.name ?? site.meta.name;
 const place = addressLine(business.address);
 const directions = directionsHref(business);
@@ -49,8 +51,8 @@ const PlaceHeading = headingLevel === "h1" ? "h2" : "h3";
     <div class="s-contact-map__visual">
       <div class="s-contact-map__canvas">
         <MapArt class="s-contact-map__art" />
-        {content.mapUrl ? (
-          <EmbedFrame url={content.mapUrl} title={format(t.contactForm.mapTitle, { place: place || name })} class="s-contact-map__frame" />
+        {mapEmbed ? (
+          <EmbedFrame url={mapEmbed} title={format(t.contactForm.mapTitle, { place: place || name })} class="s-contact-map__frame" />
         ) : (
           place && <span class="s-contact-map__pin"><Icon name="map-pin" size="1.5rem" /></span>
         )}
