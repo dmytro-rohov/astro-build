@@ -547,6 +547,11 @@ const SiteBase = z
       .default({ mode: "local" }),
     // v3.16: the privacy page's processors, server logs and the AI marking (src/site/privacy.ts).
     privacy: PrivacySchema.optional(),
+    // v3.32: the footer's "Powered by Mytko Factory" (src/components/FactoryCredit.astro).
+    factoryCredit: z
+      .boolean()
+      .optional()
+      .describe('v3.32: false: the footer shows no "Powered by Mytko Factory" and no mark (a paid option of the Factory\'s plans). The "Report content" link stays where it was, and so do the signature comment in the page source, the console note and /humans.txt. Default true.'),
     // v3.27: the consent banner's look and texts, and its version (src/config/consent.ts, CookieConsent.astro).
     consent: z
       .strictObject({

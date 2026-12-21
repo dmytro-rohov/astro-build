@@ -38,6 +38,16 @@ test.describe(`site ${path.basename(siteDir)}`, () => {
     await expect(report).toHaveAttribute("rel", "nofollow noopener");
   });
 
+  // v3.32: site.factoryCredit false: no "Powered by Mytko Factory", no mark, no popover; the report link above stays.
+  test("footer: the Factory credit as the site says", async ({ page }) => {
+    await page.goto("/");
+    const shown = siteJson.factoryCredit !== false;
+    await expect(page.locator("footer .factory-credit__name")).toHaveCount(shown ? 1 : 0);
+    await expect(page.locator("footer .factory-credit__mark")).toHaveCount(shown ? 1 : 0);
+    await expect(page.locator("#factory-signature")).toHaveCount(shown ? 1 : 0);
+    await expect(page.locator("footer .factory-credit__by")).toHaveCount(shown ? 1 : 0);
+  });
+
   // v3.28.4: in every footer layout and language the copyright's year renews itself: the build's year in the HTML
   // (without JavaScript), the visitor's once the page runs.
   test("footer: the copyright's year is the visitor's", async ({ page, request }) => {

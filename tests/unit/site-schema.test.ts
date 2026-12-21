@@ -208,3 +208,9 @@ describe("QA hardening", () => {
   });
 });
 
+// v3.32: the footer's "Powered by Mytko Factory" can be left out (a paid option of the Factory's plans).
+test("factoryCredit: true, false or left out; nothing else", () => {
+  expect(issuesFor((site) => (site.factoryCredit = false))).toEqual([]);
+  expect(issuesFor((site) => (site.factoryCredit = true))).toEqual([]);
+  expect(issuesFor((site) => (site.factoryCredit = "no"))[0]).toMatch(/^factoryCredit: /);
+});

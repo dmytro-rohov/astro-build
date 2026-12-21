@@ -155,6 +155,8 @@ site still gets a report with the readable issues.
   logs with IP addresses), `ipOnTheFly` (since 3.28.1: the host uses IP addresses only on the fly, no visit logs),
   `basicStats` (since 3.30: the host counts page views on the server, without cookies or IP addresses) and `aiAssisted` (the site was made with AI, marked as such on every page).
   See [Privacy page and AI marking](#privacy-page-and-ai-marking).
+- `factoryCredit` (since 3.32, optional): `false` leaves the footer's "Powered by Mytko Factory" out (the "Report
+  content" link stays). See [Factory Signature](#factory-signature).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
 
@@ -1744,8 +1746,11 @@ are `signature.poweredBy` in every language). v3.12: no engine version anywhere 
 | footer | "Powered by [mark] Mytko Factory" at the end of the bottom row; the link goes to factory.mytko.dev (`rel="noopener nofollow"`: a footer link on every client site must not look like a link scheme). The mark is a button that opens a native popover (no script) with a few words about how the site was made. |
 | footer, v3.18 | "Report content" (`signature.report`: "Zgłoś treść", "Inhalt melden", "Повідомити про вміст"…) right after the lockup: a link to the Factory's form for reporting illegal content on the site (EU Digital Services Act, notice and action), `https://factory.mytko.dev/zglos-tresc?site=<host>`. In a new tab, `rel="nofollow noopener"` for the same reason as the Factory link; as small as "Powered by" and in its color, underlined, the engine's focus ring; on a narrow phone it goes under the lockup. |
 
-The signature and the report link have no switch: the footer draws them on every page of every site the engine
-builds (`FactoryCredit.astro`), also in a preview build for the editor, where a click on them does nothing, like on
+The report link has no switch: the footer draws it on every page of every site the engine builds
+(`FactoryCredit.astro`). v3.32: the credit itself ("Powered by", the mark and its popover) is left out with
+`site.factoryCredit: false` (a paid option of the Factory's plans), and `/humans.txt` then ends without the hint to
+the mark; the page source comment, the console note and the generator tag stay. Both are drawn also in a preview build
+for the editor, where a click on them does nothing, like on
 every footer link ([Editor Preview Bridge](#editor-preview-bridge)). v3.18: `<host>` is the host of the URL the build
 is given, the one of the canonical links: `SITE_URL`, else `meta.url` (`?site=kowalski.pl`, a preview host for a
 preview build). A build with neither (its canonical links fall back to `http://localhost:4321`) links to the form
@@ -1756,8 +1761,14 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.30** (`3.30.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.32** (`3.32.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.32.0: the footer's "Powered by Mytko Factory" can be left out: `site.factoryCredit: false` (a paid option of the
+Factory's plans) draws no "Powered by", no mark and no popover, and /humans.txt no longer points to the mark. The
+"Report content" link (EU DSA notice and action) stays where it was, and so do the signature comment in the page
+source and the console note. Existing sites build unchanged. One fixture (`cafe-premium-dark`) has no credit, so the
+site smoke test checks both kinds.
 
 v3.30.0: the privacy page of a site whose host counts page views on the server (the Mytko Factory basic statistics:
 daily totals, no cookies, no IP address, no script in the page) says so in all 12 languages, with the new optional

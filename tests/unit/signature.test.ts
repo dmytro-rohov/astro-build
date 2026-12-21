@@ -41,6 +41,14 @@ describe("factory signature", () => {
     expect(text).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
+  it("v3.32: without the footer credit humans.txt does not point to a mark that is not there", () => {
+    const text = humansTxt(getDictionary("pl").signature, { ...site, mark: false });
+    expect(text).toContain(`Mytko Website Factory, ${FACTORY_URL}`);
+    expect(text).not.toContain("Kliknij");
+    expect(text).not.toContain(getDictionary("pl").signature.humans.secret);
+    expect(humansTxt(getDictionary("pl").signature, { ...site, mark: true })).toBe(humansTxt(getDictionary("pl").signature, site));
+  });
+
   it("says hello in the console with two small badges on one line, never the box-drawing art (v3.14.2)", () => {
     const t = getDictionary("pl").signature;
     const [format, ...styles] = consoleSignature(t.console.replace("{url}", FACTORY_URL), t.consoleHint.replace("{url}", "https://studio-ania.pl/humans.txt"));
