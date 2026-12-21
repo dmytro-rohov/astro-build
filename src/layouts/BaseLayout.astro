@@ -260,7 +260,15 @@ const branding = brandingOf(site);
   </head>
 
   <body>
-    {branding.preloader && <FactoryPreloader mode={branding.preloader} />}
+    {/* v3.36: the editor's preview has both welcome screens for the bridge (factory:preloader), the site's own shown. */}
+    {EditorBridge ? (
+      <>
+        <FactoryPreloader mode="factory" preview shown={branding.preloader === "factory"} />
+        <FactoryPreloader mode="own" preview shown={branding.preloader === "own"} />
+      </>
+    ) : (
+      branding.preloader && <FactoryPreloader mode={branding.preloader} />
+    )}
     <a class="skip-link" href="#main-content">{t.common.skipToContent}</a>
     {/* v3.12: the consent banner right after the skip link, first in the Tab order (WCAG 2.4.11). */}
     <CookieConsent />

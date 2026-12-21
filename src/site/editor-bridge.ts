@@ -117,7 +117,22 @@ export type EditorMessage =
   /** v3.21: the texts of the page's sections the client may change in place (the editor's, by section id). */
   | { type: "factory:texts"; sections: Record<string, EditableText[]> }
   /** v3.29: an icon of the page shown as the editor's pick, before it is saved and built (null: a button's taken away). */
-  | { type: "factory:icon-set"; section: string; path: string; name: string | null };
+  | { type: "factory:icon-set"; section: string; path: string; name: string | null }
+  /** v3.36: the welcome screen shown with the panel's settings and held (null: taken away); replay plays it again. */
+  | { type: "factory:preloader"; preloader: PreloaderPreview | null; replay?: true };
+
+/** v3.36: the welcome screen the panel shows: the Factory's or the site's own, with its figure, icon and line. */
+export type PreloaderPreview = { mode: "factory" | "own"; text: string; figure: "logo" | "name" | "icon"; icon: string | null };
+
+/** v3.36: the panel's welcome screen as the bridge may show it (an icon of the set; "icon" only with one). */
+export function parsePreloaderPreview(value: unknown): PreloaderPreview | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const input = value as Record<string, unknown>;
+  if (input.mode !== "factory" && input.mode !== "own") return undefined;
+  const icon = typeof input.icon === "string" && oneOf(input.icon, ICON_NAMES) ? input.icon : null;
+  const figure = input.figure === "name" ? "name" : input.figure === "icon" && icon ? "icon" : "logo";
+  return { mode: input.mode, text: typeof input.text === "string" ? input.text.trim().slice(0, 80) : "", figure, icon };
+}
 
 /**
  * v3.19.1: a suggestion box's link clicked in the editor ("add": its form, "dismiss": the box away), instead of the
@@ -656,6 +671,12 @@ export function parseEditorMessage(data: unknown): EditorMessage | undefined {
     return partId(message.section) && typeof message.path === "string" && ICON_PATH.test(message.path) && (message.name === null || oneOf(message.name, ICON_NAMES))
       ? { type: "factory:icon-set", section: message.section, path: message.path, name: message.name as string | null }
       : undefined;
+  }
+
+  if (message.type === "factory:preloader") {
+    if (message.preloader === null) return { type: "factory:preloader", preloader: null };
+    const preloader = parsePreloaderPreview(message.preloader);
+    return preloader ? { type: "factory:preloader", preloader, ...(message.replay === true ? { replay: true as const } : {}) } : undefined;
   }
 
   if (message.type === "factory:texts") {

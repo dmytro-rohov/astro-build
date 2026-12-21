@@ -8,9 +8,14 @@
  * - "factory": the Mytko mark built from its three dots (the Factory's own welcome screen, services/app/public/
  *   brand.css "splash"), "Mytko Factory" and "We build websites with ♥", about 2 s.
  * - "own" (a paid option): the site's logo (or its name), its line (preloader.text) and three dots in its accent, 1.5 s.
+ *   v3.36: above the line the figure the client chose (preloader.figure): the logo (default), the name or an icon of
+ *   the built-in set (preloader.icon) in the accent.
  * Decoration only (aria-hidden): the page under it is complete from the start.
+ * v3.36, `preview`: a preview build for the Factory's editor has both screens, every figure of the own one and an
+ * empty line, the ones not in use hidden; the editor bridge shows them with the panel's settings (factory:preloader).
  */
 import Heart from "@/components/factory/Heart.astro";
+import Icon from "@/components/media/Icon.astro";
 import Logo from "@/components/media/Logo.astro";
 import { t } from "@/i18n";
 import { heartParts, type PreloaderMode } from "@/site/branding";
@@ -19,16 +24,30 @@ import "@/styles/components/_factory-badges.scss";
 
 interface Props {
   mode: PreloaderMode;
+  /** v3.36: the editor's copy (every figure, hidden unless `shown`). */
+  preview?: boolean;
+  /** v3.36, with preview: the screen the site shows now (the other one waits hidden for the bridge). */
+  shown?: boolean;
 }
 
-const { mode } = Astro.props;
+const { mode, preview = false, shown = true } = Astro.props;
 const [before, after] = heartParts(t.signature.loading);
-const line = site.preloader?.text;
+const line = site.preloader?.text ?? "";
+const icon = site.preloader?.icon;
+// The figure above the line: an icon only with one chosen; the logo (its name without one) otherwise.
+const figure = site.preloader?.figure === "icon" && icon ? "icon" : site.preloader?.figure === "name" ? "name" : "logo";
+const has = (which: string) => preview || figure === which;
 const M =
   "M134 467A190 190 0 0 1 494.5 383.2A190 190 0 0 1 855 467V718A40 40 0 0 1 815 758H747A40 40 0 0 1 707 718V517.5A67 67 0 0 0 573 517.5V718A40 40 0 0 1 533 758H457A40 40 0 0 1 417 718V517.5A66.5 66.5 0 0 0 284 517.5V718A40 40 0 0 1 244 758H174A40 40 0 0 1 134 718Z";
 ---
 
-<div class:list={["factory-preloader", `factory-preloader--${mode}`]} aria-hidden="true">
+<div
+  class:list={["factory-preloader", `factory-preloader--${mode}`]}
+  aria-hidden="true"
+  data-figure={mode === "own" ? figure : undefined}
+  data-preview={preview ? "" : undefined}
+  hidden={preview && !shown}
+>
   {mode === "factory" ? (
     <div class="factory-preloader__stage">
       <svg class="factory-preloader__mark" viewBox="0 0 994 758" width="136" height="104" focusable="false">
@@ -42,8 +61,10 @@ const M =
     </div>
   ) : (
     <div class="factory-preloader__stage">
-      <Logo size="header" class="factory-preloader__logo" />
-      {line && <p class="factory-preloader__line">{line}</p>}
+      {has("logo") && <Logo size="header" class="factory-preloader__logo factory-preloader__figure--logo" />}
+      {has("name") && <span class="factory-preloader__logo logo-text factory-preloader__figure--name">{site.meta.name}</span>}
+      {has("icon") && <Icon name={icon ?? "sparkles"} size="3.5rem" class="factory-preloader__icon factory-preloader__figure--icon" />}
+      {(line || preview) && <p class="factory-preloader__line">{line}</p>}
       <span class="factory-preloader__dots-row"><span></span><span></span><span></span></span>
     </div>
   )}

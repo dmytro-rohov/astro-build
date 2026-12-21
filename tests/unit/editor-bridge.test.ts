@@ -573,6 +573,18 @@ describe("v3.29 the client's icons", () => {
     expect(iconMessage("", mark("items.0.icon", "star"))).toBeUndefined();
   });
 
+  test("factory:preloader (v3.36): the Factory's or the own welcome screen, its figure only with what it needs", () => {
+    expect(parseEditorMessage({ type: "factory:preloader", preloader: { mode: "factory" } })).toEqual({ type: "factory:preloader", preloader: { mode: "factory", text: "", figure: "logo", icon: null } });
+    expect(parseEditorMessage({ type: "factory:preloader", preloader: { mode: "own", text: "  Witamy w Bułce  ", figure: "icon", icon: "coffee" }, replay: true })).toEqual({
+      type: "factory:preloader", preloader: { mode: "own", text: "Witamy w Bułce", figure: "icon", icon: "coffee" }, replay: true,
+    });
+    // An icon figure without a known icon is the logo; the line at most 80 characters; null takes it away.
+    expect(parseEditorMessage({ type: "factory:preloader", preloader: { mode: "own", figure: "icon", icon: "no-such-icon" } })).toEqual({ type: "factory:preloader", preloader: { mode: "own", text: "", figure: "logo", icon: null } });
+    expect((parseEditorMessage({ type: "factory:preloader", preloader: { mode: "own", text: "x".repeat(200), figure: "name" } }) as { preloader: { text: string; figure: string } }).preloader).toMatchObject({ text: "x".repeat(80), figure: "name" });
+    expect(parseEditorMessage({ type: "factory:preloader", preloader: null })).toEqual({ type: "factory:preloader", preloader: null });
+    expect(parseEditorMessage({ type: "factory:preloader", preloader: { mode: "splash" } })).toBeUndefined();
+  });
+
   test("factory:icon-set: a known icon at an icon's path, else dropped", () => {
     expect(parseEditorMessage({ type: "factory:icon-set", section: "features", path: "items.0.icon", name: "coffee" })).toEqual({ type: "factory:icon-set", section: "features", path: "items.0.icon", name: "coffee" });
     expect(parseEditorMessage({ type: "factory:icon-set", section: "footer", path: "footer.socialLinks.1.icon", name: "phone" })).toEqual({ type: "factory:icon-set", section: "footer", path: "footer.socialLinks.1.icon", name: "phone" });

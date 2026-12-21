@@ -62,7 +62,7 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
 <script>
   import {
     buttonAction, buttonKindOf, editorPanelUrls, iconAddMessage, iconIn, iconMessage, imageMessage, parseAccessMessage, parseEditorMessage, pointedAt, popupPlace, previewLabel, richTextOf, runsToMarks, sectionOrder, suggestionAction, textFieldOf, textMessage,
-    visibleText, type BridgeSection, type EditableText, type MarkRun,
+    visibleText, type BridgeSection, type EditableText, type MarkRun, type PreloaderPreview,
   } from "@/site/editor-bridge";
   import { PLAIN_FIELDS, renderMarks } from "@/site/marks";
   import { customCssUpdate, panelShift, parsePanelShift, scrollTarget, sitePageLink, snapPanelShift, stepPanelShift } from "@/site/editor-bridge";
@@ -118,6 +118,41 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
    * v3.29: the editor's pick for an icon shown at once: every mark of that path in its part (Bento's first feature shows
    * its icon twice), drawn as the sprite draws it (Lucide: a 24 by 24 stroke).
    */
+  /**
+   * v3.36: the welcome screen with the panel's settings (FactoryPreloader `preview`): the Factory's or the site's own
+   * (its figure, icon and line), held on screen; `replay` plays it from the start, null takes it away. A change of the
+   * line or the figure shows at once, without playing it again.
+   */
+  function showPreloader(preloader: PreloaderPreview | null, replay: boolean) {
+    const root = document.documentElement;
+    const screens = [...document.querySelectorAll<HTMLElement>(".factory-preloader[data-preview]")];
+    if (!preloader || !screens.length) {
+      root.classList.remove("factory-preloading", "factory-preloader-hold", "factory-preloader-skip");
+      return;
+    }
+    for (const screen of screens) screen.hidden = !screen.classList.contains(`factory-preloader--${preloader.mode}`);
+    const screen = screens.find((item) => !item.hidden);
+    if (preloader.mode === "own" && screen) {
+      const line = screen.querySelector(".factory-preloader__line");
+      if (line) line.textContent = preloader.text;
+      const drawing = preloader.icon ? iconDrawing(preloader.icon) : undefined;
+      const icon = screen.querySelector<SVGSVGElement>(".factory-preloader__icon");
+      if (icon && preloader.icon && drawing !== undefined) {
+        for (const [attribute, value] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) {
+          icon.setAttribute(attribute, value);
+        }
+        icon.innerHTML = drawing;
+        icon.dataset.icon = preloader.icon;
+      }
+      screen.dataset.figure = preloader.figure === "icon" && drawing === undefined ? "logo" : preloader.figure;
+    }
+    if (replay || !root.classList.contains("factory-preloading")) {
+      root.classList.remove("factory-preloading", "factory-preloader-skip");
+      void root.offsetWidth;
+      root.classList.add("factory-preloading", "factory-preloader-hold");
+    }
+  }
+
   function setIcon(section: string, path: string, name: string | null) {
     const owner = section === "footer" ? document.querySelector(".site-footer") : section === "navbar" ? document.querySelector(".site-header") : sections().find((item) => item.id === section);
     if (!owner) return;
@@ -947,7 +982,8 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
       // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
       // v3.27.3: "section-place" (factory:place, factory:place-at, factory:place-cancel).
       // v3.29: "icons" (factory:icon, factory:icon-set). v3.33: "map" (factory:map, a click on a location section's map).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons", "map"],
+      // v3.36: "preloader" (factory:preloader, the welcome screen with the panel's settings).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons", "map", "preloader"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -1340,6 +1376,7 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
 
       if (message?.type === "factory:texts") texts = message.sections;
       if (message?.type === "factory:icon-set") setIcon(message.section, message.path, message.name);
+      if (message?.type === "factory:preloader") showPreloader(message.preloader, message.replay === true);
 
       // v3.27.3: placing a new section, only while the editor drives the page (null: it ends, no answer).
       if (message?.type === "factory:place") {
