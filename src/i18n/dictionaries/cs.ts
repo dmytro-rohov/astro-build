@@ -111,14 +111,10 @@ export default {
     commentHint: "Zajímá vás, jak funguje? Otevřete konzoli prohlížeče (F12), něco tam na vás čeká.",
     console: "Tento web vznikl v Mytko Website Factory. Chcete takový i pro svou firmu? {url}",
     consoleHint: "Psst… další tajemství čeká na adrese {url}",
-    poweredBy: "Vytvořeno v",
-    markLabel: "Jak vznikl tento web",
-    title: "Poslední tajemství odhaleno",
-    text: "Web {siteName} vznikl v Mytko Website Factory.",
-    factStatic: "Statické stránky postavené na Astru, proto se rychle načítají",
-    factStyles: "Jen styly a skripty sekcí, které tento web používá",
-    link: "Poznejte Mytko Website Factory",
-    close: "Zavřít",
+    made: "Vytvořeno s {heart}",
+    sentence: "Vytvořeno s láskou v Mytko Factory.",
+    cta: "Chcete takový web?",
+    loading: "Tvoříme weby s {heart}",
     report: "Nahlásit obsah",
     humans: {
       team: "TÝM",
@@ -130,8 +126,6 @@ export default {
       language: "Jazyk",
       updated: "Poslední aktualizace",
       technology: "Technologie",
-      secret: "JEŠTĚ JEDNA VĚC",
-      hint: "Zbývá poslední tajemství: malá značka v patičce webu. Klikněte na ni.",
     },
   },
 
@@ -191,7 +185,6 @@ export default {
   },
 
   contactForm: {
-    eyebrow: "Kontakt",
     title: "Pojďme spolu něco vytvořit.",
     description: "Pošlete nám zprávu a ozveme se vám co nejdříve.",
     descriptionNoForm: "Zavolejte nám nebo nám napište a ozveme se vám co nejdříve.",

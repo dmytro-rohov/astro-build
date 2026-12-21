@@ -91,7 +91,7 @@ test("#features anchor exists and only the current page is marked in the menu", 
   await expect(page.locator('#navbar-menu [aria-current="page"]')).toHaveAttribute("href", "/");
 });
 
-test("factory signature: source comment, generator, humans.txt and the secret footer mark", async ({ page, request }) => {
+test("factory signature: source comment, generator and humans.txt", async ({ page, request }) => {
   const response = await page.goto("/");
   const html = (await response?.text()) ?? "";
   expect(html).toMatch(/<!--\n\n {2}┏┳┓/);
@@ -104,14 +104,39 @@ test("factory signature: source comment, generator, humans.txt and the secret fo
   expect(humans.status()).toBe(200);
   expect(humans.headers()["content-type"]).toContain("text/plain");
   expect(await humans.text()).toContain("Mytko Website Factory");
+});
 
-  const card = page.locator("#factory-signature");
-  await expect(card).toBeHidden();
-  await page.locator(".factory-credit__mark").click();
-  await expect(card).toBeVisible();
-  await expect(card.locator(".factory-signature__link")).toHaveAttribute("href", "https://factory.mytko.dev");
-  await card.locator(".factory-signature__close").click();
-  await expect(card).toBeHidden();
+// v3.34: the Factory's marks (src/site/branding.ts): the strip under the footer, the tab at the right edge, the
+// welcome screen. The demo site keeps the default (factoryCredit not false, preloader factory).
+test("factory marks: the strip under the footer, the tab that opens, the welcome screen once a visit", async ({ page }) => {
+  await page.goto("/");
+  const strip = page.locator("footer.site-footer ~ .factory-strip a");
+  await expect(strip).toHaveAccessibleName("Made with love by Mytko Factory. (opens in a new tab)");
+  await expect(strip).toHaveAttribute("href", /^https:\/\/factory\.mytko\.dev\/\?utm_source=.+&utm_medium=strip&utm_campaign=made-with$/);
+  await expect(strip).toHaveAttribute("rel", "noopener nofollow");
+  await expect(page.locator(".factory-strip")).toHaveAttribute("data-tone", /^(dark|light)$/);
+
+  // Folded at the right edge; the mouse opens it, the call shows; the name says the call first.
+  const tab = page.locator("a.factory-tab");
+  await expect(tab).toHaveAccessibleName("Want a website like this? Made with love by Mytko Factory. (opens in a new tab)");
+  await expect(tab).toHaveAttribute("href", /utm_medium=tab/);
+  await expect(tab).not.toHaveAttribute("data-open");
+  const folded = await tab.boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(folded && folded.width < 80 && Math.round(folded.x + folded.width) >= width - 24).toBe(true);
+  await tab.hover();
+  await expect(tab).toHaveAttribute("data-open", "");
+  await expect(tab.locator(".factory-tab__body")).toBeVisible();
+  await page.mouse.move(10, 10);
+  await expect(tab).not.toHaveAttribute("data-open");
+
+  // An automated browser gets no welcome screen, unless the address asks for it (?preloader); it goes by itself.
+  expect(await page.evaluate(() => document.documentElement.classList.contains("factory-preloading"))).toBe(false);
+  await page.goto("/?preloader");
+  await expect(page.locator(".factory-preloader")).toBeVisible();
+  await expect(tab).toBeHidden();
+  await expect(page.locator(".factory-preloader")).toBeHidden({ timeout: 4000 });
+  await expect(tab).toBeVisible();
 });
 
 // v3.28.4: the footer's copyright year renews itself: the build's year in the HTML (without JavaScript, crawlers), the
@@ -126,10 +151,11 @@ test("footer: the copyright's year is the visitor's on every page", async ({ pag
   }
 });
 
-// v3.18: next to the signature, the link to the Factory's form for reporting illegal content (EU DSA notice and action).
-test("factory signature: the report content link names the site, opens a new tab and fits a 320 px phone", async ({ page }) => {
+// v3.18: the footer's link to the Factory's form for reporting illegal content (EU DSA notice and action). v3.34: on its
+// own at the end of the bottom row.
+test("footer: the report content link names the site, opens a new tab and fits a 320 px phone", async ({ page }) => {
   await page.goto("/");
-  const report = page.locator("footer .factory-credit .factory-credit__report");
+  const report = page.locator("footer .site-footer__report");
   await expect(report).toHaveCount(1);
   // The demo site is in English; the build's SITE_URL is the test server's own URL (playwright.config), so the
   // link names its host: https://factory.mytko.dev/zglos-tresc?site=localhost%3A4330.
@@ -138,20 +164,18 @@ test("factory signature: the report content link names the site, opens a new tab
   await expect(report).toHaveAttribute("target", "_blank");
   await expect(report).toHaveAttribute("rel", "nofollow noopener");
 
-  // Right after the "Mytko Factory" lockup in the tab order, with the engine's focus ring.
-  await page.locator(".factory-credit__name").focus();
-  await page.keyboard.press("Tab");
-  await expect(report).toBeFocused();
+  // The engine's focus ring.
+  await report.focus();
   expect(await report.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
 
   // On the engine's own pages too.
   await page.goto("/privacy");
-  await expect(page.locator("footer .factory-credit__report")).toHaveAttribute("href", /\/zglos-tresc\?site=/);
+  await expect(page.locator("footer .site-footer__report")).toHaveAttribute("href", /\/zglos-tresc\?site=/);
 
   // A 320 px phone: the link stays on the screen and the page does not scroll sideways.
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
-  const box = await page.locator("footer .factory-credit__report").boundingBox();
+  const box = await page.locator("footer .site-footer__report").boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 320).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

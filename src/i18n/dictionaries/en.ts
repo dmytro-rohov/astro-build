@@ -152,22 +152,22 @@ export const en = {
     follow: "Follow us",
   },
 
-  // v3.7: the Factory easter eggs (src/site/signature.ts). "Mytko Factory" is a brand name, not translated.
+  // v3.7: the Factory easter eggs (src/site/signature.ts), v3.34 its marks (src/site/branding.ts). "Mytko Factory" is a
+  // brand name, not translated.
   signature: {
     comment: "{siteName} was built with Mytko Website Factory: {url}",
     commentHint: "Curious how it works? Open the browser console (F12), something is waiting for you there.",
     console: "This website was built with Mytko Website Factory. Want one like it for your business? {url}",
     consoleHint: "Psst… the next secret is waiting at {url}",
-    /** v3.12: the words before the "Mytko Factory" lockup in the footer. */
-    poweredBy: "Powered by",
-    markLabel: "How this website was made",
-    title: "You found the last secret",
-    text: "{siteName} was built with Mytko Website Factory.",
-    factStatic: "Static pages built with Astro, so they load fast",
-    factStyles: "Only the styles and scripts of the sections this site uses",
-    link: "Discover Mytko Website Factory",
-    close: "Close",
-    /** v3.18: the link next to the footer signature to the Factory's form for reporting illegal content (EU DSA). */
+    /** v3.34: the strip under the footer, "Made with ♥ | Mytko Factory" ({heart} is the heart icon). */
+    made: "Made with {heart}",
+    /** v3.34: what a screen reader says for the strip and the tab (the heart in words). */
+    sentence: "Made with love by Mytko Factory.",
+    /** v3.34: the tab at the right edge, shown when it opens. */
+    cta: "Want a website like this?",
+    /** v3.34: the line of the Factory's welcome screen. */
+    loading: "We build websites with {heart}",
+    /** v3.18: the footer's link to the Factory's form for reporting illegal content (EU DSA). */
     report: "Report content",
     humans: {
       team: "TEAM",
@@ -179,8 +179,6 @@ export const en = {
       language: "Language",
       updated: "Last update",
       technology: "Technology",
-      secret: "ONE MORE THING",
-      hint: "One last secret is left: a small mark at the bottom of the website. Click it.",
     },
   },
 
@@ -241,7 +239,6 @@ export const en = {
   },
 
   contactForm: {
-    eyebrow: "Contact",
     title: "Let’s build something together.",
     description: "Send a message and we will get back to you as soon as possible.",
     descriptionNoForm: "Call or write to us, and we will get back to you as soon as possible.",

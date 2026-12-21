@@ -232,6 +232,7 @@ export default defineConfig({
       directives: csp.directives,
       scriptDirective: {
         resources: csp.scriptResources,
+        hashes: csp.scriptHashes,
       },
       ...(csp.styleResources.length ? { styleDirective: { resources: csp.styleResources } } : {}),
     },

@@ -111,14 +111,10 @@ export default {
     commentHint: "Benieuwd hoe het werkt? Open de browserconsole (F12), daar wacht iets op je.",
     console: "Deze website is gemaakt met Mytko Website Factory. Ook zo’n site voor je bedrijf? {url}",
     consoleHint: "Psst… het volgende geheim wacht op {url}",
-    poweredBy: "Gemaakt met",
-    markLabel: "Hoe deze website is gemaakt",
-    title: "Laatste geheim ontdekt",
-    text: "De website {siteName} is gemaakt met Mytko Website Factory.",
-    factStatic: "Statische pagina’s gebouwd met Astro, daardoor laden ze snel",
-    factStyles: "Alleen de stijlen en scripts van de secties die deze site gebruikt",
-    link: "Ontdek Mytko Website Factory",
-    close: "Sluiten",
+    made: "Gemaakt met {heart}",
+    sentence: "Gemaakt met liefde door Mytko Factory.",
+    cta: "Ook zo’n website?",
+    loading: "Wij maken websites met {heart}",
     report: "Inhoud melden",
     humans: {
       team: "TEAM",
@@ -130,8 +126,6 @@ export default {
       language: "Taal",
       updated: "Laatst bijgewerkt",
       technology: "Technologie",
-      secret: "NOG ÉÉN DING",
-      hint: "Er is nog één geheim: een klein teken onderaan de website. Klik erop.",
     },
   },
 
@@ -191,7 +185,6 @@ export default {
   },
 
   contactForm: {
-    eyebrow: "Contact",
     title: "Laten we samen iets moois maken.",
     description: "Stuur ons een bericht, dan nemen we zo snel mogelijk contact met je op.",
     descriptionNoForm: "Bel of mail ons, dan nemen we zo snel mogelijk contact met je op.",

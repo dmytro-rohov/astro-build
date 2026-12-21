@@ -12,8 +12,6 @@ export function GET({ site }: APIContext) {
     url: new URL("/", site).href,
     lang: siteJson.lang,
     updated: new Date().toISOString().slice(0, 10),
-    // v3.32: a footer without the credit has no mark to point to.
-    mark: siteJson.factoryCredit !== false,
   });
 
   return new Response(body, {

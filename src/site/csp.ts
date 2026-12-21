@@ -5,7 +5,9 @@
  * sections, contact and hours-location maps; frames are blocked otherwise). Used by astro.config.mjs.
  * v3.19: a preview build for the factory editor (editorOrigin) may also frame the editor: its panel beside the
  * preview opened in its own tab (EditorBridge.astro). Production builds never get it.
+ * v3.34: the hash of the welcome screen's switch in the <head> (src/site/branding.ts), on a site that has one.
  */
+import { brandingOf, preloaderHash } from "./branding";
 import { embedProvider, siteEmbedUrls } from "./embeds";
 import type { Site } from "./schema/site";
 
@@ -25,7 +27,13 @@ export type Directive = `${DirectiveName}${string}`;
 /** v3.26: style sources beyond Astro's own hashes ("attribute": style="…" attributes only). */
 export type StyleResource = string | { resource: string; kind: "element" | "attribute" | "default" };
 
-export type SiteCsp = { directives: Directive[]; scriptResources: string[]; styleResources: StyleResource[] };
+export type SiteCsp = {
+  directives: Directive[];
+  scriptResources: string[];
+  /** v3.34: the hashes of the engine's own inline scripts Astro does not hash itself (the welcome screen's switch). */
+  scriptHashes: `sha256-${string}`[];
+  styleResources: StyleResource[];
+};
 
 /** Origins of the embeds of a site (maps, booking, video). */
 export function embedOrigins(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog">>): string[] {
@@ -40,10 +48,15 @@ export function collectOrigin(site: Partial<Pick<Site, "analytics">>): string {
   try { return new URL(endpoint).origin; } catch { return ""; }
 }
 
-export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog" | "analytics">>, gaId: string, editorOrigin = ""): SiteCsp {
+export function cspForSite(
+  site: Pick<Site, "contact" | "pages"> & Partial<Pick<Site, "blog" | "analytics" | "factoryCredit" | "preloader">>,
+  gaId: string,
+  editorOrigin = "",
+): SiteCsp {
   const analytics = Boolean(gaId);
   const frames = [...embedOrigins(site), ...(editorOrigin ? [editorOrigin] : [])];
   const formOrigin = site.contact.mode === "remote" ? new URL(site.contact.endpoint).origin : undefined;
+  const preloader = brandingOf(site).preloader;
 
   const list = (...values: (string | false | undefined)[]) => values.filter(Boolean).join(" ");
   const directive = (name: DirectiveName, ...values: (string | false | undefined)[]): Directive => `${name} ${list(...values)}`;
@@ -63,6 +76,7 @@ export function cspForSite(site: Pick<Site, "contact" | "pages"> & Partial<Pick<
       // tag, where browsers ignore it. Framing is blocked by X-Frame-Options instead.
     ],
     scriptResources: ["'self'", ...(analytics ? GA.script : [])],
+    scriptHashes: preloader ? [preloaderHash(preloader)] : [],
     // v3.26: a preview build lets the editor's text popup set words apart in a bold heading (the browser un-bolds them with
     // style="font-weight: …" attributes); style elements keep Astro's hashes, scripts stay as strict. Production: none.
     styleResources: editorOrigin ? ["'self'", { resource: "'unsafe-inline'", kind: "attribute" }] : [],

@@ -111,14 +111,10 @@ export default {
     commentHint: "Nasıl çalıştığını merak mı ediyorsunuz? Tarayıcı konsolunu açın (F12), orada sizi bir şey bekliyor.",
     console: "Bu web sitesi Mytko Website Factory ile oluşturuldu. İşletmeniz için böyle bir site ister misiniz? {url}",
     consoleHint: "Psst… sıradaki sır şu adreste bekliyor: {url}",
-    poweredBy: "Altyapı:",
-    markLabel: "Bu web sitesi nasıl yapıldı",
-    title: "Son sırrı buldunuz",
-    text: "{siteName} web sitesi Mytko Website Factory ile oluşturuldu.",
-    factStatic: "Astro ile oluşturulan statik sayfalar, bu yüzden hızlı yüklenir",
-    factStyles: "Yalnızca bu sitenin kullandığı bölümlerin stilleri ve betikleri",
-    link: "Mytko Website Factory'yi keşfedin",
-    close: "Kapat",
+    made: "{heart} ile yapıldı",
+    sentence: "Mytko Factory’de sevgiyle yapıldı.",
+    cta: "Böyle bir site ister misiniz?",
+    loading: "Siteleri {heart} ile yapıyoruz",
     report: "İçeriği bildir",
     humans: {
       team: "EKİP",
@@ -130,8 +126,6 @@ export default {
       language: "Dil",
       updated: "Son güncelleme",
       technology: "Teknoloji",
-      secret: "BİR ŞEY DAHA",
-      hint: "Son bir sır kaldı: sitenin en altındaki küçük işaret. Üzerine tıklayın.",
     },
   },
 
@@ -191,7 +185,6 @@ export default {
   },
 
   contactForm: {
-    eyebrow: "İletişim",
     title: "Birlikte bir şeyler oluşturalım.",
     description: "Bize mesaj gönderin, en kısa sürede size dönüş yapalım.",
     descriptionNoForm: "Bizi arayın ya da bize yazın, en kısa sürede size dönüş yapalım.",

@@ -1,0 +1,50 @@
+---
+/**
+ * v3.34: the welcome screen of a visit's first page (src/site/branding.ts). It is in every page, hidden; the switch
+ * in the <head> (preloaderScript) shows it before anything is painted by putting "factory-preloading" on <html>, and
+ * takes it away when its time is up or at the visitor's first click, key, wheel or touch. Without JavaScript, on the
+ * next pages of a visit, in the Factory's editor, for automated browsers and with less motion it is never there.
+ * In the page's own background and text colors, so it is dark on a dark site and light on a light one.
+ * - "factory": the Mytko mark built from its three dots (the Factory's own welcome screen, services/app/public/
+ *   brand.css "splash"), "Mytko Factory" and "We build websites with ♥", about 2 s.
+ * - "own" (a paid option): the site's logo (or its name), its line (preloader.text) and three dots in its accent, 1.5 s.
+ * Decoration only (aria-hidden): the page under it is complete from the start.
+ */
+import Heart from "@/components/factory/Heart.astro";
+import Logo from "@/components/media/Logo.astro";
+import { t } from "@/i18n";
+import { heartParts, type PreloaderMode } from "@/site/branding";
+import { site } from "virtual:site";
+import "@/styles/components/_factory-badges.scss";
+
+interface Props {
+  mode: PreloaderMode;
+}
+
+const { mode } = Astro.props;
+const [before, after] = heartParts(t.signature.loading);
+const line = site.preloader?.text;
+const M =
+  "M134 467A190 190 0 0 1 494.5 383.2A190 190 0 0 1 855 467V718A40 40 0 0 1 815 758H747A40 40 0 0 1 707 718V517.5A67 67 0 0 0 573 517.5V718A40 40 0 0 1 533 758H457A40 40 0 0 1 417 718V517.5A66.5 66.5 0 0 0 284 517.5V718A40 40 0 0 1 244 758H174A40 40 0 0 1 134 718Z";
+---
+
+<div class:list={["factory-preloader", `factory-preloader--${mode}`]} aria-hidden="true">
+  {mode === "factory" ? (
+    <div class="factory-preloader__stage">
+      <svg class="factory-preloader__mark" viewBox="0 0 994 758" width="136" height="104" focusable="false">
+        <defs><clipPath id="factory-preloader-window"><rect width="994" height="758" rx="142" /></clipPath></defs>
+        <rect class="factory-preloader__window" x="12" y="12" width="970" height="734" rx="132" />
+        <g clip-path="url(#factory-preloader-window)"><path class="factory-preloader__m" d={M} /></g>
+        <g class="factory-preloader__dots"><circle cx="141" cy="112" r="42.5" /><circle cx="264" cy="112" r="42.5" /><circle cx="387" cy="112" r="42.5" /></g>
+      </svg>
+      <p class="factory-preloader__name"><strong>Mytko</strong> <span>Factory</span></p>
+      <p class="factory-preloader__line">{before}<Heart class="factory-preloader__heart" />{after}</p>
+    </div>
+  ) : (
+    <div class="factory-preloader__stage">
+      <Logo size="header" class="factory-preloader__logo" />
+      {line && <p class="factory-preloader__line">{line}</p>}
+      <span class="factory-preloader__dots-row"><span></span><span></span><span></span></span>
+    </div>
+  )}
+</div>

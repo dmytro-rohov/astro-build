@@ -1,0 +1,48 @@
+---
+/**
+ * v3.34: the strip under the footer (src/site/branding.ts): a thin band in the Factory's black or white with one line,
+ * "Made with ♥ | (mark) Mytko Factory", only words and the mark, no frame (the owner), linking to the Factory in a new
+ * tab (nofollow: a footer link on every client site must not look like a link scheme). The band takes the footer's tone: dark under a dark footer, light under a
+ * light one; the build guesses from the theme, the browser checks the footer's real background (also when the
+ * visitor's system switches the scheme of an "auto" site). A screen reader hears the whole sentence ("Made with love by
+ * Mytko Factory, opens in a new tab"), not the pieces.
+ */
+import FactoryLogo from "@/components/factory/FactoryLogo.astro";
+import Heart from "@/components/factory/Heart.astro";
+import { siteConfig } from "@/config/site";
+import { t } from "@/i18n";
+import { factoryLink, heartParts } from "@/site/branding";
+import { site, siteUrl } from "virtual:site";
+import "@/styles/components/_factory-badges.scss";
+
+const s = t.signature;
+const [before, after] = heartParts(s.made);
+const { variant, props } = site.layout.footer;
+const footerTone = props.tone && props.tone !== "auto" ? props.tone : variant === "rounded-card" ? "dark" : "auto";
+const tone = ["dark", "inverse", "brand"].includes(footerTone) || (footerTone === "auto" && siteConfig.colorScheme === "dark") ? "dark" : "light";
+---
+
+<div class="factory-strip" data-factory-strip data-tone={tone}>
+  <a class="factory-strip__link" href={factoryLink("strip", siteUrl)} target="_blank" rel="noopener nofollow">
+    <span class="factory-strip__made" aria-hidden="true">{before}<Heart class="factory-strip__heart" />{after}</span>
+    <span class="factory-strip__sep" aria-hidden="true"></span>
+    <FactoryLogo class="factory-strip__logo" />
+    <span class="factory-strip__name" aria-hidden="true"><strong>Mytko</strong> <span>Factory</span></span>
+    <span class="visually-hidden-inline">{`${s.sentence} ${t.common.newTab}`}</span>
+  </a>
+</div>
+
+<script>
+  import { ancestors, toneOf } from "@/site/branding-tone";
+
+  // The footer's real background (its own, else the first one behind it) sets the band's version.
+  const strip = document.querySelector<HTMLElement>("[data-factory-strip]");
+  const footer = document.querySelector(".site-footer");
+  if (strip && footer) {
+    const apply = () => {
+      strip.dataset.tone = toneOf(ancestors(footer));
+    };
+    apply();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+  }
+</script>

@@ -111,14 +111,10 @@ export default {
     commentHint: "Neugierig, wie es funktioniert? Öffnen Sie die Browserkonsole (F12), dort wartet etwas auf Sie.",
     console: "Diese Website wurde mit Mytko Website Factory erstellt. Möchten Sie so eine für Ihr Unternehmen? {url}",
     consoleHint: "Psst… das nächste Geheimnis wartet unter {url}",
-    poweredBy: "Erstellt mit",
-    markLabel: "Wie diese Website entstanden ist",
-    title: "Das letzte Geheimnis ist gelüftet",
-    text: "{siteName} wurde mit Mytko Website Factory erstellt.",
-    factStatic: "Statische Seiten mit Astro, deshalb laden sie schnell",
-    factStyles: "Nur die Styles und Skripte der Abschnitte, die diese Website nutzt",
-    link: "Mytko Website Factory entdecken",
-    close: "Schließen",
+    made: "Mit {heart} erstellt",
+    sentence: "Mit Liebe erstellt von Mytko Factory.",
+    cta: "Möchten Sie so eine Website?",
+    loading: "Wir bauen Websites mit {heart}",
     report: "Inhalt melden",
     humans: {
       team: "TEAM",
@@ -130,8 +126,6 @@ export default {
       language: "Sprache",
       updated: "Letzte Aktualisierung",
       technology: "Technologie",
-      secret: "NOCH ETWAS",
-      hint: "Ein letztes Geheimnis bleibt: ein kleines Zeichen ganz unten auf der Website. Klicken Sie darauf.",
     },
   },
 
@@ -191,7 +185,6 @@ export default {
   },
 
   contactForm: {
-    eyebrow: "Kontakt",
     title: "Wir freuen uns auf Ihre Nachricht.",
     description: "Schreiben Sie uns – wir melden uns so schnell wie möglich bei Ihnen.",
     descriptionNoForm: "Rufen Sie uns an oder schreiben Sie uns, wir melden uns so schnell wie möglich.",

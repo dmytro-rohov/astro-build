@@ -4,6 +4,10 @@ import Footer from "@/layouts/Footer.astro";
 import CookieConsent from "@/components/CookieConsent.astro";
 import Counters from "@/components/widgets/Counters.astro";
 import Reveal from "@/components/widgets/Reveal.astro";
+import FactoryPreloader from "@/components/factory/FactoryPreloader.astro";
+import FactoryStrip from "@/components/factory/FactoryStrip.astro";
+import FactoryTab from "@/components/factory/FactoryTab.astro";
+import { brandingOf, preloaderScript } from "@/site/branding";
 import { siteConfig } from "@/config/site";
 import { isNoindexPath, NOINDEX_ROBOTS } from "@/config/indexing";
 import { dir, format, ogLocale, pageTitle, t } from "@/i18n";
@@ -165,6 +169,8 @@ const aiMeta = aiMetaOf(site);
 const { colorScheme, motion } = siteConfig;
 const dataTheme = colorScheme === "auto" ? undefined : colorScheme;
 const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
+// v3.34: the Factory's marks (src/site/branding.ts): the welcome screen, the strip under the footer, the tab.
+const branding = brandingOf(site);
 
 ---
 
@@ -173,6 +179,8 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* v3.34: before anything is painted; its hash is in the CSP (src/site/csp.ts). */}
+    {branding.preloader && <script is:inline set:html={preloaderScript(branding.preloader)} />}
     <Fragment set:html={sourceComment(t.signature, siteConfig.name)} />
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
@@ -249,6 +257,7 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
   </head>
 
   <body>
+    {branding.preloader && <FactoryPreloader mode={branding.preloader} />}
     <a class="skip-link" href="#main-content">{t.common.skipToContent}</a>
     {/* v3.12: the consent banner right after the skip link, first in the Tab order (WCAG 2.4.11). */}
     <CookieConsent />
@@ -257,8 +266,10 @@ const colorSchemeMeta = colorScheme === "auto" ? "light dark" : colorScheme;
       <slot />
     </main>
     {showFooter && <Footer />}
+    {showFooter && branding.strip && <FactoryStrip />}
     <Counters />
     {motion !== "none" && <Reveal />}
+    {branding.tab && <FactoryTab />}
     <span
       hidden
       data-signature

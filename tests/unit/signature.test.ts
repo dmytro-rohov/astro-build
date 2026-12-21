@@ -12,8 +12,10 @@ describe("factory signature", () => {
       expect(s.comment, lang).toContain("{url}");
       expect(s.console, lang).toContain("{url}");
       expect(s.consoleHint, lang).toContain("{url}");
-      expect(s.text, lang).toContain("{siteName}");
-      expect(s.poweredBy.trim().length, lang).toBeGreaterThan(0);
+      for (const line of [s.made, s.loading]) expect(line, lang).toContain("{heart}");
+      expect(s.sentence, lang).toContain("Mytko Factory");
+      expect(s.sentence, lang).not.toContain("{");
+      expect(s.cta.trim().length, lang).toBeGreaterThan(0);
       expect(Object.values(s.humans).every((value) => value.trim().length > 0), lang).toBe(true);
     }
   });
@@ -36,17 +38,10 @@ describe("factory signature", () => {
     expect(text).toContain("Właściciel strony: Studio Ania");
     expect(text).toContain(`Mytko Website Factory, ${FACTORY_URL}`);
     expect(text).toContain("Ostatnia aktualizacja: 2026-11-18");
-    expect(text.trimEnd().split("\n").at(-1)).toContain("Kliknij");
+    // v3.34: no hint to the footer mark (gone with "Powered by"): the technology line is the last.
+    expect(text.trimEnd().split("\n").at(-1)).toContain("Astro, TypeScript, Sass");
     // v3.12: no engine version anywhere.
     expect(text).not.toMatch(/\d+\.\d+\.\d+/);
-  });
-
-  it("v3.32: without the footer credit humans.txt does not point to a mark that is not there", () => {
-    const text = humansTxt(getDictionary("pl").signature, { ...site, mark: false });
-    expect(text).toContain(`Mytko Website Factory, ${FACTORY_URL}`);
-    expect(text).not.toContain("Kliknij");
-    expect(text).not.toContain(getDictionary("pl").signature.humans.secret);
-    expect(humansTxt(getDictionary("pl").signature, { ...site, mark: true })).toBe(humansTxt(getDictionary("pl").signature, site));
   });
 
   it("says hello in the console with two small badges on one line, never the box-drawing art (v3.14.2)", () => {
@@ -67,10 +62,16 @@ describe("factory signature", () => {
     expect(GENERATOR).toBe("Mytko Website Factory");
   });
 
-  it('says "Powered by" in the site\'s language (v3.12)', () => {
-    expect(getDictionary("en").signature.poweredBy).toBe("Powered by");
-    expect(getDictionary("pl").signature.poweredBy).toBe("Stworzone w");
-    expect(new Set(availableLanguages.map((lang) => getDictionary(lang).signature.poweredBy)).size).toBeGreaterThan(8);
+  it("v3.34: says the strip's, the tab's and the welcome screen's words in the site's language", () => {
+    const pl = getDictionary("pl").signature;
+    expect([pl.made, pl.sentence, pl.cta, pl.loading]).toEqual([
+      "Stworzone z {heart}",
+      "Stworzone z sercem w Mytko Factory.",
+      "Chcesz taką stronę?",
+      "Tworzymy strony z {heart}",
+    ]);
+    expect(getDictionary("en").signature.cta).toBe("Want a website like this?");
+    expect(new Set(availableLanguages.map((lang) => getDictionary(lang).signature.cta)).size).toBe(availableLanguages.length);
   });
 });
 

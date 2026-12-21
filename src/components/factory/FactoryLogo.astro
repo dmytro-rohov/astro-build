@@ -1,0 +1,21 @@
+---
+/**
+ * v3.34: the Mytko mark as factory.mytko.dev draws it (its favicon, brand/mark-dark.svg): the window with three dots
+ * in its bar and the "m" rising from its bottom edge. The dots belong to the window, so the mark always has it.
+ * Colors: --factory-logo-window, --factory-logo-line (the window's edge) and --factory-logo-ink (dots and m); black,
+ * black and lime by default. Decoration only: the links around it say what it is.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg class:list={["factory-logo", className]} viewBox="0 0 994 758" aria-hidden="true" focusable="false" shape-rendering="geometricPrecision">
+  <rect class="factory-logo__window" x="12" y="12" width="970" height="734" rx="132" />
+  <g class="factory-logo__ink">
+    <circle cx="141" cy="112" r="42.5" /><circle cx="264" cy="112" r="42.5" /><circle cx="387" cy="112" r="42.5" />
+    <path d="M134 467A190 190 0 0 1 494.5 383.2A190 190 0 0 1 855 467V718A40 40 0 0 1 815 758H747A40 40 0 0 1 707 718V517.5A67 67 0 0 0 573 517.5V718A40 40 0 0 1 533 758H457A40 40 0 0 1 417 718V517.5A66.5 66.5 0 0 0 284 517.5V718A40 40 0 0 1 244 758H174A40 40 0 0 1 134 718Z" />
+  </g>
+</svg>

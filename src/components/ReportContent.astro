@@ -1,0 +1,18 @@
+---
+/**
+ * v3.18: the footer's "Report content" link to the Factory's form for reporting illegal content (EU Digital Services
+ * Act, notice and action) with the site's host, when the build knows its URL; nofollow, in a new tab. On every site,
+ * whatever the Factory's marks (site.factoryCredit): the hosting's notice and action does not depend on them.
+ * v3.34: on its own; the "Powered by Mytko Factory" it stood next to (v3.7-v3.33) is now the strip under the footer
+ * (src/components/factory/FactoryStrip.astro).
+ */
+import { siteUrl } from "virtual:site";
+import { t } from "@/i18n";
+import NewTab from "@/components/ui/NewTab.astro";
+import { reportUrl } from "@/site/signature";
+
+// "?site=<host>" from the URL the build is given (SITE_URL, else meta.url), no query without one.
+const reportHref = reportUrl(siteUrl);
+---
+
+<a class="site-footer__report" href={reportHref} target="_blank" rel="nofollow noopener">{t.signature.report}<NewTab /></a>
