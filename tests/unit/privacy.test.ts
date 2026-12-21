@@ -110,6 +110,14 @@ describe("what the page says about IP addresses", () => {
     expect(texts.ipText).toContain("tylko na bieżąco");
     for (const site of [{}, { privacy: {} }, { privacy: { ipOnTheFly: false } }]) expect(serverDataTexts(site, texts)).toEqual([]);
   });
+
+  test("v3.30: page views counted on the server only with basicStats, after the IP sentence", () => {
+    expect(serverDataTexts({ privacy: { ipOnTheFly: true, basicStats: true } }, texts)).toEqual([texts.ipText, texts.basicStatsText]);
+    expect(serverDataTexts({ privacy: { basicStats: true } }, texts)).toEqual([texts.basicStatsText]);
+    for (const site of [{ privacy: { ipOnTheFly: true } }, { privacy: { ipOnTheFly: true, basicStats: false } }]) expect(serverDataTexts(site, texts)).toEqual([texts.ipText]);
+    expect(PrivacySchema.safeParse({ basicStats: true }).success).toBe(true);
+    expect(PrivacySchema.safeParse({ basicStats: "yes" }).success).toBe(false);
+  });
 });
 
 describe("the AI marking", () => {
@@ -144,6 +152,17 @@ describe("the AI marking", () => {
       expect(texts.factoryAnalyticsText, lang).not.toMatch(/13/);
       expect(texts.ipText, lang).toContain("IP");
       expect(texts.ipText, lang).toMatch(/6/);
+    }
+  });
+
+  test("v3.30: every language has the basic statistics' sentence, with the same facts", () => {
+    for (const lang of availableLanguages) {
+      const text = getDictionary(lang).pages.privacy.basicStatsText;
+      // Who, what is not used (cookies, the IP address), where the referrer comes in, how long, the legal basis.
+      for (const fact of ["Mytko Factory", "Dmytro Rohov", "IP", "google.com", "25", "6"]) expect(text, `${lang}: ${fact}`).toMatch(new RegExp(`(^|\\D)${fact.replace(".", "\\.")}(\\D|$)`));
+      expect(text, lang).toMatch(/cookie|çerez/i);
+      expect(text, lang).toMatch(/\bf\b|\(f\)/);
+      expect(text, lang).not.toMatch(/\u2014|\b30\b|180/);
     }
   });
 });

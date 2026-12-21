@@ -137,6 +137,10 @@ export const PrivacySchema = z.strictObject({
     .boolean()
     .optional()
     .describe("v3.28.1: true: the host processes visitors' IP addresses only on the fly (no visit logs); the privacy page says so. For a host without server logs, so without serverLogDays."),
+  basicStats: z
+    .boolean()
+    .optional()
+    .describe("v3.30: true: the host counts page views on the server for the site's owner (daily totals, no cookies, no IP address, no identifier: the Mytko Factory basic statistics); the privacy page says so."),
   aiAssisted: z
     .boolean()
     .optional()

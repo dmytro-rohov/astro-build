@@ -28,10 +28,15 @@ export const processorDetails = (processor: Processor) => [processor.purpose, pr
 /**
  * v3.28.1: what the data section says about the server's own use of visitors' IP addresses: the hosting's logs
  * (site.privacy.serverLogDays, their days under retention), the address only on the fly with no visit logs
- * (site.privacy.ipOnTheFly, the Factory's hosting), or nothing.
+ * (site.privacy.ipOnTheFly, the Factory's hosting), or nothing. v3.30: page views counted on the server, without
+ * cookies or the address (site.privacy.basicStats, the Factory's basic statistics), after them.
  */
-export const serverDataTexts = (site: Pick<Site, "privacy">, texts: { serverLogsText: string; ipText: string }) =>
-  [site.privacy?.serverLogDays ? texts.serverLogsText : "", site.privacy?.ipOnTheFly === true ? texts.ipText : ""].filter(Boolean);
+export const serverDataTexts = (site: Pick<Site, "privacy">, texts: { serverLogsText: string; ipText: string; basicStatsText: string }) =>
+  [
+    site.privacy?.serverLogDays ? texts.serverLogsText : "",
+    site.privacy?.ipOnTheFly === true ? texts.ipText : "",
+    site.privacy?.basicStats === true ? texts.basicStatsText : "",
+  ].filter(Boolean);
 
 /** A number of days in the site's language with its own plural forms: "30 dni", "1 dzień", "30 days". */
 export const daysIn = (lang: string, days: number) => new Intl.NumberFormat(lang, { style: "unit", unit: "day", unitDisplay: "long" }).format(days);
