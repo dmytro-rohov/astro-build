@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineSectionType } from "../../site/schema/define";
-import { Action, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
+import { Action, IconAction, field, Id, imageSlot, listWithIds, multilineText, text } from "../../site/schema/fields";
 
 const Highlight = z.strictObject({
   id: Id,
@@ -28,7 +28,7 @@ export const hero = defineSectionType({
       fieldType: "textarea",
       description: "One or two sentences that support the headline.",
     }),
-    primaryAction: field(Action.optional(), {
+    primaryAction: field(IconAction.optional(), {
       label: "Główny przycisk",
       fieldType: "link",
       description: "Main call to action, e.g. book a visit.",
@@ -110,7 +110,7 @@ export const hero = defineSectionType({
         "Huge uppercase headline across the page with the main button as a pill in its last line, the text beside it, a photo " +
         "card and up to 3 facts in a bar below — loud and confident; good for gyms, sport, events, travel and youth brands. " +
         "A short headline (3–6 words) works best; image and highlights are optional.",
-      uses: ["eyebrow", "description", "primaryAction", "secondaryAction", "image", "highlights"],
+      uses: ["eyebrow", "description", "primaryAction", "primaryAction.icon", "secondaryAction", "image", "highlights"],
     },
     "giant-word": {
       description:

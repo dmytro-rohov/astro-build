@@ -35,7 +35,7 @@ const Heading = headingLevel;
       {content.primaryAction && (
         <Button href={content.primaryAction.href} size="lg" class="s-hero-bold__pill">
           <Fragment set:html={renderMarks(content.primaryAction.label)} />
-          <span class="s-hero-bold__arrow"><Icon name="arrow-right" size="1.125em" /></span>
+          <span class="s-hero-bold__arrow"><Icon name={content.primaryAction.icon ?? "arrow-right"} size="1.125em" field="primaryAction.icon" /></span>
         </Button>
       )}
     </div>

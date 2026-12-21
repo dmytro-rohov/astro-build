@@ -560,11 +560,14 @@ describe("v3.29 the client's icons", () => {
     expect(iconMessage("features", mark("items.2.icon", "scissors"))).toEqual({ type: "factory:icon", section: "features", path: "items.2.icon", name: "scissors" });
     expect(iconMessage("team", mark("members.0.socials.1.icon", "mail"))).toEqual({ type: "factory:icon", section: "team", path: "members.0.socials.1.icon", name: "mail" });
     expect(iconMessage("footer", mark("footer.socialLinks.0.icon", "globe"))).toEqual({ type: "factory:icon", section: "footer", path: "footer.socialLinks.0.icon", name: "globe" });
+    // A button's icon (a call to action's knob, the blog's "all posts").
+    expect(iconMessage("rezerwacja", mark("primaryAction.icon", "phone"))).toEqual({ type: "factory:icon", section: "rezerwacja", path: "primaryAction.icon", name: "phone" });
+    expect(iconMessage("blog", mark("link.icon", "arrow-right"))).toMatchObject({ path: "link.icon" });
   });
 
   test("anything else is not an icon's click", () => {
     const wrong: [string | undefined, string | undefined][] = [
-      ["items.2.title", "star"], ["items.x.icon", "star"], ["__proto__.0.icon", "star"], ["items.2.icon", "no-such-icon"], ["items.2.icon", undefined], [undefined, "star"],
+      ["items.2.title", "star"], ["items.x.icon", "star"], ["__proto__.0.icon", "star"], ["icon", "star"], ["primaryAction.href", "star"], ["items.2.icon", "no-such-icon"], ["items.2.icon", undefined], [undefined, "star"],
     ];
     for (const [path, name] of wrong) expect(iconMessage("features", mark(path, name)), `${path} ${name}`).toBeUndefined();
     expect(iconMessage("", mark("items.0.icon", "star"))).toBeUndefined();

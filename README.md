@@ -1434,7 +1434,7 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:suggestion", section, action }` | v3.19.1: a click on a suggestion box's link (`action: "add"` for `?section=`, `"dismiss"` for `?dismiss=`): nothing else happens, the editor adds or dismisses that box (instead of the button style the link wears) |
 | editor → preview | `{ type: "factory:texts", sections: { [id]: [{ path, kind, value, max }] } }` | v3.21: the texts of the page's sections the client may change in place (`kind`: `text`, `textarea`, `rich`), checked field by field |
 | preview → editor | `{ type: "factory:text-edit", section, path, value }` | v3.21: a text changed in place (its new words, plain text); a rich text is not edited in place: its click sends `factory:text` with `field` (the editor's dialog at that field) |
-| preview → editor | `{ type: "factory:icon", section, path, name }` | v3.29: a click on an icon of the content (a service's, a feature's, a process step's, a team member's or the footer's profile link), after its section's `factory:select` (none for the footer's): nothing else happens (no link). `section` is the section's id, or `"footer"` / `"navbar"`; `path` where the content holds the icon, as the editor saves texts (`items.2.icon`, `steps.0.icon`, `members.1.socials.0.icon`, `footer.socialLinks.0.icon`); `name` the icon shown (an icon list's item without one shows `check`). The icon under the pointer gets a box around it (also under a card's stretched link) |
+| preview → editor | `{ type: "factory:icon", section, path, name }` | v3.29: a click on an icon of the content (a service's, a feature's, a process step's, a team member's or the footer's profile link), after its section's `factory:select` (none for the footer's): nothing else happens (no link). `section` is the section's id, or `"footer"` / `"navbar"`; `path` where the content holds the icon, as the editor saves texts (`items.2.icon`, `steps.0.icon`, `members.1.socials.0.icon`, `footer.socialLinks.0.icon`, a button's `primaryAction.icon` or `link.icon`); `name` the icon shown (an icon list's item without one shows `check`). The icon under the pointer gets a box around it (also under a card's stretched link) |
 | editor → preview | `{ type: "factory:icon-set", section, path, name }` | v3.29: the editor's pick shown at once, without a rebuild: every icon with that path in that part (Bento's first feature shows its icon twice) drawn from the whole set the preview carries (`virtual:form-icons`: the sprite holds only the icons the site uses). Checked first: a part, an icon's path, a name of the set; anything else dropped |
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
@@ -1744,7 +1744,9 @@ starter is kept on the `v2` branch / tag `v2.0.0`.
 
 v3.29.0: the client's icons in the editor. A preview built for the editor marks every icon drawn from the content (a
 service's, a feature's in all seven variants, a process step's, a team member's and the footer's profile links) with
-where the content holds it; a click reports it (`factory:icon`) and the editor's pick shows at once (`factory:icon-set`),
+where the content holds it. A button that shows an icon (the call to action's knob in "rings", the "bold-type"
+headline's pill, the blog section's "all posts") takes the client's own (`IconAction`'s optional `icon`; without one
+the engine picks it as before); a click reports it (`factory:icon`) and the editor's pick shows at once (`factory:icon-set`),
 saved like a text. Feature `icons`. Sites build unchanged.
 
 v3.28.5: the editor's own parts in a preview (the button and the panel of the preview in its own tab, the text popup,

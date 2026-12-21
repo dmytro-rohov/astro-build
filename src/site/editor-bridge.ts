@@ -378,8 +378,8 @@ export function imageMessage(section: string, image: { asset?: string; src: stri
 /** v3.29: the mark of an icon the editor may swap (Icon.astro's `field` in a preview build). */
 export const ICON_FIELD = "[data-icon-field]";
 // Where the content holds an icon: a list item's ("items.2.icon"), a nested one's ("members.0.socials.1.icon"), the
-// layout's ("footer.socialLinks.0.icon").
-const ICON_PATH = /^(?:(?:footer|navbar)\.)?[a-zA-Z]{1,40}\.\d{1,3}(?:\.[a-zA-Z]{1,40}\.\d{1,3})?\.icon$/;
+// layout's ("footer.socialLinks.0.icon"), a button's ("primaryAction.icon", "link.icon").
+const ICON_PATH = /^(?:(?:footer|navbar)\.)?[a-zA-Z]{1,40}(?:\.\d{1,3}(?:\.[a-zA-Z]{1,40}\.\d{1,3})?)?\.icon$/;
 const partId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 200;
 
 /** v3.29: the message for an icon clicked in a part of the page (undefined for a mark it does not know). */

@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { UNSAFE_CHARACTERS } from "./characters";
+import { ICON_NAMES } from "../../design-system/icons/library";
 
 /** How a field is edited in the future site editor. */
 export type FieldType = "text" | "textarea" | "richtext-lite" | "image" | "link" | "list" | "select" | "toggle";
@@ -142,6 +143,20 @@ export const richTextLite = (max: number) =>
 export const Action = z.strictObject({
   label: text(30),
   href: SafeUrl,
+});
+
+/**
+ * v3.29: a button that shows an icon at its end (a call to action's knob, a headline pill's arrow, the blog's "all
+ * posts"): its icon, else the one the engine picks (an arrow; a phone for tel:, an envelope for mailto: on the knob).
+ */
+export const IconAction = z.strictObject({
+  label: text(30),
+  href: SafeUrl,
+  icon: field(z.enum(ICON_NAMES).optional(), {
+    label: "Ikona przycisku",
+    fieldType: "select",
+    description: "Icon at the end of the button (see icons in catalog.json); leave it out for the engine's own (an arrow, a phone for tel:, an envelope for mailto:).",
+  }),
 });
 
 /** Adds unique-id validation to a list of items that each have an `id`. */

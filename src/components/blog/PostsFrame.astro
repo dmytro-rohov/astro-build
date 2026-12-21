@@ -13,7 +13,7 @@ export interface Props {
   count: number;
   categories: { id: string; name: string }[];
   perPage: number;
-  link?: { label: string; href: string };
+  link?: { label: string; href: string; icon?: string };
   align?: "left" | "center";
   class?: string;
 }
@@ -42,7 +42,7 @@ const { count, categories, perPage, link, align = "center", class: className } =
   )}
   {link && (
     <div class:list={["posts-frame__link", `posts-frame__link--${align}`]}>
-      <Button href={link.href} variant="secondary">{link.label}<Icon name="arrow-right" size="1.125em" /></Button>
+      <Button href={link.href} variant="secondary">{link.label}<Icon name={link.icon ?? "arrow-right"} size="1.125em" field="link.icon" /></Button>
     </div>
   )}
 </div>
