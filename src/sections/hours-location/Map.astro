@@ -36,8 +36,10 @@ const lines = addressLines(business.address);
 const directions = directionsUrl(business.address);
 const phone = content.showPhone ? business.phone : undefined;
 // Validated by the schema (a map provider); the provider decides the frame URL.
-const provider = content.mapEmbed ? embedProvider(content.mapEmbed) : undefined;
-const frameUrl = provider?.frameUrl(new URL(content.mapEmbed!));
+// v3.33: the section's own map, else the site's (business.mapEmbed).
+const embed = content.mapEmbed ?? business.mapEmbed;
+const provider = embed ? embedProvider(embed) : undefined;
+const frameUrl = provider?.frameUrl(new URL(embed!));
 const hasMap = Boolean(directions || frameUrl);
 const vars = { provider: provider?.label ?? "" };
 const place = lines.join(", ") || (business.name ?? site.meta.name);

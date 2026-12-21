@@ -946,8 +946,8 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
       // v3.27.1: "custom-css" (factory:custom-css), "buttons-scroll" (factory:focus-buttons with scroll: true).
       // v3.27.2: "contact-form" (factory:contact-form, factory:focus-form).
       // v3.27.3: "section-place" (factory:place, factory:place-at, factory:place-cancel).
-      // v3.29: "icons" (factory:icon, factory:icon-set).
-      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons"],
+      // v3.29: "icons" (factory:icon, factory:icon-set). v3.33: "map" (factory:map, a click on a location section's map).
+      features: ["buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form", "section-place", "icons", "map"],
       sections: sections().map((section): BridgeSection => ({
         id: section.id,
         type: section.dataset.sectionType ?? "",
@@ -1403,6 +1403,17 @@ const iconDrawings = JSON.stringify(formIcons).replace(/</g, "\\u003c");
         event.stopPropagation();
         if (icon.owner.matches(SECTION)) post({ type: "factory:select", id: icon.owner.id });
         post(iconReport);
+        return;
+      }
+      // v3.33: a map of a location section (the drawn one, its "Show the map", the contact map): its section selected and the
+      // editor's map settings asked for; the map is not loaded in the editor (the settings show it).
+      const mapArea = target?.closest<HTMLElement>("[data-site-map], [data-hours-map], .s-contact-map");
+      const mapSection = mapArea?.closest<HTMLElement>(SECTION);
+      if (mapArea && mapSection && !target?.closest("a[href]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        post({ type: "factory:select", id: mapSection.id });
+        post({ type: "factory:map", section: mapSection.id });
         return;
       }
       const kind = buttonKindOf(target);

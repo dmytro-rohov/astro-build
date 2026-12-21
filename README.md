@@ -1455,6 +1455,7 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:text-edit", section, path, value }` | v3.21: a text changed in place (its new words, plain text); a rich text is not edited in place: its click sends `factory:text` with `field` (the editor's dialog at that field) |
 | preview → editor | `{ type: "factory:icon", section, path, name }` | v3.29: a click on an icon of the content (a service's, a feature's, a process step's, a team member's or the footer's profile link), after its section's `factory:select` (none for the footer's): nothing else happens (no link). `section` is the section's id, or `"footer"` / `"navbar"`; `path` where the content holds the icon, as the editor saves texts (`items.2.icon`, `steps.0.icon`, `members.1.socials.0.icon`, `footer.socialLinks.0.icon`, a button's `primaryAction.icon` or `link.icon`); `name` the icon shown (an icon list's item without one shows `check`). The icon under the pointer gets a box around it (also under a card's stretched link) |
 | editor → preview | `{ type: "factory:icon-set", section, path, name }` | v3.29: the editor's pick shown at once, without a rebuild: every icon with that path in that part (Bento's first feature shows its icon twice) drawn from the whole set the preview carries (`virtual:form-icons`: the sprite holds only the icons the site uses). Checked first: a part, an icon's path, a name of the set; anything else dropped |
+| preview → editor | `{ type: "factory:map", section }` | v3.33: a click on a location section's map (the drawn map, its "Show the map", the contact map), after its `factory:select`: the editor's map settings; the map is not loaded in the editor |
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
 | editor → preview | `{ type: "factory:close" }` | v3.19, in a tab: the panel's own close button |
@@ -1761,8 +1762,17 @@ without the query (`reportUrl` in `src/site/signature.ts`; the URL reaches the c
 
 ## Version
 
-Current version: **v3.32** (`3.32.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.33** (`3.33.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.33.0: the site's map. `business.mapEmbed` (an OpenStreetMap or Google Maps embed link, set by the Factory from the
+address or the client's own map, never by the AI) is shown by the location sections after a click: under the "card",
+"today" and "week-strip" variants of hours-location (`SiteMap.astro`: the drawn map with the street at the pin, then
+the provider's frame), and by the "map" variants of hours-location and contact when they have no map of their own. The
+CSP's frame-src and the privacy page list its provider only where it is shown (`siteEmbedUrls`). In an editor preview a
+click on such a map posts `factory:map` (feature `map`) instead of loading it.
+The privacy page says such content (maps, booking, video) loads after a click or once the visitor allows external
+content, in all 12 languages.
 
 v3.32.0: the footer's "Powered by Mytko Factory" can be left out: `site.factoryCredit: false` (a paid option of the
 Factory's plans) draws no "Powered by", no mark and no popover, and /humans.txt no longer points to the mark. The

@@ -10,6 +10,7 @@ import { MOTION_LEVELS, OVERRIDABLE_KEYS } from "../../design-system/theme";
 import { BUTTON_HOVER_EFFECTS, BUTTON_KINDS, BUTTON_RADII, BUTTON_RANGES, BUTTON_SHADOWS, BUTTON_WEIGHTS, TRANSPARENT } from "../../design-system/theme/buttons";
 import { BUTTONS_CSS_MAX } from "../../design-system/theme/buttons-css";
 import { layoutTypes, sectionTypes } from "../registry";
+import { embedProvider } from "../embeds";
 import { Action, DAYS, field, HttpsUrl, Id, imageSlot, multilineText, Slug, text, Time, type ImageSlot } from "./fields";
 import { ICON_NAMES } from "../../design-system/icons/library";
 import { BlogSchema } from "./blog";
@@ -257,6 +258,12 @@ export const BusinessSchema = z.strictObject({
     description: "Public phone number in international format.",
   }),
   address: field(Address.optional(), { label: "Adres", fieldType: "text", description: "Postal address of the place." }),
+  // v3.33: the site's map, shown by the location sections after a click (the Factory sets it: from the address, or the
+  // client's own map; none: the drawn map stays).
+  mapEmbed: field(
+    z.string().trim().max(2048).refine((value) => embedProvider(value)?.kind === "map", "A map embed link (OpenStreetMap export/embed.html or Google Maps /maps/embed).").optional(),
+    { label: "Mapa", fieldType: "link", description: "The site's map embed, set by the Factory from the address or the client's own map: never set it when generating a site." },
+  ),
   hours: field(
     z
       .array(HoursEntry)

@@ -31,6 +31,7 @@ const week = business.hours.length > 0 ? weekHours(business.hours, t) : [];
 const lines = addressLines(business.address);
 const directions = directionsUrl(business.address);
 const phone = content.showPhone ? business.phone : undefined;
+import SiteMap from "@/sections/hours-location/SiteMap.astro";
 ---
 
 <SectionShell id={section.id} type="hours-location" variant="today" tone={props.tone} spacing={props.spacing} width="md">
@@ -83,5 +84,6 @@ const phone = content.showPhone ? business.phone : undefined;
         </address>
       )}
     </div>
+    <SiteMap />
   </Stack>
 </SectionShell>

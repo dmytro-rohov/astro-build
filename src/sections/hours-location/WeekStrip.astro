@@ -37,6 +37,7 @@ const span = (opens: string, closes: string) => {
   const [from, to] = opens === closes ? [0, 24] : [Math.floor(hour(opens)), closes > opens ? Math.ceil(hour(closes)) : 24];
   return [`s-week-strip__span--from-${from}`, `s-week-strip__span--to-${to}`];
 };
+import SiteMap from "@/sections/hours-location/SiteMap.astro";
 ---
 
 <SectionShell id={section.id} type="hours-location" variant="week-strip" tone={props.tone} spacing={props.spacing} defaultSpacing="md" width="xl">
@@ -96,5 +97,6 @@ const span = (opens: string, closes: string) => {
         )}
       </address>
     )}
+    <SiteMap />
   </Stack>
 </SectionShell>
