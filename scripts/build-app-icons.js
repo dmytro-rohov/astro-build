@@ -2,7 +2,7 @@
  * Generates the site's brand files from SITE_DIR/site.json:
  *
  * Icons — source: meta.icon (square SVG/PNG), otherwise a monogram (first letter
- * of meta.name on the accent color):
+ * of meta.name on the accent color; v3.35.1 its first letter or digit, in the site's language's capitals):
  * - public/favicon.ico (32×32, PNG inside an ICO container)
  * - public/favicon.svg (SVG sources and monograms)
  * - public/icons/icon-192.png, icon-512.png (manifest, JSON-LD logo)
@@ -12,7 +12,7 @@
  * - public/og-cover.jpg (1200×630): v3.12 the home page's hero photo cropped around its focal
  *   point; without one a card with the name, description and colors of the site.
  *   Text is converted to vector paths with fontkit, so the result does not
- *   depend on fonts installed on the machine.
+ *   depend on fonts installed on the machine (text-paths.js; v3.35.1 every letter of the 12 languages).
  *
  * Logo (v3.12), for structured data, which wants a raster image of at least 112×112:
  * - public/icons/logo.png: meta.logo (SVG or PNG) at most 600 px, padded to 112 px each way.
@@ -24,18 +24,12 @@
  */
 import fs from "fs";
 import path from "path";
-import * as fontkit from "fontkit";
-import fontverter from "fontverter";
 import sharp from "sharp";
+import { fontFor, loadFont, monogramLetter, preloadFonts, textPath, wrap } from "./text-paths.js";
 
 const SITE_DIR = path.resolve(process.env.SITE_DIR || "sites/_demo");
 const ICONS_DIR = "public/icons";
 const GENERATED = "src/design-system/appIcons.generated.ts";
-// Inter variable font (latin) from the font library; bold is a variation of it.
-const FONT_FILE = "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
-// fontkit cannot apply variations to WOFF2, so the font is converted to TrueType first.
-const fontData = await fontverter.convert(fs.readFileSync(FONT_FILE), "truetype");
-const loadFont = (weight) => fontkit.create(fontData).getVariation({ wght: weight });
 
 // Defaults match the default theme (semantic action.primary / background.inverse).
 const DEFAULT_ACCENT = "#2563eb";
@@ -68,68 +62,24 @@ function textColorOn(hex) {
   return luminance > 0.4 ? "#111827" : "#ffffff";
 }
 
-/** SVG path data for a line of text, starting at the (x, y) baseline, `size` px. */
-function textPath(font, text, x, y, size) {
-  const scale = size / font.unitsPerEm;
-  const run = font.layout(text);
-  let cursor = x;
-  let d = "";
-
-  run.glyphs.forEach((glyph, index) => {
-    const position = run.positions[index];
-    const glyphPath = glyph.path
-      .scale(scale, -scale)
-      .translate(cursor + position.xOffset * scale, y - position.yOffset * scale);
-    d += glyphPath.toSVG();
-    cursor += position.xAdvance * scale;
-  });
-
-  return { d, width: cursor - x };
-}
-
-/** Greedy word wrap by measured width; at most `maxLines` lines (the last one ends with …). */
-function wrap(font, text, size, maxWidth, maxLines) {
-  const width = (value) => textPath(font, value, 0, 0, size).width;
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines = [];
-  let line = "";
-
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-
-    if (width(candidate) <= maxWidth) {
-      line = candidate;
-      continue;
-    }
-
-    if (line) lines.push(line);
-    line = word;
-    if (lines.length === maxLines) break;
-  }
-
-  if (line && lines.length < maxLines) lines.push(line);
-
-  if (lines.length === maxLines && lines.join(" ").length < words.join(" ").length) {
-    let last = lines[maxLines - 1];
-    while (last && width(`${last}…`) > maxWidth) last = last.split(" ").slice(0, -1).join(" ");
-    lines[maxLines - 1] = `${last}…`;
-  }
-
-  return lines;
-}
-
 function monogramSvg() {
-  const font = loadFont(700);
-  const letter = (name.trim()[0] ?? "S").toUpperCase();
+  const fonts = loadFont(700);
+  const letter = monogramLetter(fonts, name, site.lang);
   const size = 300;
-  const { d, width } = textPath(font, letter, 0, 0, size);
-  const capHeight = ((font.capHeight || font.unitsPerEm * 0.7) * size) / font.unitsPerEm;
-  const x = (512 - width) / 2;
-  const y = (512 + capHeight) / 2;
+  // v3.35.1: a name with no letter the fonts draw gets the accent square alone, never the font's empty box.
+  let glyph = "";
+
+  if (letter) {
+    const font = fontFor(fonts, letter);
+    const { d, width } = textPath(fonts, letter, 0, 0, size);
+    const capHeight = ((font.capHeight || font.unitsPerEm * 0.7) * size) / font.unitsPerEm;
+    const x = (512 - width) / 2;
+    const y = (512 + capHeight) / 2;
+    glyph = `\n  <path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${d}" fill="${textColorOn(accent)}"/>`;
+  }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="${accent}"/>
-  <path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${d}" fill="${textColorOn(accent)}"/>
+  <rect width="512" height="512" rx="112" fill="${accent}"/>${glyph}
 </svg>
 `;
 }
@@ -292,6 +242,7 @@ async function buildOgImage() {
   return "card";
 }
 
+await preloadFonts([name, site.meta?.description ?? ""]);
 const hasSvgFavicon = await buildIcons();
 const ogCover = await buildOgImage();
 const brandLogo = await buildLogo();

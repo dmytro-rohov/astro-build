@@ -477,7 +477,7 @@ Images are referenced as `"asset:<id>"` and described in `assets/assets.json`:
 - `meta.logo` (SVG/PNG) is shown in the header and footer; without it the business name is a
   text logo in the heading font.
 - `meta.icon` (square, ≥ 512 px) becomes the favicon and app icons; without it a **monogram**
-  (first letter of the name on the accent color) is generated.
+  (the name's first letter or digit on the accent color; v3.35.1 any letter of the 12 languages) is generated.
 - Open Graph image: `pages[].seo.image` or `meta.seo.image` (cropped to 1200×630); otherwise
   `og-cover.jpg` is generated: v3.12 from the home page's hero photo (cropped around its focal
   point, its alt text as `og:image:alt`), without one from the name, description and colors.
@@ -1253,7 +1253,8 @@ Icons follow the text color (`currentColor`) in light and dark schemes. Brand lo
 ## App Icons and Manifest
 
 Source: `meta.icon` in site.json (square SVG or PNG, at least 512×512). Without it the
-build draws a monogram — the first letter of `meta.name` on the accent color.
+build draws a monogram: the first letter or digit of `meta.name` on the accent color (v3.35.1: each letter
+from the Inter subset that has it, `scripts/text-paths.js`; the Open Graph text card too).
 `npm run build:app-icons` (part of `build:system`) generates `favicon.ico`,
 `favicon.svg` (SVG sources and monograms), `icons/icon-192.png`, `icons/icon-512.png`
 and `icons/apple-touch-icon.png` (opaque), plus the Open Graph image when
@@ -1786,8 +1787,16 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.35** (`3.35.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.35** (`3.35.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.35.1: the generated brand files draw every letter of the 12 languages. The monogram (favicon and app icons of a
+site without `meta.icon`) and the Open Graph text card (a home page without a hero photo) were drawn with Inter's
+latin subset only, so Polish, Czech and Turkish letters (Ł, Ś, Ż, ą, ę, Ş) and all Cyrillic came out as empty
+boxes. Each character now comes from the first Inter subset that has it (`scripts/text-paths.js`; only the subsets
+the texts need are loaded); a character none of them has (an emoji) is left out. The monogram takes the name's
+first letter or digit ("„Pod Lipą”" gives P), as a capital of the site's language ("izmir" gives İ in Turkish),
+and is the accent square alone when there is none. Latin names and texts are drawn exactly as before.
 
 v3.35.0: the site owner's own analytics or marketing tools (`analytics.own`, [Cookies and
 Analytics](#cookies-and-analytics)): their scripts wait in the page until the visitor allows the tool's category, the
