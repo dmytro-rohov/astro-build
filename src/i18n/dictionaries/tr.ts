@@ -185,6 +185,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "İletişim",
     title: "Birlikte bir şeyler oluşturalım.",
     description: "Bize mesaj gönderin, en kısa sürede size dönüş yapalım.",
     descriptionNoForm: "Bizi arayın ya da bize yazın, en kısa sürede size dönüş yapalım.",
@@ -287,6 +288,8 @@ export default {
       cookiesHeading: "Çerezler ve analiz",
       cookiesText: "İsteğe bağlı analiz çerezleri (Google Analytics) yalnızca onay vermenizden sonra kullanılır. Onayınızı istediğiniz zaman değiştirebilir veya geri çekebilirsiniz.",
       noCookiesText: "Bu web sitesi analiz veya reklam çerezleri kullanmaz. Tarayıcınızın depolama alanındaki küçük bir kayıt, çerez tercihinizi hatırlayabilir.",
+      preloaderStorageText: "Sekmeyi kapatana kadar tarayıcınız (sizinle ilgili hiçbir veri olmadan) karşılama ekranının zaten gösterildiğini de hatırlar.",
+      tabStorageText: "Sekmeyi kapatana kadar tarayıcınız (sizinle ilgili hiçbir veri olmadan) ekranın kenarındaki Mytko Factory sekmesinin bir kez açıldığını da hatırlar.",
       factoryAnalyticsText: "İzninizle bu web sitesi, sahibi için ziyaretleri Mytko Factory Analytics ile sayar: görüntülenen sayfalar, ziyaretin nereden geldiği (yönlendiren site, kampanya parametreleri), cihaz türü ve tıklamalar, örneğin telefon numarasına tıklama ya da form gönderimi (mesajın içeriği olmadan). Çerez saklanmaz: yalnızca bu tarayıcı sekmesinde tutulan rastgele bir tanımlayıcı, bir ziyaretin sayfalarını birbirine bağlar ve sekme kapatıldığında kaybolur. IP adresiniz ve tarayıcınızın tam bilgileri saklanmaz; farklı web sitelerindeki ziyaretlerinizi hiçbir şey birbirine bağlamaz. Hukuki dayanak rızanızdır (AB Genel Veri Koruma Tüzüğü (GDPR) md. 6/1(a) ve Polonya Elektronik İletişim Kanunu md. 399); rızanızı istediğiniz zaman çerez ayarlarından geri alabilirsiniz, bu daha önceki işlemeyi etkilemez. Mytko Factory (Dmytro Rohov, Wrocław, Polonya) bu verileri site sahibi adına AB'deki sunucularda işler. Ayrıntılı kayıtları 180 gün, hiçbir tanımlayıcı içermeyen günlük toplu istatistikleri ise 25 ay saklarız; şifreli yedeklerde veriler 6 aya kadar daha uzun kalabilir. İstatistikler sizi tanımamıza izin vermediğinden, verilerinizle ilgili bir talepte siteyi ne zaman ziyaret ettiğinizi ve hangi sayfaları açtığınızı belirtin.",
       embedsText: "Bazı sayfalar {providers} hizmetlerinden içerik gösterir (haritalar, rezervasyon veya video). Bu içerik yalnızca siz tıkladıktan veya harici içeriğe izin verdikten sonra yüklenir; o andan itibaren sağlayıcı IP adresinizi alır ve kendi gizlilik politikası kapsamında kendi çerezlerini yerleştirebilir.",
       aiText: "Bu web sitesinin metinleri ve düzeni, Mytko Factory'de yapay zekâ yardımıyla hazırlandı.",

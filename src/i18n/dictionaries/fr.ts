@@ -185,6 +185,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "Contact",
     title: "Parlons de votre projet.",
     description: "Envoyez-nous un message et nous vous répondrons dans les plus brefs délais.",
     descriptionNoForm: "Appelez-nous ou écrivez-nous, nous vous répondrons au plus vite.",
@@ -287,6 +288,8 @@ export default {
       cookiesHeading: "Cookies et mesure d’audience",
       cookiesText: "Les cookies de mesure d’audience facultatifs (Google Analytics) ne sont utilisés qu’après votre consentement. Vous pouvez modifier ou retirer votre consentement à tout moment.",
       noCookiesText: "Ce site n’utilise pas de cookies de mesure d’audience ni de cookies publicitaires. Une petite entrée dans le stockage de votre navigateur peut mémoriser votre choix concernant les cookies.",
+      preloaderStorageText: "Jusqu’à la fermeture de l’onglet, votre navigateur retient aussi (sans aucune donnée vous concernant) que l’écran d’accueil a déjà été affiché.",
+      tabStorageText: "Jusqu’à la fermeture de l’onglet, votre navigateur retient aussi (sans aucune donnée vous concernant) que l’onglet Mytko Factory au bord de l’écran s’est déjà déplié une fois.",
       factoryAnalyticsText: "Avec votre consentement, ce site compte les visites pour son propriétaire avec Mytko Factory Analytics : les pages vues, la provenance de la visite (site référent, paramètres de campagne), le type d’appareil et les clics, par exemple sur le numéro de téléphone ou l’envoi d’un formulaire (sans le contenu du message). Aucun cookie n’est enregistré : un identifiant aléatoire conservé uniquement dans cet onglet du navigateur relie les pages d’une visite et disparaît à la fermeture de l’onglet. Votre adresse IP et les données complètes de votre navigateur ne sont pas enregistrées, et rien ne relie vos visites sur différents sites. La base légale est votre consentement (art. 6, paragraphe 1, point a) du RGPD et art. 399 de la loi polonaise sur les communications électroniques) ; vous pouvez le retirer à tout moment dans les paramètres des cookies, sans que cela affecte le traitement antérieur. Mytko Factory (Dmytro Rohov, Wrocław, Pologne) traite ces données pour le compte du propriétaire du site sur des serveurs situés dans l’UE. Nous conservons les données détaillées 180 jours et les statistiques quotidiennes agrégées, sans aucun identifiant, 25 mois ; dans les sauvegardes chiffrées, les données peuvent subsister jusqu’à 6 mois de plus. Comme les statistiques ne nous permettent pas de vous reconnaître, une demande concernant vos données doit indiquer quand vous avez visité le site et quelles pages.",
       embedsText: "Certaines pages affichent du contenu provenant de {providers} (cartes, réservation ou vidéo). Ce contenu ne se charge qu’après votre clic ou votre accord pour les contenus externes ; dès lors, le fournisseur reçoit votre adresse IP et peut déposer ses propres cookies, conformément à sa propre politique de confidentialité.",
       aiText: "Les textes et la mise en page de ce site ont été préparés avec l’aide de l’intelligence artificielle dans Mytko Factory.",

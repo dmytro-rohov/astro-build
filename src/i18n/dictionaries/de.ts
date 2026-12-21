@@ -185,6 +185,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "Kontakt",
     title: "Wir freuen uns auf Ihre Nachricht.",
     description: "Schreiben Sie uns – wir melden uns so schnell wie möglich bei Ihnen.",
     descriptionNoForm: "Rufen Sie uns an oder schreiben Sie uns, wir melden uns so schnell wie möglich.",
@@ -287,6 +288,8 @@ export default {
       cookiesHeading: "Cookies und Analyse",
       cookiesText: "Optionale Analyse-Cookies (Google Analytics) werden nur nach Ihrer Einwilligung verwendet. Sie können Ihre Einwilligung jederzeit ändern oder widerrufen.",
       noCookiesText: "Diese Website verwendet keine Analyse- oder Werbe-Cookies. Ein kleiner Eintrag im Speicher Ihres Browsers kann Ihre Cookie-Auswahl speichern.",
+      preloaderStorageText: "Bis Sie den Tab schließen, merkt sich Ihr Browser außerdem (ohne Daten über Sie), dass der Begrüßungsbildschirm bereits angezeigt wurde.",
+      tabStorageText: "Bis Sie den Tab schließen, merkt sich Ihr Browser außerdem (ohne Daten über Sie), dass der Mytko-Factory-Reiter am Bildschirmrand bereits einmal ausgeklappt wurde.",
       factoryAnalyticsText: "Mit Ihrer Einwilligung zählt diese Website Besuche für ihren Betreiber mit Mytko Factory Analytics: aufgerufene Seiten, woher der Besuch kam (verweisende Website, Kampagnenparameter), Gerätetyp und Klicks, etwa auf die Telefonnummer oder das Absenden eines Formulars (ohne den Inhalt der Nachricht). Es werden keine Cookies gespeichert: Eine zufällige Kennung, die nur in diesem Browser-Tab gespeichert wird, verbindet die Seiten eines Besuchs und verschwindet, wenn der Tab geschlossen wird. Ihre IP-Adresse und vollständige Browserdaten werden nicht gespeichert, und nichts verbindet Ihre Besuche auf verschiedenen Websites. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO und Art. 399 des polnischen Gesetzes über elektronische Kommunikation); Sie können sie jederzeit in den Cookie-Einstellungen widerrufen, ohne dass dies die bisherige Verarbeitung berührt. Mytko Factory (Dmytro Rohov, Wrocław, Polen) verarbeitet diese Daten im Auftrag des Betreibers der Website auf Servern in der EU. Detaillierte Einträge speichern wir 180 Tage und tägliche Gesamtstatistiken ohne jede Kennung 25 Monate; in verschlüsselten Sicherungskopien können die Daten bis zu 6 Monate länger verbleiben. Da wir Sie anhand der Statistiken nicht erkennen können, geben Sie bei einer Anfrage zu Ihren Daten bitte an, wann Sie die Website besucht haben und welche Seiten.",
       embedsText: "Einige Seiten zeigen Inhalte von {providers} (Karten, Buchungen oder Videos). Diese werden erst nach einem Klick oder nach Ihrer Zustimmung zu externen Inhalten geladen; ab diesem Zeitpunkt erhält der Anbieter Ihre IP-Adresse und kann gemäß seiner eigenen Datenschutzerklärung eigene Cookies setzen.",
       aiText: "Die Texte und das Layout dieser Website wurden mithilfe künstlicher Intelligenz in Mytko Factory erstellt.",

@@ -185,6 +185,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "Contacto",
     title: "Hablemos.",
     description: "Envíanos un mensaje y te responderemos lo antes posible.",
     descriptionNoForm: "Llámanos o escríbenos y te responderemos lo antes posible.",
@@ -287,6 +288,8 @@ export default {
       cookiesHeading: "Cookies y analítica",
       cookiesText: "Las cookies analíticas opcionales (Google Analytics) solo se utilizan después de que des tu consentimiento. Puedes modificar o retirar tu consentimiento en cualquier momento.",
       noCookiesText: "Este sitio web no utiliza cookies analíticas ni publicitarias. Una pequeña entrada en el almacenamiento de tu navegador puede recordar tu elección sobre las cookies.",
+      preloaderStorageText: "Hasta que cierres la pestaña, tu navegador también recuerda (sin ningún dato sobre ti) que la pantalla de bienvenida ya se ha mostrado.",
+      tabStorageText: "Hasta que cierres la pestaña, tu navegador también recuerda (sin ningún dato sobre ti) que la pestaña de Mytko Factory en el borde de la pantalla ya se ha desplegado una vez.",
       factoryAnalyticsText: "Con tu consentimiento, este sitio web cuenta las visitas para su propietario con Mytko Factory Analytics: las páginas vistas, de dónde llegó la visita (sitio de referencia, parámetros de campaña), el tipo de dispositivo y los clics, por ejemplo en el número de teléfono o el envío de un formulario (sin el contenido del mensaje). No se guardan cookies: un identificador aleatorio guardado solo en esta pestaña del navegador une las páginas de una visita y desaparece al cerrar la pestaña. Tu dirección IP y los datos completos del navegador no se guardan, y nada vincula tus visitas a distintos sitios web. La base jurídica es tu consentimiento (art. 6.1.a) RGPD y art. 399 de la Ley polaca de Comunicaciones Electrónicas); puedes retirarlo en cualquier momento en la configuración de cookies, sin que ello afecte al tratamiento anterior. Mytko Factory (Dmytro Rohov, Wrocław, Polonia) trata estos datos por cuenta del propietario del sitio en servidores de la UE. Conservamos los registros detallados durante 180 días y las estadísticas diarias agregadas, sin ningún identificador, durante 25 meses; en las copias de seguridad cifradas los datos pueden permanecer hasta 6 meses más. Como las estadísticas no nos permiten reconocerte, en una solicitud sobre tus datos indica cuándo visitaste el sitio y qué páginas.",
       embedsText: "Algunas páginas muestran contenido de {providers} (mapas, reservas o vídeos). Solo se carga cuando haces clic o cuando aceptas el contenido externo; a partir de ese momento, el proveedor recibe tu dirección IP y puede instalar sus propias cookies conforme a su propia política de privacidad.",
       aiText: "Los textos y el diseño de este sitio web se prepararon con ayuda de inteligencia artificial en Mytko Factory.",

@@ -137,6 +137,10 @@ test("factory marks: the strip under the footer, the tab that opens, the welcome
   await expect(tab).toBeHidden();
   await expect(page.locator(".factory-preloader")).toBeHidden({ timeout: 4000 });
   await expect(tab).toBeVisible();
+
+  // The privacy page says what the two remember in the browser (sessionStorage, until the tab is closed).
+  await page.goto("/privacy");
+  await expect(page.getByText(/^Until you close the tab, your browser also remembers \(with no data about you\) that the welcome screen has been shown\. Until you close the tab, .+ Mytko Factory tab .+ slid out once\.$/)).toHaveCount(1);
 });
 
 // v3.28.4: the footer's copyright year renews itself: the build's year in the HTML (without JavaScript, crawlers), the

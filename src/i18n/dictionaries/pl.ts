@@ -215,6 +215,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "Kontakt",
     title: "Porozmawiajmy o Twoim projekcie.",
     description: "Wyślij wiadomość, a odpowiemy najszybciej, jak to możliwe.",
     descriptionNoForm: "Zadzwoń albo napisz, a odpowiemy najszybciej, jak to możliwe.",
@@ -317,6 +318,8 @@ export default {
       cookiesHeading: "Pliki cookie i analityka",
       cookiesText: "Opcjonalne analityczne pliki cookie (Google Analytics) są używane wyłącznie po wyrażeniu zgody. Zgodę możesz w każdej chwili zmienić lub wycofać.",
       noCookiesText: "Ta strona nie używa analitycznych ani reklamowych plików cookie. Niewielki wpis w pamięci przeglądarki może zapamiętać Twój wybór dotyczący plików cookie.",
+      preloaderStorageText: "Do zamknięcia karty przeglądarka pamięta też (bez żadnych danych o Tobie), że ekran powitalny został już pokazany.",
+      tabStorageText: "Do zamknięcia karty przeglądarka pamięta też (bez żadnych danych o Tobie), że zakładka Mytko Factory przy krawędzi ekranu raz już się wysunęła.",
       factoryAnalyticsText: "Za Twoją zgodą ta strona liczy odwiedziny dla swojego właściciela za pomocą Mytko Factory Analytics: oglądane podstrony, skąd przyszła wizyta (strona odsyłająca, parametry kampanii), rodzaj urządzenia oraz kliknięcia, np. w numer telefonu lub wysłanie formularza (bez treści wiadomości). Nie są zapisywane pliki cookie: losowy identyfikator przechowywany tylko w tej karcie przeglądarki łączy podstrony jednej wizyty i znika po zamknięciu karty. Twój adres IP i pełne dane przeglądarki nie są zapisywane i nic nie łączy Twoich wizyt na różnych stronach. Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO i art. 399 Prawa komunikacji elektronicznej); możesz ją w każdej chwili wycofać w ustawieniach plików cookie, bez wpływu na wcześniejsze przetwarzanie. Mytko Factory (Dmytro Rohov, Wrocław) przetwarza te dane w imieniu właściciela strony na serwerach w UE. Szczegółowe zapisy przechowujemy 180 dni, a zbiorcze statystyki dzienne, bez żadnego identyfikatora, 25 miesięcy; w zaszyfrowanych kopiach zapasowych dane mogą pozostać do 6 miesięcy dłużej. Ponieważ statystyki nie pozwalają nam Cię rozpoznać, przy żądaniu dotyczącym Twoich danych podaj, kiedy i jakie podstrony były odwiedzane.",
       embedsText: "Niektóre strony pokazują treści z serwisów {providers} (mapy, rezerwacje lub wideo). Ładują się dopiero po kliknięciu albo po Twojej zgodzie na treści zewnętrzne; od tej chwili dostawca otrzymuje Twój adres IP i może zapisywać własne pliki cookie zgodnie ze swoją polityką prywatności.",
       aiText: "Teksty i układ tej strony przygotowano z pomocą sztucznej inteligencji w Mytko Factory.",

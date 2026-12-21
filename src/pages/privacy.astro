@@ -19,8 +19,10 @@ import { site } from "virtual:site";
 import { embedProvider, siteEmbedUrls } from "@/site/embeds";
 import { legalName } from "@/site/legal";
 import { daysIn, formDataLabels, processorDetails, serverDataTexts } from "@/site/privacy";
+import { brandingOf } from "@/site/branding";
 
 const p = t.pages.privacy;
+const branding = brandingOf(site);
 const { business } = site;
 // Providers of the site's embeds (maps, booking, video).
 const embedProviders = [...new Set(siteEmbedUrls(site).map((url) => embedProvider(url)?.label ?? ""))].filter(Boolean);
@@ -118,6 +120,8 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
           ) : (
             <p>{p.noCookiesText}</p>
           )}
+          {/* v3.34: the welcome screen and the tab remember in sessionStorage that they were shown (src/site/branding.ts). */}
+          {(branding.preloader || branding.tab) && <p>{[branding.preloader && p.preloaderStorageText, branding.tab && p.tabStorageText].filter(Boolean).join(" ")}</p>}
           {embedProviders.length > 0 && <p>{format(p.embedsText, { providers: embedProviders.join(", ") })}</p>}
           {ANALYTICS_CONFIG.factory?.mode === "consent" && <p>{p.factoryAnalyticsText}</p>}
         </Stack>

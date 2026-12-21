@@ -185,6 +185,7 @@ export default {
   },
 
   contactForm: {
+    eyebrow: "Contact",
     title: "Laten we samen iets moois maken.",
     description: "Stuur ons een bericht, dan nemen we zo snel mogelijk contact met je op.",
     descriptionNoForm: "Bel of mail ons, dan nemen we zo snel mogelijk contact met je op.",
@@ -287,6 +288,8 @@ export default {
       cookiesHeading: "Cookies en analyse",
       cookiesText: "Optionele analytische cookies (Google Analytics) worden pas gebruikt nadat je toestemming hebt gegeven. Je kunt je toestemming op elk moment wijzigen of intrekken.",
       noCookiesText: "Deze website gebruikt geen analytische cookies of advertentiecookies. Een kleine vermelding in de opslag van je browser kan je cookiekeuze onthouden.",
+      preloaderStorageText: "Tot je het tabblad sluit, onthoudt je browser ook (zonder gegevens over jou) dat het welkomstscherm al is getoond.",
+      tabStorageText: "Tot je het tabblad sluit, onthoudt je browser ook (zonder gegevens over jou) dat het Mytko Factory-lipje aan de rand van het scherm al een keer is uitgeschoven.",
       factoryAnalyticsText: "Met je toestemming telt deze website bezoeken voor de eigenaar met Mytko Factory Analytics: de bekeken pagina’s, waar het bezoek vandaan kwam (verwijzende website, campagneparameters), het type apparaat en klikken, bijvoorbeeld op het telefoonnummer of het verzenden van een formulier (zonder de inhoud van het bericht). Er worden geen cookies opgeslagen: een willekeurige identificatiecode die alleen in dit browsertabblad wordt bewaard, verbindt de pagina’s van één bezoek en verdwijnt wanneer het tabblad wordt gesloten. Je IP-adres en volledige browsergegevens worden niet opgeslagen en niets verbindt je bezoeken aan verschillende websites. De rechtsgrond is je toestemming (artikel 6, lid 1, sub a AVG en artikel 399 van de Poolse wet op de elektronische communicatie); je kunt die op elk moment intrekken via de cookie-instellingen, zonder gevolgen voor de eerdere verwerking. Mytko Factory (Dmytro Rohov, Wrocław, Polen) verwerkt deze gegevens namens de eigenaar van de website op servers in de EU. Gedetailleerde gegevens bewaren we 180 dagen en dagelijkse totaalstatistieken, zonder enige identificatiecode, 25 maanden; in versleutelde back-ups kunnen de gegevens tot 6 maanden langer blijven staan. Omdat we je aan de hand van de statistieken niet kunnen herkennen, vermeld je bij een verzoek over je gegevens wanneer je de website hebt bezocht en welke pagina’s.",
       embedsText: "Sommige pagina’s tonen inhoud van {providers} (kaarten, reserveringen of video). Die wordt pas geladen nadat je erop klikt of toestemming geeft voor externe inhoud; vanaf dat moment ontvangt de aanbieder je IP-adres en kan deze eigen cookies plaatsen volgens zijn eigen privacybeleid.",
       aiText: "De teksten en de opmaak van deze website zijn met hulp van kunstmatige intelligentie gemaakt in Mytko Factory.",

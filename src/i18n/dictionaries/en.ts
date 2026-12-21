@@ -239,6 +239,7 @@ export const en = {
   },
 
   contactForm: {
+    eyebrow: "Contact",
     title: "Let’s build something together.",
     description: "Send a message and we will get back to you as soon as possible.",
     descriptionNoForm: "Call or write to us, and we will get back to you as soon as possible.",
@@ -345,6 +346,9 @@ export const en = {
       cookiesHeading: "Cookies and analytics",
       cookiesText: "Optional analytics cookies (Google Analytics) are used only after you give consent. You can change or withdraw your consent at any time.",
       noCookiesText: "This website does not use analytics or advertising cookies. A small entry in your browser storage may remember your cookie choice.",
+      /** v3.34: the Factory's welcome screen and tab remember in sessionStorage that they were shown (src/site/branding.ts). */
+      preloaderStorageText: "Until you close the tab, your browser also remembers (with no data about you) that the welcome screen has been shown.",
+      tabStorageText: "Until you close the tab, your browser also remembers (with no data about you) that the Mytko Factory tab at the edge of the screen has already slid out once.",
       factoryAnalyticsText: "With your consent, this website counts visits for its owner using Mytko Factory Analytics: the pages viewed, where the visit came from (referring site, campaign parameters), device type and clicks, e.g. on the phone number or a form submission (without the message content). No cookies are stored: a random identifier kept only in this browser tab links the pages of one visit and disappears when the tab is closed. Your IP address and full browser data are not stored, and nothing links your visits across different websites. The legal basis is your consent (Art. 6(1)(a) GDPR and Art. 399 of the Polish Electronic Communications Law); you can withdraw it at any time in the cookie settings, without affecting earlier processing. Mytko Factory (Dmytro Rohov, Wrocław, Poland) processes this data on behalf of the website owner on servers in the EU. We keep detailed records for 180 days and daily summary statistics, without any identifier, for 25 months; in encrypted backups the data may remain up to 6 months longer. Because the statistics do not let us recognise you, a request about your data should say when you visited and which pages.",
       embedsText: "Some pages show content from {providers} (maps, booking or video). It loads only after you click it or once you allow external content; from then on the provider receives your IP address and may set its own cookies under its own privacy policy.",
       aiText: "The texts and layout of this website were prepared with the help of artificial intelligence in Mytko Factory.",
