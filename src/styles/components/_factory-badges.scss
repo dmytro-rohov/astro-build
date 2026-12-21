@@ -143,15 +143,16 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   // ---- the tab at the right edge --------------------------------------------------------------------------------
-  // Folded: the mark on a lime disc, tilted by 45 degrees, in a lime ring with its flat side on the edge, a little
-  // tucked under it. Open: the mark turns upright, "Want a website like this?" and the arrow come out to the left.
+  // Folded: the mark on a lime disc, turned by 90 degrees (its foot on the right edge, the owner), in a lime ring with
+  // its flat side on the edge, a little tucked under it. Open: the mark turns upright, "Want a website like this?" and
+  // the arrow come out to the left.
   // Below the header's layer, so the phone menu covers it.
   .factory-tab {
     --ft-face: #{$black};
     --ft-ink: #{$white};
     --ft-arrow: #{$lime};
     --ft-shadow: 0 10px 28px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 25%);
-    --ft-tilt: -45deg;
+    --ft-tilt: -90deg;
 
     position: fixed;
     z-index: 150;
