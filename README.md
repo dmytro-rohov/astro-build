@@ -1780,7 +1780,7 @@ starter is kept on the `v2` branch / tag `v2.0.0`.
 
 v3.34.0: the Factory's three marks instead of the footer's "Powered by Mytko Factory": the strip under the footer
 ("Made with ♥ | Mytko Factory"), the tab at the right edge that opens to "Want a website like this?" and the welcome
-screen of a visit's first page, each dark or light to fit the site ([The Factory's marks](#the-factorys-marks-v334)).
+screen of a visit's first page, each dark or light to fit the site ([The Factory's marks](#the-factorys-marks-v334)). The privacy page says what the welcome screen and the tab remember in the browser (`pages.privacy.preloaderStorageText`, `tabStorageText`: sessionStorage until the tab is closed).
 New optional `site.preloader` (`factory`, `own` with the site's logo and line, or `none`). `site.factoryCredit: false`
 now leaves all three out. The footer mark's popover is gone, and with it the hint in /humans.txt. Existing sites build
 unchanged in their content; they get the marks on their next build.
