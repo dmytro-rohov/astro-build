@@ -92,10 +92,10 @@
     gap: 0.5rem;
     width: min(30rem, calc(100vw - 1rem));
     padding: 0.5rem;
-    border: 1px solid #2f3e31;
-    border-radius: 0.875rem;
-    background: #0b110d;
-    color: #edf4ee;
+    border: 1px solid #3a3a3a;
+    border-radius: 1rem;
+    background: #0a0a0a;
+    color: #f7f7f2;
     box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%);
     font-family: system-ui, sans-serif;
     font-size: 0.8125rem;
@@ -105,19 +105,19 @@
 
     button {
       min-height: 2rem;
-      padding: 0 0.75rem;
-      border: 1px solid #2f3e31;
-      border-radius: 0.5rem;
-      background: #111813;
-      color: #edf4ee;
+      padding: 0 0.875rem;
+      border: 1px solid #3a3a3a;
+      border-radius: 999px;
+      background: #141414;
+      color: #f7f7f2;
       font: inherit;
       cursor: pointer;
     }
 
     [data-save] {
-      border-color: #b7e34d;
-      background: #b7e34d;
-      color: #142006;
+      border-color: #baf82d;
+      background: #baf82d;
+      color: #0a0a0a;
     }
 
     [data-save]:disabled {
@@ -128,7 +128,7 @@
     .editor-text-bar__tools {
       padding: 0 0 0.375rem;
       border-right: 0;
-      border-bottom: 1px solid #2f3e31;
+      border-bottom: 1px solid #3a3a3a;
     }
   }
 
@@ -136,10 +136,10 @@
     max-height: min(50vh, 20rem);
     padding: 0.625rem 0.75rem;
     overflow-y: auto;
-    border: 1px solid #2f3e31;
+    border: 1px solid #3a3a3a;
     border-radius: 0.625rem;
-    background: #111813;
-    color: #edf4ee;
+    background: #141414;
+    color: #f7f7f2;
     font-family: system-ui, sans-serif;
     font-size: 1rem;
     font-weight: 400;
@@ -150,7 +150,7 @@
     cursor: text;
 
     &:focus {
-      border-color: #b7e34d;
+      border-color: #baf82d;
     }
 
     p {
@@ -162,7 +162,7 @@
     }
 
     a {
-      color: #b7e34d;
+      color: #baf82d;
     }
   }
 
@@ -189,10 +189,10 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0.375rem;
-    border: 1px solid #2f3e31;
+    border: 1px solid #3a3a3a;
     border-radius: 0.75rem;
-    background: #0b110d;
-    color: #edf4ee;
+    background: #0a0a0a;
+    color: #f7f7f2;
     box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
     font-family: system-ui, sans-serif;
     font-size: 0.8125rem;
@@ -202,18 +202,18 @@
     button {
       min-height: 2rem;
       padding: 0 0.75rem;
-      border: 1px solid #2f3e31;
+      border: 1px solid #3a3a3a;
       border-radius: 0.5rem;
-      background: #111813;
-      color: #edf4ee;
+      background: #141414;
+      color: #f7f7f2;
       font: inherit;
       cursor: pointer;
     }
 
     [data-save] {
-      border-color: #b7e34d;
-      background: #b7e34d;
-      color: #142006;
+      border-color: #baf82d;
+      background: #baf82d;
+      color: #0a0a0a;
     }
 
     [data-save]:disabled {
@@ -227,7 +227,7 @@
     display: inline-flex;
     gap: 0.125rem;
     padding-right: 0.375rem;
-    border-right: 1px solid #2f3e31;
+    border-right: 1px solid #3a3a3a;
 
     .editor-text-bar__tool {
       display: inline-grid;
@@ -239,13 +239,13 @@
     }
 
     .editor-text-bar__tool:hover {
-      background: #1a241d;
+      background: #1f1f1f;
     }
 
     .editor-text-bar__tool[aria-pressed="true"] {
-      border-color: #b7e34d66;
-      background: rgb(183 227 77 / 15%);
-      color: #b7e34d;
+      border-color: #baf82d66;
+      background: rgb(186 248 45 / 15%);
+      color: #baf82d;
     }
 
 
@@ -262,7 +262,7 @@
       width: 1px;
       align-self: stretch;
       margin: 0.25rem;
-      background: #2f3e31;
+      background: #3a3a3a;
     }
 
     svg {
@@ -278,7 +278,7 @@
 
   .editor-text-bar__count {
     padding: 0 0.375rem;
-    color: #98a49a;
+    color: #8a8a8a;
     font-variant-numeric: tabular-nums;
 
     &:empty {
@@ -296,6 +296,7 @@
 
   // v3.19: the preview in its own tab, for its owner: a round button in the corner slides in the editor's panel (a
   // frame of the editor's page) from the right. In the Factory's own colors on every site, over everything of the site.
+  // v3.28.5: the Mytko look (Factory Lime with a black pencil, as the panel's main button; Factory Black once open).
   // Its handle moves the panel anywhere across the window: --factory-edit-shift (set by the bridge) is how far it stands
   // from the edge it opens at (the inline end), a share of the room beside it: 0 there, 1 at the other edge.
   :root {
@@ -314,26 +315,35 @@
     height: 3.5rem;
     margin: 0;
     padding: 0;
-    border: 2px solid #0b110d;
+    border: 0;
     border-radius: 50%;
-    background: #b7e34d;
-    color: #142006;
-    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%), 0 0 0 4px rgb(183 227 77 / 22%);
+    background: #baf82d;
+    color: #0a0a0a;
+
+    // A thin dark rim and a soft shadow: it reads on a light site and on a dark one.
+    box-shadow: 0 0 0 1px rgb(10 10 10 / 14%), 0 0.625rem 1.75rem rgb(0 0 0 / 28%);
     cursor: pointer;
     transition: transform 0.2s ease, inset-inline-end 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
 
     &:hover {
-      transform: scale(1.06);
+      background: #c8fb57;
+      transform: scale(1.04);
     }
 
+    &:active {
+      transform: scale(0.97);
+    }
+
+    // A black line on a white halo: seen on any site's colors.
     &:focus-visible {
-      outline: 3px solid #79bf55;
+      outline: 2px solid #0a0a0a;
       outline-offset: 3px;
+      box-shadow: 0 0 0 7px #f7f7f2, 0 0.625rem 1.75rem rgb(0 0 0 / 28%);
     }
 
     svg {
-      width: 1.5rem;
-      height: 1.5rem;
+      width: 1.375rem;
+      height: 1.375rem;
       fill: none;
       stroke: currentcolor;
       stroke-width: 2;
@@ -348,9 +358,13 @@
 
     // v3.20: the panel in a window of its own: the button brings it back (the page is still being edited).
     &[data-mode="window"] {
-      border-color: #2f3e31;
-      background: #111813;
-      color: #b7e34d;
+      background: #0a0a0a;
+      color: #baf82d;
+      box-shadow: 0 0 0 1px #3a3a3a, 0 0.625rem 1.75rem rgb(0 0 0 / 28%);
+
+      &:hover {
+        background: #1f1f1f;
+      }
 
       .factory-edit-launcher__open {
         display: none;
@@ -365,9 +379,13 @@
     // left it).
     &[aria-expanded="true"] {
       inset-inline-end: calc(var(--factory-edit-shift) * (100% - var(--factory-edit-width)) + var(--factory-edit-width) + 1rem);
-      border-color: #2f3e31;
-      background: #111813;
-      color: #edf4ee;
+      background: #0a0a0a;
+      color: #f7f7f2;
+      box-shadow: 0 0 0 1px #3a3a3a, 0 0.625rem 1.75rem rgb(0 0 0 / 28%);
+
+      &:hover {
+        background: #1f1f1f;
+      }
 
       .factory-edit-launcher__open {
         display: none;
@@ -398,9 +416,9 @@
     flex-direction: column;
     width: var(--factory-edit-width);
     max-width: 100vw;
-    border-inline: 1px solid #22302a;
-    background: #0b110d;
-    box-shadow: 0 0 3rem 0.5rem rgb(0 0 0 / 35%);
+    border-inline: 1px solid #292929;
+    background: #141414;
+    box-shadow: 0 0 3rem 0.5rem rgb(0 0 0 / 30%);
     transform: translateX(calc(var(--factory-edit-out) * (100% + var(--factory-edit-gap) * (100vw - var(--factory-edit-width)))));
     visibility: hidden;
     transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), inset-inline-end 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s;
@@ -449,7 +467,7 @@
       inset-block: 0;
       inset-inline-start: calc(50% - 1px);
       width: 2px;
-      background: #b7e34d;
+      background: #baf82d;
       content: "";
       opacity: 0;
       transition: opacity 0.15s ease;
@@ -493,22 +511,22 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-block-end: 1px solid #22302a;
-    background: #111813;
-    color: #98a49a;
+    border-block-end: 1px solid #292929;
+    background: #0a0a0a;
+    color: #8a8a8a;
     cursor: grab;
     touch-action: none;
     transition: color 0.2s ease, background-color 0.2s ease;
 
     &:hover {
-      background: #1a241d;
-      color: #b7e34d;
+      background: #1f1f1f;
+      color: #baf82d;
     }
 
     &:focus-visible {
-      outline: 2px solid #79bf55;
+      outline: 2px solid #c8fb57;
       outline-offset: -2px;
-      color: #b7e34d;
+      color: #baf82d;
     }
 
     svg {
@@ -592,7 +610,7 @@
     box-sizing: border-box;
     border: 2px solid rgb(255 255 255 / 85%);
     border-radius: 0.5rem;
-    outline: 2px dashed #0b110d;
+    outline: 2px dashed #0a0a0a;
     outline-offset: -2px;
     pointer-events: none;
   }
@@ -609,10 +627,10 @@
     height: 2.25rem;
     margin: 0;
     padding: 0 1rem;
-    border: 2px dashed #b7e34d;
+    border: 2px dashed #baf82d;
     border-radius: 999px;
-    background: rgb(11 17 13 / 88%);
-    color: #edf4ee;
+    background: rgb(10 10 10 / 88%);
+    color: #f7f7f2;
     box-shadow: 0 0 0 2px rgb(255 255 255 / 85%), 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
     font-family: system-ui, sans-serif;
     font-size: 0.8125rem;
@@ -628,16 +646,16 @@
     &.is-lit {
       height: 2.75rem;
       border-style: solid;
-      border-color: #0b110d;
-      background: #b7e34d;
-      color: #142006;
+      border-color: #0a0a0a;
+      background: #baf82d;
+      color: #0a0a0a;
     }
 
     // The keyboard's focus: a white ring and a dark one around it, on any site.
     &:focus-visible {
       outline: 3px solid #fff;
       outline-offset: 2px;
-      box-shadow: 0 0 0 7px #0b110d;
+      box-shadow: 0 0 0 7px #0a0a0a;
     }
 
     svg {
@@ -684,10 +702,10 @@
     max-width: 28rem;
     margin-inline: auto;
     padding: 0.375rem;
-    border: 1px solid #2f3e31;
+    border: 1px solid #3a3a3a;
     border-radius: 0.875rem;
-    background: #0b110d;
-    color: #edf4ee;
+    background: #0a0a0a;
+    color: #f7f7f2;
     box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 10%);
     font-family: system-ui, sans-serif;
     font-size: 0.8125rem;
@@ -695,7 +713,7 @@
     text-align: left;
 
     &:focus-visible {
-      outline: 3px solid #79bf55;
+      outline: 3px solid #c8fb57;
       outline-offset: 2px;
     }
 
@@ -723,14 +741,14 @@
     user-select: none;
 
     &:hover {
-      background: #111813;
+      background: #141414;
     }
 
     svg {
       flex: none;
       width: 1.25rem;
       height: 1.25rem;
-      color: #b7e34d;
+      color: #baf82d;
       fill: none;
       stroke: currentcolor;
       stroke-width: 3;
@@ -751,7 +769,7 @@
   }
 
   .editor-place-card__hint {
-    color: #98a49a;
+    color: #8a8a8a;
     overflow-wrap: anywhere;
   }
 
@@ -760,20 +778,20 @@
     min-height: 2.75rem;
     margin: 0;
     padding: 0 0.875rem;
-    border: 1px solid #2f3e31;
+    border: 1px solid #3a3a3a;
     border-radius: 0.5rem;
-    background: #111813;
-    color: #edf4ee;
+    background: #141414;
+    color: #f7f7f2;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-      background: #1a241d;
+      background: #1f1f1f;
     }
 
     &:focus-visible {
-      outline: 2px solid #79bf55;
+      outline: 2px solid #c8fb57;
       outline-offset: 2px;
     }
   }
@@ -789,10 +807,10 @@
     gap: 0.5rem;
     max-width: min(18rem, calc(100vw - 1rem));
     padding: 0.5rem 0.875rem 0.5rem 0.625rem;
-    border: 2px solid #b7e34d;
+    border: 2px solid #baf82d;
     border-radius: 999px;
-    background: #0b110d;
-    color: #edf4ee;
+    background: #0a0a0a;
+    color: #f7f7f2;
     box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 40%);
     font-family: system-ui, sans-serif;
     font-size: 0.8125rem;
@@ -814,7 +832,7 @@
       flex: none;
       width: 1rem;
       height: 1rem;
-      color: #b7e34d;
+      color: #baf82d;
       fill: none;
       stroke: currentcolor;
       stroke-width: 3;
