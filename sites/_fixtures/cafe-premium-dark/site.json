@@ -72,6 +72,7 @@
       }
     }
   },
+  "factoryCredit": false,
   "layout": {
     "navbar": {
       "variant": "centered",

@@ -90,11 +90,14 @@ export type HumansSite = {
   lang: string;
   /** YYYY-MM-DD of the build. */
   updated: string;
+  /** v3.32: false when the footer has no mark (site.factoryCredit false): no hint to it. */
+  mark?: boolean;
 };
 
-/** /humans.txt (humanstxt.org): the site, the people behind it and the hint to the footer mark. */
+/** /humans.txt (humanstxt.org): the site, the people behind it and the hint to the footer mark (when it has one). */
 export function humansTxt(t: Texts, site: HumansSite): string {
   const h = t.humans;
+  const hint = site.mark === false ? [] : [`/* ${h.secret} */`, `  ${h.hint}`, ""];
   return [
     `/* ${h.team} */`,
     `  ${h.owner}: ${site.name}`,
@@ -107,8 +110,6 @@ export function humansTxt(t: Texts, site: HumansSite): string {
     `  ${h.updated}: ${site.updated}`,
     `  ${h.technology}: Astro, TypeScript, Sass`,
     "",
-    `/* ${h.secret} */`,
-    `  ${h.hint}`,
-    "",
+    ...hint,
   ].join("\n");
 }

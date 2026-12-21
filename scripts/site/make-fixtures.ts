@@ -25,6 +25,8 @@ type Design = {
   /** Accent of this design; default: the brand accent. Two designs never share a color family. */
   accent?: string;
   contact?: Json;
+  /** v3.32: false: the footer without "Powered by Mytko Factory" (one fixture, so the smoke test sees both). */
+  factoryCredit?: boolean;
   navbar: string;
   footer: string;
   /** Variant (and props) per section id. */
@@ -931,6 +933,7 @@ const cafe: Business = {
     {
       id: "cafe-premium-dark",
       archetype: "premium-dark",
+      factoryCredit: false,
       accent: "#d4a537",
       navbar: "centered",
       footer: "centered",
@@ -1053,6 +1056,7 @@ for (const business of [dance, auto, cafe]) {
       ...business.site,
       theme: { archetype: design.archetype, accent: design.accent ?? business.accent },
       ...(design.contact ? { contact: design.contact } : {}),
+      ...(design.factoryCredit === false ? { factoryCredit: false } : {}),
       layout: {
         navbar: { variant: design.navbar, props: { sticky: true }, content: { cta: business.navbarCta } },
         footer: { variant: design.footer, props: {}, content: business.footerContent },
