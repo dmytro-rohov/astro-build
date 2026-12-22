@@ -2,6 +2,7 @@
 import Header from "@/layouts/Header.astro";
 import Footer from "@/layouts/Footer.astro";
 import CookieConsent from "@/components/CookieConsent.astro";
+import OwnTools from "@/components/OwnTools.astro";
 import Counters from "@/components/widgets/Counters.astro";
 import Reveal from "@/components/widgets/Reveal.astro";
 import FactoryPreloader from "@/components/factory/FactoryPreloader.astro";
@@ -210,6 +211,8 @@ const branding = brandingOf(site);
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="author" href="/humans.txt" type="text/plain" />
+    {/* v3.35: the owner's own tools, waiting for the visitor's consent (src/components/OwnTools.astro). */}
+    <OwnTools />
     {hasFeed && <link rel="alternate" type="application/rss+xml" title={siteConfig.blogFeed} href="/rss.xml" />}
     {fontPreloads.map((href) => (
       <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />

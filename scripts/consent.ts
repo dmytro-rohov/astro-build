@@ -10,7 +10,8 @@
  * Everything that needs consent asks here: hasConsent(category) now, onConsentChange(callback) later. Elements
  * waiting for a category are switched on by activateConsented(): <script type="text/plain" data-consent-category
  * ="marketing" data-src="https://…"> becomes a real script once the category is allowed (the site's CSP still
- * decides which hosts may run). window.siteConsent exposes the same for code that is not bundled with the engine.
+ * decides which hosts may run). v3.35: the owner's own tools (data-consent-own, src/components/OwnTools.astro) also
+ * carry inline code (the element's text) and their attributes; they run in the page's order. window.siteConsent exposes the same for code that is not bundled with the engine.
  */
 import { OPTIONAL_CATEGORIES, scopeCovers, type OptionalCategory } from "@/site/consent";
 
@@ -131,10 +132,24 @@ export function activateConsented(): void {
   const choices = currentConsent();
   for (const waiting of document.querySelectorAll<HTMLScriptElement>('script[type="text/plain"][data-consent-category]:not([data-consent-done])')) {
     const category = waiting.dataset.consentCategory as OptionalCategory;
-    if (!choices?.[category] || !waiting.dataset.src) continue;
+    const own = waiting.hasAttribute("data-consent-own");
+    if (!choices?.[category] || (!waiting.dataset.src && !own)) continue;
     const script = document.createElement("script");
-    script.src = waiting.dataset.src;
-    script.async = true;
+    if (own) {
+      // The tool's attributes (data-domain, defer…); the engine's markers stay on the waiting element.
+      for (const { name, value } of [...waiting.attributes]) {
+        if (name === "type" || name === "data-src" || name === "data-module" || name.startsWith("data-consent")) continue;
+        script.setAttribute(name, value);
+      }
+      if (waiting.hasAttribute("data-module")) script.type = "module";
+    }
+    if (waiting.dataset.src) {
+      script.src = waiting.dataset.src;
+      // An own tool's scripts keep the page's order unless the tool asked for async.
+      script.async = own ? waiting.hasAttribute("async") : true;
+    } else {
+      script.text = waiting.text;
+    }
     waiting.dataset.consentDone = "";
     waiting.after(script);
   }

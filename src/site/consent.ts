@@ -58,14 +58,17 @@ export const FACTORY_ANALYTICS_PROVIDER = "Mytko Factory";
 
 /**
  * The site's consent plan. `analytics`: the analytics providers asked about (src/config/analytics.ts
- * analyticsProviders: Google Analytics, v3.28 Mytko Factory), or true for Google Analytics alone (before 3.28).
+ * analyticsProviders: Google Analytics, v3.28 Mytko Factory, v3.35 the owner's own tools), or true for Google Analytics
+ * alone (before 3.28); `marketing`: v3.35 the owner's own marketing tools. src/site/site-consent.ts puts them together.
  */
-export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog" | "consent">>, analytics: boolean | string[]): ConsentPlan {
+export function consentPlan(site: Pick<Site, "pages"> & Partial<Pick<Site, "blog" | "consent">>, analytics: boolean | string[], marketing: string[] = []): ConsentPlan {
   const embeds = [...new Set(siteEmbedUrls(site).flatMap((url) => embedProvider(url)?.label ?? []))].sort();
   const analyticsProviders = analytics === true ? ["Google Analytics"] : analytics === false ? [] : analytics;
   const uses: ConsentUse[] = [
     ...(embeds.length ? [{ category: "functional" as const, providers: embeds }] : []),
     ...(analyticsProviders.length ? [{ category: "analytics" as const, providers: analyticsProviders }] : []),
+    // v3.35: the owner's own marketing tools (src/site/own-tools.ts).
+    ...(marketing.length ? [{ category: "marketing" as const, providers: marketing }] : []),
   ];
   const consent = site.consent ?? {};
 
