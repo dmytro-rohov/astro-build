@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { PRELOADER_KEY, brandingOf, factoryLink, heartParts, preloaderHash, preloaderScript } from "../../src/site/branding";
+import { PRELOADER_KEY, SEARCH_HOST, brandingOf, factoryLink, heartParts, preloaderHash, preloaderScript } from "../../src/site/branding";
 import { cspForSite } from "../../src/site/csp";
 
 // v3.34: the Factory's three marks on a site it built (src/site/branding.ts).
@@ -53,8 +53,11 @@ describe("the welcome screen's switch", () => {
       expect(script).toContain("self!==top");
       expect(script).toContain("prefers-reduced-motion");
     }
-    expect(preloaderScript("factory")).toContain("setTimeout(end,2300)");
-    expect(preloaderScript("own")).toContain("setTimeout(end,1500)");
+    expect(preloaderScript("factory")).toContain("setTimeout(end,quick?800:2300)");
+    expect(preloaderScript("own")).toContain("setTimeout(end,quick?800:1500)");
+    // v3.36: quick for a visitor from a search engine, taken away with the rest.
+    expect(preloaderScript("factory")).toContain('r.classList.add("factory-preloader-quick")');
+    expect(preloaderScript("factory")).toContain('"factory-preloading","factory-preloader-skip","factory-preloader-quick"');
   });
 
   it("is allowed by its hash, only on sites that have it", () => {
@@ -66,4 +69,11 @@ describe("the welcome screen's switch", () => {
     expect(cspForSite({ ...local, factoryCredit: false }, "").scriptHashes).toEqual([]);
     expect(cspForSite({ ...local, preloader: { mode: "none" } }, "").scriptHashes).toEqual([]);
   });
+});
+
+it("v3.36: the search engines whose visitors get the quick welcome screen", () => {
+  for (const host of ["www.google.com", "google.pl", "www.google.co.uk", "www.bing.com", "duckduckgo.com", "search.yahoo.com", "yandex.ru", "www.ecosia.org", "search.brave.com", "search.seznam.cz"]) {
+    expect(SEARCH_HOST.test(host), host).toBe(true);
+  }
+  for (const host of ["facebook.com", "l.instagram.com", "mytko.dev", "googleads.example", "notgoogle.com", "brzytwa.pl"]) expect(SEARCH_HOST.test(host), host).toBe(false);
 });

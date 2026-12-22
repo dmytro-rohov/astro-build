@@ -157,7 +157,8 @@ site still gets a report with the readable issues.
   See [Privacy page and AI marking](#privacy-page-and-ai-marking).
 - `factoryCredit` (since 3.32, optional): since 3.34 `false` leaves all of the Factory's marks out: the strip under
   the footer, the tab at the right edge and the Factory's welcome screen (the "Report content" link stays).
-  `preloader` (since 3.34, optional): the welcome screen, `{ "mode": "factory" | "own" | "none", "text"?: "…" }`.
+  `preloader` (since 3.34, optional): the welcome screen, `{ "mode": "factory" | "own" | "none", "text"?: "…" }`;
+  v3.36 for `own` also `"figure"?: "logo" | "name" | "icon"` and `"icon"?: "<an icon of the set>"`.
   See [Factory Signature](#factory-signature).
 - Errors are listed per field, e.g.
   `pages[0].sections[0].content.title: Too big: expected string to have <=80 characters`.
@@ -1469,6 +1470,7 @@ window with the editor's origin. The editor sends its messages after `factory:re
 | preview → editor | `{ type: "factory:text-edit", section, path, value }` | v3.21: a text changed in place (its new words, plain text); a rich text is not edited in place: its click sends `factory:text` with `field` (the editor's dialog at that field) |
 | preview → editor | `{ type: "factory:icon", section, path, name }` | v3.29: a click on an icon of the content (a service's, a feature's, a process step's, a team member's or the footer's profile link), after its section's `factory:select` (none for the footer's): nothing else happens (no link). `section` is the section's id, or `"footer"` / `"navbar"`; `path` where the content holds the icon, as the editor saves texts (`items.2.icon`, `steps.0.icon`, `members.1.socials.0.icon`, `footer.socialLinks.0.icon`, a button's `primaryAction.icon` or `link.icon`); `name` the icon shown (an icon list's item without one shows `check`). The icon under the pointer gets a box around it (also under a card's stretched link) |
 | editor → preview | `{ type: "factory:icon-set", section, path, name }` | v3.29: the editor's pick shown at once, without a rebuild: every icon with that path in that part (Bento's first feature shows its icon twice) drawn from the whole set the preview carries (`virtual:form-icons`: the sprite holds only the icons the site uses). Checked first: a part, an icon's path, a name of the set; anything else dropped |
+| editor → preview | `{ type: "factory:preloader", preloader: { mode, text, figure, icon } \| null, replay? }` | v3.36 (feature `preloader`): the welcome screen with the panel's settings, before they are saved: the Factory's or the site's own with its line and figure (an icon drawn from the whole set the preview carries), held on screen instead of fading to the page; a change shows at once, `replay: true` plays it from the start, `null` takes it away. A preview build has both screens and every figure (`FactoryPreloader` `preview`), the ones not in use hidden; it never shows by itself in the frame. Checked first: a mode, a line of at most 80 characters, a name of the set (else the logo) |
 | preview → editor | `{ type: "factory:map", section }` | v3.33: a click on a location section's map (the drawn map, its "Show the map", the contact map), after its `factory:select`: the editor's map settings; the map is not loaded in the editor |
 | editor → preview | `{ type: "factory:hello" }` | v3.19, the panel beside a page in its own tab: the page answers `factory:ready` (the panel loads after the page) |
 | editor → preview | `{ type: "factory:reload" }` | v3.19, in a tab: the site was built again: the page loads again, the panel opens at once (no sliding in) |
@@ -1776,7 +1778,7 @@ own colors (lime #baf82d, black #0a0a0a, white), each in a dark and a light vers
 |---|---|
 | strip under the footer | a thin band with one line of words and the mark, no frame: "Made with ♥ \| (mark) Mytko Factory" (`signature.made`), linking to factory.mytko.dev with `utm_source=<host>&utm_medium=strip&utm_campaign=made-with`, `rel="noopener nofollow"`, new tab. The band takes the footer's tone: black under a dark footer, white under a light one (a guess from the theme in the HTML, then the footer's real background in the browser, also when an "auto" site's scheme changes). A screen reader hears `signature.sentence` ("Made with love by Mytko Factory."). |
 | tab at the right edge | fixed at the bottom right, flat side on the edge: the Mytko mark (`FactoryLogo.astro`, the window with its three dots and the m, as the Factory's favicon) on a lime disc, turned by 90 degrees (its foot on the edge), in a lime ring. The mouse, the keyboard's focus or a first touch turns the mark upright and opens the tab to the left with one line, `signature.cta` ("Want a website like this?"), and an arrow; a second touch follows the link (`utm_medium=tab`). The screen reader name is the call and `signature.sentence`. On the first page of a visit it opens once by itself for 4 s (never with less motion or for automated browsers). Dark or light from what is behind it (the first opaque background under it, or over a photo the text color there), checked as the page scrolls. It rises over the consent banner while that reaches the right edge, sits under the header's layer (the phone menu covers it), hides behind the welcome screen, in the editor (`html[data-editor]`) and in print. |
-| welcome screen | `site.preloader.mode`: `factory` (default) the Mytko mark built from its three dots (the Factory's own welcome screen, quicker), "Mytko Factory" and `signature.loading` ("We build websites with ♥"), 2.3 s; `own` (a paid option) the site's logo (or name), `preloader.text` and three dots in the site's accent, 1.5 s; `none`. In the page's own background and text colors. Once a visit (sessionStorage `mytko-factory:preloader`), never in a frame, for automated browsers (unless the address has `?preloader`), with less motion or without storage; a click, a key, the wheel or a touch skips it. A one-line inline script in the `<head>` puts `factory-preloading` on `<html>` before the first paint (its hash is in the CSP's script-src, `cspForSite().scriptHashes`); without JavaScript there is no welcome screen. |
+| welcome screen | `site.preloader.mode`: `factory` (default) the Mytko mark built from its three dots (the Factory's own welcome screen, quicker), "Mytko Factory" and `signature.loading` ("We build websites with ♥"), 2.3 s; `own` (a paid option) the site's logo (or name), `preloader.text` and three dots in the site's accent, 1.5 s (v3.36: `preloader.figure` puts the name as text or an icon of the set, `preloader.icon`, in the accent in place of the logo; the icon goes into the site's sprite like any `icon` of site.json); `none`. In the page's own background and text colors. v3.36: 0.8 s and already built for a visitor from a search engine (`factory-preloader-quick`). Once a visit (sessionStorage `mytko-factory:preloader`), never in a frame, for automated browsers (unless the address has `?preloader`), with less motion or without storage; a click, a key, the wheel or a touch skips it. A one-line inline script in the `<head>` puts `factory-preloading` on `<html>` before the first paint (its hash is in the CSP's script-src, `cspForSite().scriptHashes`); without JavaScript there is no welcome screen. |
 
 `site.factoryCredit: false` (a paid option of the Factory's plans) takes the strip, the tab and the Factory's welcome
 screen away; a site's `own` welcome screen stays. The page source comment, the console note, `/humans.txt`, the
@@ -1787,8 +1789,16 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.35** (`3.35.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.36** (`3.36.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.36.0: the site's own welcome screen gets its figure and an editor preview. `site.preloader.figure` (`logo`, the
+default, `name` or `icon`) and `site.preloader.icon` (an icon of the set, in the site's accent) choose what stands
+above the line of the `own` screen. In a preview build for the Factory's editor both screens are in the page, and
+the bridge shows the one the panel asks for with its settings before they are saved, held on screen
+(`factory:preloader`, feature `preloader`). A visitor from a search engine (Google, Bing, DuckDuckGo and the like, by the
+referrer; `SEARCH_HOST`) gets the quick welcome screen: the screen as it ends, without building itself, gone after
+0.8 s instead of 2.3 s (the Factory's) or 1.5 s (the site's own). Existing sites build unchanged.
 
 v3.35.1: the generated brand files draw every letter of the 12 languages. The monogram (favicon and app icons of a
 site without `meta.icon`) and the Open Graph text card (a home page without a hero photo) were drawn with Inter's

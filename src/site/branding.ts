@@ -64,8 +64,15 @@ export function heartParts(line: string): [string, string] {
 /** sessionStorage key: the welcome screen has been shown in this tab. */
 export const PRELOADER_KEY = "mytko-factory:preloader";
 
-/** How long the welcome screen stays, ms (its fade included; the same timeline as _factory-badges.scss). */
-export const PRELOADER_MS = { factory: 2300, own: 1500 } as const;
+/**
+ * How long the welcome screen stays, ms (its fade included; the same timeline as _factory-badges.scss). v3.36 quick:
+ * for a visitor from a search engine (the owner, 2026-12-22: a search result leads to the content, not to our screen)
+ * the screen as it ends, without building itself, then the fade.
+ */
+export const PRELOADER_MS = { factory: 2300, own: 1500, quick: 800 } as const;
+
+/** v3.36: a referrer host of a search engine (www.google.com, google.co.uk, search.brave.com, bing.com…). */
+export const SEARCH_HOST = /(^|\.)(google|bing|yahoo|duckduckgo|yandex|ecosia|qwant|startpage|brave|seznam|baidu|naver)\.[a-z.]+$/;
 
 /**
  * The welcome screen's switch, in the <head> before anything is painted: on the first page of a visit (this tab's
@@ -82,11 +89,13 @@ export function preloaderScript(mode: PreloaderMode): string {
     "try{const again=new URLSearchParams(location.search).has(\"preloader\");" +
     `if(self!==top||matchMedia("(prefers-reduced-motion: reduce)").matches||(!again&&(navigator.webdriver||sessionStorage.getItem("${PRELOADER_KEY}"))))return;` +
     `sessionStorage.setItem("${PRELOADER_KEY}","1")}catch{return}` +
-    "r.classList.add(\"factory-preloading\");" +
-    "const off=new AbortController(),end=()=>{off.abort();r.classList.remove(\"factory-preloading\",\"factory-preloader-skip\");dispatchEvent(new Event(\"factory:preloaded\"))}," +
+    "let quick=document.referrer.startsWith(\"android-app://com.google\");" +
+    `try{quick=quick||/${SEARCH_HOST.source}/.test(new URL(document.referrer).hostname)}catch{}` +
+    "r.classList.add(\"factory-preloading\");if(quick)r.classList.add(\"factory-preloader-quick\");" +
+    "const off=new AbortController(),end=()=>{off.abort();r.classList.remove(\"factory-preloading\",\"factory-preloader-skip\",\"factory-preloader-quick\");dispatchEvent(new Event(\"factory:preloaded\"))}," +
     "skip=()=>{off.abort();r.classList.add(\"factory-preloader-skip\");setTimeout(end,250)};" +
     "for(const type of[\"pointerdown\",\"keydown\",\"wheel\",\"touchstart\"])addEventListener(type,skip,{signal:off.signal,passive:true});" +
-    `setTimeout(end,${PRELOADER_MS[mode]})})();`
+    `setTimeout(end,quick?${PRELOADER_MS.quick}:${PRELOADER_MS[mode]})})();`
   );
 }
 

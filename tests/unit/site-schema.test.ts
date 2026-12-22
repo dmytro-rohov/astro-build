@@ -220,6 +220,11 @@ test("v3.34: preloader: factory, own (with a line) or none; nothing else", () =>
   expect(issuesFor((site) => (site.preloader = { mode: "own", text: "Witamy w Bułce" }))).toEqual([]);
   expect(issuesFor((site) => (site.preloader = { mode: "none" }))).toEqual([]);
   expect(issuesFor((site) => (site.preloader = { mode: "splash" }))[0]).toMatch(/^preloader\.mode: /);
+  // v3.36: the own screen's figure (logo, name or an icon of the set).
+  expect(issuesFor((site) => (site.preloader = { mode: "own", figure: "icon", icon: "coffee" }))).toEqual([]);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", figure: "name" }))).toEqual([]);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", figure: "photo" }))[0]).toMatch(/^preloader\.figure: /);
+  expect(issuesFor((site) => (site.preloader = { mode: "own", figure: "icon", icon: "no-such-icon" }))[0]).toMatch(/^preloader\.icon: /);
   expect(issuesFor((site) => (site.preloader = { mode: "own", text: "x".repeat(81) }))[0]).toMatch(/^preloader\.text: /);
   expect(issuesFor((site) => (site.preloader = { mode: "own", color: "red" }))[0]).toMatch(/^preloader: /);
 });

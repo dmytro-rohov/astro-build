@@ -314,6 +314,18 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     animation-delay: 1.1s;
   }
 
+  // v3.36 quick (a visitor from a search engine, branding.ts preloaderScript): the screen as it ends, at once, its fade
+  // at 0.55 s (0.8 s in all). Before the skip rule: a click still takes it away at once.
+  :root.factory-preloader-quick .factory-preloader,
+  :root.factory-preloader-quick .factory-preloader__stage {
+    animation-delay: 0.55s;
+    animation-duration: 0.25s;
+  }
+
+  :root.factory-preloader-quick .factory-preloader :is(.factory-preloader__window, .factory-preloader__m, .factory-preloader__dots, .factory-preloader__dots circle, .factory-preloader__name, .factory-preloader__line, .factory-preloader__heart, .factory-preloader__logo, .factory-preloader__icon) {
+    animation: none;
+  }
+
   :root.factory-preloader-skip .factory-preloader {
     animation: factory-preloader-out 0.22s ease forwards;
   }
@@ -423,6 +435,32 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     height: auto;
     max-height: 5rem;
     animation: factory-preloader-rise 0.45s $ease 0.05s both;
+  }
+
+  // v3.36: the own screen's figure: an icon of the set in the accent, as the logo comes.
+  .factory-preloader__icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    color: var(--color-action-primary);
+    animation: factory-preloader-rise 0.45s $ease 0.05s both;
+  }
+
+  // v3.36: an editor preview has every figure (FactoryPreloader `preview`): the chosen one shows; no line, no gap.
+  .factory-preloader--own[data-figure="logo"] :is(.factory-preloader__figure--name, .factory-preloader__figure--icon),
+  .factory-preloader--own[data-figure="name"] :is(.factory-preloader__figure--logo, .factory-preloader__figure--icon),
+  .factory-preloader--own[data-figure="icon"] :is(.factory-preloader__figure--logo, .factory-preloader__figure--name),
+  .factory-preloader__line:empty {
+    display: none;
+  }
+
+  :root.factory-preloading .factory-preloader[hidden] {
+    display: none;
+  }
+
+  // v3.36: the editor holds the screen it shows (factory:preloader) instead of fading it to the page.
+  :root.factory-preloader-hold .factory-preloader,
+  :root.factory-preloader-hold .factory-preloader__stage {
+    animation: none;
   }
 
   .factory-preloader__logo.logo-text {

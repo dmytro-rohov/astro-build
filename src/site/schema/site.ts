@@ -598,6 +598,11 @@ const SiteBase = z
           .enum(["factory", "own", "none"])
           .describe('factory: the Mytko mark and "We build websites with ♥" (only while factoryCredit is not false). own: the site\'s logo (or name) and its line (a paid option). none: no welcome screen.'),
         text: text(80).optional().describe("own: a line under the logo, e.g. a greeting; none by default."),
+        figure: z
+          .enum(["logo", "name", "icon"])
+          .optional()
+          .describe("v3.36, own: what stands above the line: the site's logo (the default; its name when it has none), its name as text, or an icon (preloader.icon)."),
+        icon: z.enum(ICON_NAMES).optional().describe("v3.36, own with figure icon: an icon of the built-in set, drawn in the site's accent."),
       })
       .optional()
       .describe("v3.34: the welcome screen shown on the first page of a visit, about 2 s (1.5 s for own), never with less motion. Default: factory."),

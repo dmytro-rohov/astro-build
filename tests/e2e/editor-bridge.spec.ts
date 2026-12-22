@@ -174,7 +174,7 @@ test.describe("editor bridge", () => {
     await preview.locator("[data-consent-reject]").click();
     expect(await received(page, "factory:ready").then(([ready]) => ready.data.features)).toEqual([
       "buttons", "images", "text", "inline-text", "inline-rich", "inline-marks", "inline-layout", "marks-all", "inline-live", "custom-css", "buttons-scroll", "contact-form",
-      "section-place", "icons", "map",
+      "section-place", "icons", "map", "preloader",
     ]);
     const cta = preview.locator('main > [data-section-type] a.button--primary[href="/contact"]').first();
     const ctaSection = await cta.evaluate((element) => element.closest("[data-section-type]")!.id);
@@ -560,6 +560,45 @@ test.describe("editor bridge", () => {
     await send(page, { type: "factory:icon-set", section, path: "items.0.title", name: "star" }, siteOrigin);
     await page.waitForTimeout(200);
     await expect(icon).toHaveAttribute("data-icon", "scissors");
+    expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
+  });
+
+  test("welcome screen (v3.36): the panel's settings shown in the preview and held, the own one with its line and figure", async ({ page }) => {
+    await preview.locator("[data-consent-reject]").click();
+    const root = preview.locator("html");
+    const factory = preview.locator(".factory-preloader--factory[data-preview]");
+    const own = preview.locator(".factory-preloader--own[data-preview]");
+    // Never by itself in the editor's frame.
+    await expect(root).not.toHaveClass(/factory-preloading/);
+    await expect(factory).toBeHidden();
+
+    await send(page, { type: "factory:preloader", preloader: { mode: "factory" } }, siteOrigin);
+    await expect(factory).toBeVisible();
+    await expect(own).toBeHidden();
+    await expect(root).toHaveClass(/factory-preloader-hold/);
+    // Held: still there after the visitor's 2.3 s.
+    await page.waitForTimeout(2600);
+    await expect(factory).toBeVisible();
+
+    // The site's own: its line and an icon in place of the logo, at once.
+    await send(page, { type: "factory:preloader", preloader: { mode: "own", text: "Witamy w Bułce", figure: "icon", icon: "coffee" } }, siteOrigin);
+    await expect(own).toBeVisible();
+    await expect(factory).toBeHidden();
+    await expect(own.locator(".factory-preloader__line")).toHaveText("Witamy w Bułce");
+    await expect(own).toHaveAttribute("data-figure", "icon");
+    await expect(own.locator(".factory-preloader__icon")).toBeVisible();
+    await expect(own.locator(".factory-preloader__icon")).toHaveAttribute("data-icon", "coffee");
+    await expect(own.locator(".factory-preloader__figure--logo")).toBeHidden();
+    // The name instead, no line: the line goes, the name shows.
+    await send(page, { type: "factory:preloader", preloader: { mode: "own", text: "", figure: "name" } }, siteOrigin);
+    await expect(own.locator(".factory-preloader__figure--name")).toBeVisible();
+    await expect(own.locator(".factory-preloader__icon")).toBeHidden();
+    await expect(own.locator(".factory-preloader__line")).toBeHidden();
+
+    // null takes it away.
+    await send(page, { type: "factory:preloader", preloader: null }, siteOrigin);
+    await expect(own).toBeHidden();
+    await expect(root).not.toHaveClass(/factory-preloading/);
     expect(await received(page, "factory:ready"), "no navigation").toHaveLength(1);
   });
 

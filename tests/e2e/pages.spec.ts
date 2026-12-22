@@ -138,6 +138,16 @@ test("factory marks: the strip under the footer, the tab that opens, the welcome
   await expect(page.locator(".factory-preloader")).toBeHidden({ timeout: 4000 });
   await expect(tab).toBeVisible();
 
+  // v3.36: from a search engine the quick one: the screen as it ends, gone in under a second.
+  await page.goto("/?preloader", { referer: "https://www.google.com/" });
+  await expect(page.locator("html")).toHaveClass(/factory-preloader-quick/);
+  await expect(page.locator(".factory-preloader")).toBeVisible();
+  const shownAt = Date.now();
+  await expect(page.locator(".factory-preloader")).toBeHidden({ timeout: 2000 });
+  expect(Date.now() - shownAt).toBeLessThan(1500);
+  await expect(page.locator("html")).not.toHaveClass(/factory-preloader-quick/);
+  await expect(tab).toBeVisible();
+
   // The privacy page says what the two remember in the browser (sessionStorage, until the tab is closed).
   await page.goto("/privacy");
   await expect(page.getByText(/^Until you close the tab, your browser also remembers \(with no data about you\) that the welcome screen has been shown\. Until you close the tab, .+ Mytko Factory tab .+ slid out once\.$/)).toHaveCount(1);
