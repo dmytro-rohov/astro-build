@@ -1,0 +1,15 @@
+---
+/**
+ * v3.35: the site owner's own tools (site.json analytics.own, src/site/own-tools.ts) in the head, each script as a
+ * `<script type="text/plain">` that neither runs nor loads anything until the visitor allows its category; then
+ * scripts/consent.ts activateConsented puts the real script after it (its source, or its code, with its attributes).
+ */
+import { site } from "virtual:site";
+import { waitingAttributes } from "@/site/own-tools";
+
+const own = site.analytics.own ?? [];
+---
+
+{own.flatMap((tool) => tool.scripts.map((script) => (
+  <script is:inline {...waitingAttributes(tool, script)} set:html={script.code ?? ""} />
+)))}

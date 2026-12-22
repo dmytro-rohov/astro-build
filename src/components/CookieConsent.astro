@@ -19,12 +19,12 @@
  * (cookies.descriptionFactory). In the analytics category's text the collector keeps its plain name ("Visit statistics
  * (Mytko Factory)"): the sentence already says what it is.
  */
-import { analyticsProviders } from "@/config/analytics";
 import { format, t } from "@/i18n";
-import { analyticsOnly, bannerDescription, consentPlan } from "@/site/consent";
-import { site } from "virtual:site";
+import { analyticsOnly, bannerDescription } from "@/site/consent";
+import { siteConsentPlan } from "@/site/site-consent";
 
-const plan = consentPlan(site, analyticsProviders());
+// v3.35: with the owner's own tools (src/site/site-consent.ts).
+const plan = siteConsentPlan();
 const choosable = plan.uses;
 const many = choosable.length > 1;
 const onlyAnalytics = analyticsOnly(plan);
@@ -300,7 +300,8 @@ const texts = { functional: t.cookies.functionalText, analytics: t.cookies.analy
    */
   async function choose(categories: Partial<ConsentChoices>): Promise<void> {
     const loaded = {
-      analytics: Boolean(document.querySelector("script[data-ga-measurement-id]")),
+      // v3.35: an owner's own analytics tool that ran stops only with a reload too.
+      analytics: Boolean(document.querySelector('script[data-ga-measurement-id], script[data-consent-category="analytics"][data-consent-done]')),
       functional: Boolean(document.querySelector("[data-embed-loaded], [data-map-loaded]")),
       marketing: Boolean(document.querySelector('script[data-consent-category="marketing"][data-consent-done]')),
     };

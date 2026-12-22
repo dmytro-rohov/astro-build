@@ -12,8 +12,9 @@ import Section from "@/components/layouts/Section.astro";
 import Container from "@/components/layouts/Container.astro";
 import Stack from "@/components/layouts/Stack.astro";
 import Link from "@/components/ui/Link.astro";
-import { ANALYTICS_CONFIG, analyticsProviders } from "@/config/analytics";
-import { consentPlan } from "@/site/consent";
+import { ANALYTICS_CONFIG } from "@/config/analytics";
+import { siteConsentPlan } from "@/site/site-consent";
+import { ownProviders } from "@/site/own-tools";
 import { format, lang, t } from "@/i18n";
 import { site } from "virtual:site";
 import { embedProvider, siteEmbedUrls } from "@/site/embeds";
@@ -45,7 +46,11 @@ const updated = new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(
   site.meta.privacyUpdated ? new Date(`${site.meta.privacyUpdated}T12:00:00`) : new Date(),
 );
 // v3.27: the "Cookie settings" controls exist while the site has consent settings (src/site/consent.ts).
-const consentBanner = consentPlan(site, analyticsProviders()).settings;
+const consentBanner = siteConsentPlan().settings;
+// v3.35: the owner's own tools by category (src/site/own-tools.ts), each named with what it does.
+const ownTools = (["analytics", "marketing"] as const)
+  .map((category) => ({ category, providers: ownProviders(site, category) }))
+  .filter((entry) => entry.providers.length > 0);
 ---
 
 <BaseLayout title={p.title} description={format(p.description, { name })}>
@@ -110,7 +115,7 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
           <h2>{p.cookiesHeading}</h2>
           {consentBanner ? (
             <>
-              <p>{ANALYTICS_CONFIG.enabled ? p.cookiesText : p.noCookiesText}</p>
+              {ANALYTICS_CONFIG.enabled ? <p>{p.cookiesText}</p> : ownTools.length === 0 && <p>{p.noCookiesText}</p>}
               <p>
                 <button type="button" class="link link--underline" data-cookie-settings>
                   {t.footer.cookieSettings}
@@ -124,6 +129,7 @@ const consentBanner = consentPlan(site, analyticsProviders()).settings;
           {(branding.preloader || branding.tab) && <p>{[branding.preloader && p.preloaderStorageText, branding.tab && p.tabStorageText].filter(Boolean).join(" ")}</p>}
           {embedProviders.length > 0 && <p>{format(p.embedsText, { providers: embedProviders.join(", ") })}</p>}
           {ANALYTICS_CONFIG.factory?.mode === "consent" && <p>{p.factoryAnalyticsText}</p>}
+          {ownTools.map((entry) => <p>{format(p.ownToolsText, { category: t.cookies[entry.category], providers: entry.providers.join(", ") })}</p>)}
         </Stack>
 
         {site.privacy?.aiAssisted && <p class="privacy__ai">{p.aiText}</p>}

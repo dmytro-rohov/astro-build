@@ -2,6 +2,7 @@
  * site.json schema — the single source of truth for a website built by the engine.
  * Types, validation, the JSON Schema for AI and editor metadata all come from here.
  */
+import { OWN_ATTRIBUTE, UNSAFE_CODE } from "../own-tools";
 import { z } from "zod";
 import { ENGINE_RANGE_PATTERN, ENGINE_VERSION, satisfiesEngine } from "../engine";
 import { ARCHETYPE_IDS } from "../../design-system/archetypes";
@@ -119,6 +120,31 @@ const ProcessorSchema = z.strictObject({
   name: text(120).describe('Who processes the data, e.g. "OVHcloud" or "Mytko Factory (Dmytro Rohov)".'),
   purpose: text(160).describe('What they do for the site, in the site\'s language, e.g. "serwery" or "wysyłka wiadomości".'),
   location: text(80).optional().describe('Where the data are processed and, outside the EEA, the transfer safeguard, e.g. "UE" or "USA, DPF/SCC".'),
+});
+
+// v3.35: one script of an owner's tool (src/site/own-tools.ts): a source on https or inline code, never both.
+const OwnScriptSchema = z
+  .strictObject({
+    src: HttpsUrl.optional().describe("The script's address (https)."),
+    code: z
+      .string()
+      .min(1)
+      .max(10_000)
+      .refine((code) => !UNSAFE_CODE.test(code), "Inline code may not contain <script, </script or <!--.")
+      .optional()
+      .describe("Inline code (what goes between <script> and </script>)."),
+    attributes: z
+      .record(z.string().regex(OWN_ATTRIBUTE, "Only async, defer, crossorigin, integrity, referrerpolicy, id and data-* attributes."), z.string().max(300).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "No control characters."))
+      .optional()
+      .describe("The script's own attributes, e.g. data-domain or defer."),
+    module: z.boolean().optional().describe("true: an ES module (type=module)."),
+  })
+  .refine((script) => Boolean(script.src) !== Boolean(script.code), "A script has a src or inline code, one of them.");
+
+const OwnToolSchema = z.strictObject({
+  provider: text(60).describe("The tool's name as the consent banner and the privacy page show it, e.g. Plausible."),
+  category: z.enum(["analytics", "marketing"]).describe("What the tool does: visit statistics, or advertising and remarketing."),
+  scripts: z.array(OwnScriptSchema).min(1).max(5),
 });
 
 export const PrivacySchema = z.strictObject({
@@ -536,6 +562,11 @@ const SiteBase = z
           })
           .optional()
           .describe("v3.28: Mytko Factory Analytics, first-party, privacy-first: page views and contact clicks, no cookies, no IP or user agent stored, no cross-site identifier."),
+        own: z
+          .array(OwnToolSchema)
+          .max(3)
+          .optional()
+          .describe("v3.35: the site owner's own analytics or marketing tools (Plausible, Matomo, Clarity, a pixel…): their scripts wait in the page until the visitor allows the tool's category in the consent banner; the banner and the privacy page name each tool."),
       })
       .default({}),
     contact: z

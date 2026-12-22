@@ -689,6 +689,17 @@ v3.27 **Factory Consent** (`src/site/consent.ts` decides what is asked, `scripts
 - For integrations: `hasConsent(category)`, `onConsentChange(callback)` and `window.siteConsent` (`has`,
   `onChange`, `open`); `<script type="text/plain" data-consent-category="marketing" data-src="https://…">` runs
   once its category is allowed (the CSP still decides which hosts may run).
+- v3.35 **the owner's own tools** (`analytics.own` in site.json, at most 3): `{ provider, category: "analytics" |
+  "marketing", scripts: [{ src? (https), code? (inline, up to 10 000 characters, never `<script`, `</script` or
+  `<!--`), attributes? (async, defer, crossorigin, integrity, referrerpolicy, id, data-*), module? }] }`, a source or
+  code per script. Each script waits in the `<head>` as `<script type="text/plain" data-consent-own>`
+  (`src/components/OwnTools.astro`): nothing loads or runs before its category is allowed; then
+  `activateConsented` puts the real script after it with the tool's attributes, in the page's order (async only when
+  the tool asks). The banner asks about each tool by its `provider` (a marketing tool asks on the first visit too),
+  withdrawing one that ran reloads the page, and the privacy page names the tools of each category
+  (`pages.privacy.ownToolsText`) instead of "no analytics cookies". The CSP of such a site hashes each tool's code and
+  allows `https:` for scripts, requests and images (the tools load and send to their own hosts); a site without them
+  keeps the strict policy. `src/site/own-tools.ts`, `src/site/site-consent.ts`.
 - `consent` in site.json: `position` (`bottom`, `bottom-start`, `bottom-end`), `tone` (`inverse`, `surface`),
   `title`, `description`, `version`. None of them can remove Reject or the settings.
 
@@ -1775,8 +1786,13 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.34** (`3.34.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.35** (`3.35.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.35.0: the site owner's own analytics or marketing tools (`analytics.own`, [Cookies and
+Analytics](#cookies-and-analytics)): their scripts wait in the page until the visitor allows the tool's category, the
+banner and the privacy page name each tool in all 12 languages, a withdrawal reloads the page, and the CSP lets exactly
+their code and https hosts run on such a site only. Existing sites build unchanged.
 
 v3.34.0: the Factory's three marks instead of the footer's "Powered by Mytko Factory": the strip under the footer
 ("Made with ♥ | Mytko Factory"), the tab at the right edge that opens to "Want a website like this?" and the welcome
