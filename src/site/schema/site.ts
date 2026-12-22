@@ -134,6 +134,7 @@ const OwnScriptSchema = z
       .optional()
       .describe("Inline code (what goes between <script> and </script>)."),
     attributes: z
+      // eslint-disable-next-line no-control-regex -- control characters are what the value may not hold
       .record(z.string().regex(OWN_ATTRIBUTE, "Only async, defer, crossorigin, integrity, referrerpolicy, id and data-* attributes."), z.string().max(300).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "No control characters."))
       .optional()
       .describe("The script's own attributes, e.g. data-domain or defer."),
