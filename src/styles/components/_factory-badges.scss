@@ -314,6 +314,18 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     animation-delay: 1.1s;
   }
 
+  // v3.36 quick (a visitor from a search engine, branding.ts preloaderScript): the screen as it ends, at once, its fade
+  // at 0.55 s (0.8 s in all). Before the skip rule: a click still takes it away at once.
+  :root.factory-preloader-quick .factory-preloader,
+  :root.factory-preloader-quick .factory-preloader__stage {
+    animation-delay: 0.55s;
+    animation-duration: 0.25s;
+  }
+
+  :root.factory-preloader-quick .factory-preloader :is(.factory-preloader__window, .factory-preloader__m, .factory-preloader__dots, .factory-preloader__dots circle, .factory-preloader__name, .factory-preloader__line, .factory-preloader__heart, .factory-preloader__logo, .factory-preloader__icon) {
+    animation: none;
+  }
+
   :root.factory-preloader-skip .factory-preloader {
     animation: factory-preloader-out 0.22s ease forwards;
   }
