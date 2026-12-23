@@ -30,8 +30,13 @@
     border-radius: var(--radius-card);
   }
 
+  // v3.36.1: the text takes the rest of the row, not only its own width: a short value (an address that is
+  // only a city, "Wrocław") broke mid-word in a column exactly as wide as the word. min-width 0 and the
+  // minmax(0, 1fr) column let a long e-mail or address wrap in a narrow row instead of widening it.
   .s-contact-details__text {
     display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
 
@@ -45,7 +50,15 @@
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-snug);
-    overflow-wrap: anywhere;
+
+    // Breaks only a word that cannot fit a line (a long e-mail or address), never a word that fits.
+    overflow-wrap: break-word;
+  }
+
+  // The new-tab note of the address link (NewTab.astro) stays out of the line: in it, its negative margin
+  // left the column a pixel short of the value and broke the last word.
+  .s-contact-details__value > .visually-hidden-inline {
+    position: absolute;
   }
 
   .s-contact-details__line {

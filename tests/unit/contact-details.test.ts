@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { expect, test } from "vitest";
 import pl from "../../src/i18n/dictionaries/pl";
 import { loadSite } from "../../src/site/loader";
@@ -91,4 +92,18 @@ test("a map without mapUrl and address is reported", () => {
 
   const warnings = loadSite(writeSite(site, { hero: { file: "hero.jpg", alt: "Hero" }, icon: { file: "icon.png", alt: "" } }, ["hero.jpg", "icon.png"])).warnings;
   expect(warnings.filter((warning) => warning.includes('"map"'))).toEqual([expect.stringMatching(/no place to show/)]);
+});
+
+test("a short value never breaks mid-word: the text takes the row, only an unfittable word breaks", () => {
+  // v3.36.1: a city-only address ("Wrocław") broke into "Wrocła / w" in a column as wide as its own text.
+  const css = fs.readFileSync("src/styles/sections/contact/_details.scss", "utf8");
+  const rule = (selector: string) => new RegExp(`\\n\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+  const text = rule(".s-contact-details__text");
+  expect(text).toMatch(/flex:\s*1 1 auto/);
+  expect(text).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+  expect(text).toMatch(/min-width:\s*0/);
+  expect(rule(".s-contact-details__value")).toMatch(/overflow-wrap:\s*break-word/);
+  expect(css).not.toMatch(/overflow-wrap:\s*anywhere/);
+  // The address link opens a new tab: its hidden note must not take a pixel off the line.
+  expect(rule(".s-contact-details__value > .visually-hidden-inline")).toMatch(/position:\s*absolute/);
 });
