@@ -1789,8 +1789,15 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.36** (`3.36.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.36** (`3.36.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.36.1: a short contact detail never breaks mid-word. The address of a site that has only a city ("Wrocław")
+broke into "Wrocła" and "w" in the contact layouts with icon rows (`form-split`, `form-centered`, `big-card`,
+`map`): the text column was exactly as wide as the value, the new-tab note of the address link took a pixel off
+that, and `overflow-wrap: anywhere` broke the last letter. The text now takes the rest of the row, the note stays
+out of the line and only a word that cannot fit a line breaks (`overflow-wrap: break-word`, a long e-mail or
+address on a phone); nothing else changes.
 
 v3.36.0: the site's own welcome screen gets its figure and an editor preview. `site.preloader.figure` (`logo`, the
 default, `name` or `icon`) and `site.preloader.icon` (an icon of the set, in the site's accent) choose what stands
