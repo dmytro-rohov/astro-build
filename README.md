@@ -1789,8 +1789,14 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.36** (`3.36.1`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.36** (`3.36.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.36.2: a broken address no longer stops the server. `GET //` is not a URL, and `server.mjs` let the exception end the
+whole Node process: every site it serves went down until a restart. It answers 400 now, and a request body over 64 KB
+(or without a length) gets a 413, both with the security headers: the only body is the contact form, and the Astro
+adapter alone takes 1 GB. Sites served as files (Caddy) were never affected; a site that runs `server.mjs` needs the
+new file.
 
 v3.36.1: a short contact detail never breaks mid-word. The address of a site that has only a city ("Wrocław")
 broke into "Wrocła" and "w" in the contact layouts with icon rows (`form-split`, `form-centered`, `big-card`,

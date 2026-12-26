@@ -134,8 +134,24 @@ const astroHandler = fs.existsSync(entry) ? (await import(pathToFileURL(entry).h
 const serveStatic = astroHandler ? undefined : staticHandler(outDir);
 const clientDir = path.join(outDir, "client");
 
+/** The only request with a body is the contact form (text fields); the Astro adapter alone would take 1 GB. */
+const BODY_MAX = 64 * 1024;
+
 const server = http.createServer((req, res) => {
-  const { pathname } = new URL(req.url ?? "/", "http://localhost");
+  let pathname;
+  try {
+    ({ pathname } = new URL(req.url ?? "/", "http://localhost"));
+  } catch {
+    // Anyone can send "GET //", which is not a URL: uncaught, it stopped the whole server.
+    res.writeHead(400, securityHeaders).end();
+    return;
+  }
+
+  // A chunked body has no length to check; browsers always send one with a form.
+  if (req.headers["transfer-encoding"] || Number(req.headers["content-length"] ?? 0) > BODY_MAX) {
+    res.writeHead(413, { ...securityHeaders, Connection: "close" }).end();
+    return;
+  }
 
   // All pages are prerendered, so images are generated at build time.
   // The on-demand image endpoint would let anyone trigger expensive re-encoding.
