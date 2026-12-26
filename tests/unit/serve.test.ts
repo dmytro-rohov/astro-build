@@ -1,6 +1,7 @@
 /**
  * serve() (scripts/site/lib.ts): reports running in parallel each get a server of their own on a
  * free port, and a taken port fails the run instead of measuring the server already on it.
+ * server.mjs: a request it cannot read gets an answer and never stops the server.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -72,6 +73,39 @@ test("an explicit port is used as is", async () => {
   try {
     expect(server.url).toBe(`http://localhost:${port}`);
     expect(await (await fetch(server.url)).text()).toContain("<title>fixed-site</title>");
+  } finally {
+    server.stop();
+  }
+}, 30_000);
+
+test("a broken address or a huge body gets an answer and the server keeps running", async () => {
+  const server = await serve(site("tough-site", "#ffffff"));
+  const { port } = new URL(server.url);
+  // http.request, not fetch: fetch would clean the address up. Only the headers are sent, never the body.
+  const ask = (url: string, method = "GET", headers: http.OutgoingHttpHeaders = {}) =>
+    new Promise<http.IncomingMessage>((resolve, reject) => {
+      const request = http.request({ host: "localhost", port, path: url, method, headers, agent: false }, (response) => {
+        resolve(response);
+        request.destroy();
+      });
+      request.on("error", reject);
+      request.flushHeaders();
+    });
+
+  try {
+    const broken = await ask("//");
+    expect(broken.statusCode).toBe(400);
+    expect(broken.headers["x-content-type-options"]).toBe("nosniff");
+    expect(broken.headers["x-frame-options"]).toBe("DENY");
+
+    const huge = await ask("/api/contact", "POST", { "Content-Length": 1_000_000 });
+    expect(huge.statusCode).toBe(413);
+    expect(huge.headers["x-content-type-options"]).toBe("nosniff");
+    expect((await ask("/api/contact", "POST", { "Transfer-Encoding": "chunked" })).statusCode).toBe(413);
+
+    // A normal form's size passes on to the site (static files here: no POST).
+    expect((await ask("/api/contact", "POST", { "Content-Length": 2_000 })).statusCode).toBe(405);
+    expect((await ask("/")).statusCode).toBe(200);
   } finally {
     server.stop();
   }
