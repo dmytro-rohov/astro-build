@@ -49,6 +49,16 @@ test.describe("missing page", () => {
 });
 });
 
+test("v3.36.3: a file that does not exist is a 404 too, never a server error", async ({ request }) => {
+  for (const address of ["/nope.txt", "/security.txt", "/nope.xml"]) {
+    const response = await request.get(address);
+    expect(response.status(), address).toBe(404);
+    expect(response.headers()["x-frame-options"], address).toBe("DENY");
+    expect(await response.text(), address).toContain("error-page");
+  }
+  expect((await request.post("/nope.txt")).status()).toBeLessThan(500);
+});
+
 test("trailing slash redirects to the canonical URL", async ({ page }) => {
   await page.goto("/contact/");
   expect(new URL(page.url()).pathname).toBe("/contact");
