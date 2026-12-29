@@ -54,7 +54,7 @@ src/
 ├─ site/              the engine: loader, schemas, registry, migrations, CSP, Vite plugin
 │  ├─ schema/         site.json schema (fields, site, assets)
 │  ├─ migrations/     schemaVersion migrations
-│  └─ routes/         contact API (injected in local contact mode)
+│  └─ routes/         routes only some sites have: contact API, rss.xml, the IndexNow key (astro.config.mjs)
 ├─ sections/<type>/   schema.ts + one .astro per variant (+ _shared)
 ├─ layout/            navbar and footer schemas
 ├─ design-system/
@@ -1815,6 +1815,11 @@ byte and seen by scanners. A preview build for the editor keeps its own `frame-a
 had none of the security headers and gets them now). The build writes `/.well-known/security.txt` with
 `meta.securityContact` (new, optional), else `business.email`. Whoever builds sites for others sets
 `meta.securityContact` to their own address: without it the reports go to the site's owner.
+
+v3.36.3: an address of a file that does not exist (`/nope.txt`, `/security.txt`, `/nope.xml`) is a 404 on a site that
+runs `server.mjs`; it was a 500. `rss.xml` and the IndexNow key were routes for any `.txt` or `.xml` name, and Astro's
+server took every such address for one of them. They are routes of their own address now, on the sites that have them
+(`astro.config.mjs`). The built files are the same; sites served as files (Caddy) were never affected.
 
 v3.36.2: a broken address no longer stops the server. `GET //` is not a URL, and `server.mjs` let the exception end the
 whole Node process: every site it serves went down until a restart. It answers 400 now, and a request body over 64 KB

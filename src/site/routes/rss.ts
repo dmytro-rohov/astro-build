@@ -1,6 +1,6 @@
 /**
  * v3.9: the blog's RSS 2.0 feed at /rss.xml: every post, newest first (title, link, date, excerpt,
- * category). Only sites with posts have it (no path otherwise).
+ * category). Only sites with posts have it (astro.config.mjs adds the route).
  */
 import type { APIContext } from "astro";
 import { site } from "virtual:site";
@@ -9,10 +9,6 @@ import { postDescription, postPath, selectPosts } from "@/site/blog";
 import { rssDate } from "@/site/dates";
 
 export const prerender = true;
-
-export function getStaticPaths() {
-  return site.blog?.posts.length ? [{ params: { feed: "rss" } }] : [];
-}
 
 const escape = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");

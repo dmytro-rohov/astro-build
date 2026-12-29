@@ -18,6 +18,7 @@ node -e '
   const site = JSON.parse(fs.readFileSync("sites/_demo/site.json", "utf8"));
   site.siteId = "remote-demo";
   site.contact = { mode: "remote", endpoint: process.argv[1] };
+  site.meta.indexNow = "f3a9c1e7b2d84a6f9e0c5b1d7a3e8f42";
   fs.writeFileSync(process.argv[2] + "/site.json", JSON.stringify(site));
 ' "$ENDPOINT" "$SITE"
 
@@ -30,6 +31,9 @@ npx tsx scripts/site/build.ts --site "$SITE" --out "$OUT" >/dev/null 2>&1 || fai
 grep -q "action=\"$ENDPOINT\"" "$OUT/contact/index.html" || fail "form does not post to the form service"
 grep -q 'name="siteId" value="remote-demo"' "$OUT/contact/index.html" || fail "form does not send siteId"
 grep -q "form-action 'self' https://forms.example.com" "$OUT/contact/index.html" || fail "CSP does not allow the form service"
+# v3.36.3: the files only some sites have (src/site/routes): the IndexNow key and the blog's feed.
+[ "$(cat "$OUT/f3a9c1e7b2d84a6f9e0c5b1d7a3e8f42.txt")" = "f3a9c1e7b2d84a6f9e0c5b1d7a3e8f42" ] || fail "no IndexNow key file"
+grep -q "<rss " "$OUT/rss.xml" || fail "no rss.xml"
 # v3.28.4: the footer's year renews itself (its element and script), and no comment ships but the signature.
 grep -q '<span data-year>' "$OUT/index.html" || fail "no [data-year] in the footer"
 grep -q '\[data-year\]' "$OUT/index.html" || fail "no script for the footer's year"
