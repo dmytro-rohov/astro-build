@@ -85,8 +85,8 @@ export function cspForSite(
       directive("base-uri", "'self'"),
       directive("form-action", "'self'", formOrigin),
       directive("frame-src", ...(frames.length ? frames : ["'none'"])),
-      // frame-ancestors is not used: prerendered pages get the policy in a <meta>
-      // tag, where browsers ignore it. Framing is blocked by X-Frame-Options instead.
+      // No frame-ancestors here: prerendered pages get the policy in a <meta> tag, where browsers ignore it.
+      // v3.37: server.mjs sends this policy as a header too and adds it there (Caddy: deploy/Caddyfile.example).
     ],
     scriptResources: ["'self'", ...(analytics ? GA.script : []), ...(own ? ["https:"] : [])],
     scriptHashes: [...(preloader ? [preloaderHash(preloader)] : []), ...ownCodeHashes(site)],

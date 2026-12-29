@@ -656,6 +656,21 @@ Extra nodes (Service, Product, Event…) can be passed with `<BaseLayout jsonLd=
 - Content Security Policy (`security.csp` in `astro.config.mjs`) with hashes for
   Astro's scripts and styles — no `unsafe-inline`. Google Analytics hosts are allowed.
   Not active in `astro dev`; test with `build` + `preview`.
+- v3.37: the build puts that policy in each page's `<meta>`, where it starts only at the tag, cannot forbid framing
+  and stays unseen by scanners. `server.mjs` reads it from the built page and sends the same policy as a
+  `Content-Security-Policy` **header** too, with `frame-ancestors 'none'` added (a 404 and the API get the 404 page's).
+  A header is in force from the first byte: an inline script anywhere in the page needs its hash in the policy, also
+  one before the `<meta>`. Astro does not hash `is:inline` scripts: add theirs to `cspForSite().scriptHashes`
+  (`src/site/csp.ts`), as the welcome screen's switch does. The e2e suite opens every built page and fails on
+  anything blocked.
+- v3.37: a site served as files by another server (Caddy) keeps the policy in the `<meta>`; its framing is forbidden
+  by a header that is the same for every site, `Content-Security-Policy: frame-ancestors 'none'`
+  (`deploy/Caddyfile.example`). The browser applies both. Never paste the whole policy into a server's config: its
+  hashes change with the build, and an old header would block the new scripts.
+- v3.37: `/.well-known/security.txt` (RFC 9116) says where to report a security problem: `meta.securityContact` (an
+  e-mail address or an https page of whoever runs the site technically: an agency, the Factory), else
+  `business.email`; a site with neither has no file, nor has a `SITE_NOINDEX` build. It expires 360 days after the
+  build, and every build renews it: a site not rebuilt for a year needs a new build.
 - `server.mjs` (the production server, also used by Docker and the tests) adds
   `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (for a preview build for the
   editor: `frame-ancestors` of the editor, see [Editor Preview Bridge](#editor-preview-bridge)),
@@ -1346,7 +1361,8 @@ End-to-end tests (`tests/e2e/`, desktop and mobile Chrome, demo site):
 - **focus** (v3.12): every keyboard stop shows its focus ring with 3:1 against what it
   is drawn on (also brand-colored panels); the generic site tests run it on every page
 - **security** — headers on pages, 404, API and static files, CSP without
-  `unsafe-inline`, immutable assets/fonts/sprite, `/_image` disabled, no inline `style`
+  `unsafe-inline`, immutable assets/fonts/sprite, `/_image` disabled, no inline `style`; v3.37: every built page
+  sends its own policy as a header with `frame-ancestors 'none'` and nothing of it is blocked, `security.txt`
 - **editor-bridge** (`npm run test:bridge`, `PREVIEW_EDITOR_ORIGIN`) — the demo in an iframe of a
   tiny editor page on another port: ready, layout, focus, select, links do not navigate, messages
   of another origin ignored, `frame-ancestors`; without the variable: no bridge in the build. v3.27.1: a kind's
@@ -1789,8 +1805,16 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.36** (`3.36.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.37** (`3.37.0`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.37.0: the Content Security Policy as a header, and `security.txt` ([Security](#security)). `server.mjs` sends each
+page's policy, until now only in its `<meta>`, as a header too, with `frame-ancestors 'none'`: in force from the first
+byte and seen by scanners. A preview build for the editor keeps its own `frame-ancestors` as before. A site that runs
+`server.mjs` needs the new file; a site served as files adds the one line of `deploy/Caddyfile.example` (whose 404 page
+had none of the security headers and gets them now). The build writes `/.well-known/security.txt` with
+`meta.securityContact` (new, optional), else `business.email`. Whoever builds sites for others sets
+`meta.securityContact` to their own address: without it the reports go to the site's owner.
 
 v3.36.3: an address of a file that does not exist (`/nope.txt`, `/security.txt`, `/nope.xml`) is a 404 on a site that
 runs `server.mjs`; it was a 500. `rss.xml` and the IndexNow key were routes for any `.txt` or `.xml` name, and Astro's

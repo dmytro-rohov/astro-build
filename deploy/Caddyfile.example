@@ -3,21 +3,29 @@
 #
 #   npm run site:build -- --site /path/to/client-site --out /srv/sites/example
 #
-example.com, www.example.com {
-	root * /srv/sites/example
-	encode zstd gzip
-
+# The security headers, on the pages and (handle_errors) on the 404 page.
+(site_headers) {
 	header {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
-		# A preview build for the factory editor (PREVIEW_EDITOR_ORIGIN) instead:
+		# The rest of the policy stands in each page's <meta> (its hashes change with every build: never paste it here);
+		# the browser applies both. server.mjs sends the whole policy as a header.
+		Content-Security-Policy "frame-ancestors 'none'"
+		# A preview build for the factory editor (PREVIEW_EDITOR_ORIGIN), instead of the two lines above:
 		# Content-Security-Policy "frame-ancestors https://factory.mytko.dev"
 		Cross-Origin-Opener-Policy "same-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
+}
+
+example.com, www.example.com {
+	root * /srv/sites/example
+	encode zstd gzip
+
+	import site_headers
 
 	# Hashed file names: cache for a year.
 	@immutable path /_astro/* /fonts/* /icons/sprite.*.svg
@@ -34,6 +42,7 @@ example.com, www.example.com {
 	file_server
 
 	handle_errors {
+		import site_headers
 		@404 expression {err.status_code} == 404
 		rewrite @404 /404.html
 		file_server

@@ -544,6 +544,14 @@ const SiteBase = z
         .regex(/^[A-Za-z0-9-]{8,128}$/, "The IndexNow key: 8 to 128 letters, digits or dashes.")
         .optional()
         .describe("v3.12: IndexNow key; the build writes /<key>.txt containing it, so a publish can ping IndexNow (Bing, Yandex, Seznam…) with the changed URLs."),
+      // v3.37: /.well-known/security.txt (src/site/security-txt.ts).
+      securityContact: z
+        .union([z.email().max(254), HttpsUrl], "An e-mail address or an https:// URL.")
+        .optional()
+        .describe(
+          "v3.37: who takes reports of security problems (/.well-known/security.txt): an e-mail address or an https:// page of whoever runs the site " +
+            "technically (an agency, the Factory). Default: business.email; with neither there is no file. Set by the operator: never set it when generating a site.",
+        ),
       locale: z
         .string()
         .regex(/^[a-z]{2,3}_[A-Z]{2}$/, 'Open Graph locale: language_REGION, e.g. "en_GB", "pt_BR".')

@@ -25,6 +25,8 @@ fail() { echo "FAIL: $1"; docker logs "$NAME" | tail -20; exit 1; }
 headers=$(curl -fsI "$ORIGIN/")
 grep -qi "^strict-transport-security: max-age=31536000" <<<"$headers" || fail "HSTS header missing (build not in production mode?)"
 grep -qi "^x-frame-options: DENY" <<<"$headers" || fail "X-Frame-Options missing"
+grep -qi "^content-security-policy: default-src 'self'.*; frame-ancestors 'none'" <<<"$headers" || fail "the page's policy is not sent as a header"
+grep -q "^Canonical: https://example.com/.well-known/security.txt$" <<<"$(curl -fs "$ORIGIN/.well-known/security.txt")" || fail "security.txt missing"
 
 status=$(curl -s -o /dev/null -w "%{http_code}" -H "Origin: $ORIGIN" -H "Host: localhost:${PORT}" \
   -H "Accept: application/json" \

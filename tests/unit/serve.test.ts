@@ -1,7 +1,7 @@
 /**
  * serve() (scripts/site/lib.ts): reports running in parallel each get a server of their own on a
  * free port, and a taken port fails the run instead of measuring the server already on it.
- * server.mjs: a request it cannot read gets an answer and never stops the server.
+ * server.mjs: a request it cannot read gets an answer and never stops the server; v3.37: a page's policy as a header.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { afterAll, expect, test } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { serve, type SiteContext } from "../../scripts/site/lib";
 import { takeScreenshots } from "../../scripts/site/screenshot";
 
@@ -110,3 +110,62 @@ test("a broken address or a huge body gets an answer and the server keeps runnin
     server.stop();
   }
 }, 30_000);
+
+describe("v3.37: a page's policy as a header", () => {
+  const meta = "default-src 'self';script-src 'self' 'sha256-abc=';";
+  const page = (policy: string) => `<!doctype html><html lang="en"><head><meta http-equiv="content-security-policy" content="${policy}"></head></html>`;
+  const files = (siteId: string) => {
+    const context = site(siteId, "#ffffff");
+    const dist = path.join(context.out, "dist");
+    fs.writeFileSync(path.join(dist, "index.html"), page(meta));
+    fs.writeFileSync(path.join(dist, "404.html"), page("default-src 'none';"));
+    fs.writeFileSync(path.join(dist, "app.js"), "");
+    return { context, dist };
+  };
+  const policyOf = async (url: string, init?: RequestInit) => (await fetch(url, init)).headers.get("content-security-policy");
+
+  test("the <meta> policy with frame-ancestors, on pages and 404s, and the new one after a new build", async () => {
+    const { context, dist } = files("policy-site");
+    const server = await serve(context);
+
+    try {
+      const sent = "default-src 'self';script-src 'self' 'sha256-abc='; frame-ancestors 'none'";
+      expect(await policyOf(`${server.url}/`)).toBe(sent);
+      expect(await policyOf(`${server.url}/`, { method: "HEAD" })).toBe(sent);
+      expect(await policyOf(`${server.url}/nope`)).toBe("default-src 'none'; frame-ancestors 'none'");
+      expect(await policyOf(`${server.url}/app.js`)).toBeNull();
+
+      fs.writeFileSync(path.join(dist, "index.html"), page("default-src 'self';"));
+      fs.utimesSync(path.join(dist, "index.html"), new Date(), new Date(Date.now() + 5_000));
+      expect(await policyOf(`${server.url}/`)).toBe("default-src 'self'; frame-ancestors 'none'");
+    } finally {
+      server.stop();
+    }
+  }, 30_000);
+
+  test("a page without a policy still cannot be framed", async () => {
+    const server = await serve(site("bare-site", "#ffffff"));
+    try {
+      expect(await policyOf(`${server.url}/`)).toBe("frame-ancestors 'none'");
+    } finally {
+      server.stop();
+    }
+  }, 30_000);
+
+  test("a preview build for the editor: the editor may frame it, no other header policy", async () => {
+    process.env.PREVIEW_EDITOR_ORIGIN = "https://factory.example";
+    const starting = serve(files("preview-site").context);
+    delete process.env.PREVIEW_EDITOR_ORIGIN;
+    const server = await starting;
+
+    try {
+      for (const address of ["/", "/nope", "/app.js"]) {
+        const { headers } = await fetch(server.url + address);
+        expect(headers.get("content-security-policy"), address).toBe("frame-ancestors https://factory.example");
+        expect(headers.get("x-frame-options"), address).toBeNull();
+      }
+    } finally {
+      server.stop();
+    }
+  }, 30_000);
+});

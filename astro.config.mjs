@@ -19,6 +19,7 @@ import { cspForSite } from "./src/site/csp.ts";
 import { previewEditorOrigin } from "./src/site/editor-bridge.ts";
 import { sitemapDates } from "./src/site/sitemap.ts";
 import { writeAgentPages } from "./src/site/agent-pages.ts";
+import { securityContact, SECURITY_TXT } from "./src/site/security-txt.ts";
 
 const env = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
@@ -203,6 +204,17 @@ export default defineConfig({
           }
           if (siteData.meta.indexNow && !noindex) {
             injectRoute({ pattern: `/${siteData.meta.indexNow}.txt`, entrypoint: "./src/site/routes/indexnow.ts", prerender: true });
+          }
+        },
+      },
+    },
+    // v3.37: where to report a security problem, on a published site with an address for it (never a preview).
+    {
+      name: "mytko-security-txt",
+      hooks: {
+        "astro:config:setup": ({ injectRoute }) => {
+          if (!noindex && securityContact(siteData)) {
+            injectRoute({ pattern: SECURITY_TXT, entrypoint: "./src/site/routes/security-txt.ts", prerender: true });
           }
         },
       },
