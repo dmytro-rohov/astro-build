@@ -190,11 +190,19 @@ export default defineConfig({
 
   integrations: [
     {
-      name: "mytko-contact-api",
+      name: "mytko-routes",
       hooks: {
         "astro:config:setup": ({ injectRoute }) => {
           if (isLocalContact) {
             injectRoute({ pattern: "/api/contact", entrypoint: "./src/site/routes/contact-api.ts", prerender: false });
+          }
+          // v3.36.3: files only some sites have, each at its own address. As pages/[name].txt.ts and pages/[name].xml.ts
+          // they matched every address of that kind, and Astro's server answered a missing one with a 500.
+          if (blog?.posts.length) {
+            injectRoute({ pattern: "/rss.xml", entrypoint: "./src/site/routes/rss.ts", prerender: true });
+          }
+          if (siteData.meta.indexNow && !noindex) {
+            injectRoute({ pattern: `/${siteData.meta.indexNow}.txt`, entrypoint: "./src/site/routes/indexnow.ts", prerender: true });
           }
         },
       },
