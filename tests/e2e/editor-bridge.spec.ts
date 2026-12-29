@@ -1040,9 +1040,12 @@ test.describe("editor bridge", () => {
   });
 
   test("only the editor may frame the preview", async ({ request }) => {
-    const headers = (await request.get("/")).headers();
-    expect(headers["content-security-policy"]).toBe(`frame-ancestors ${editorOrigin}`);
-    expect(headers["x-frame-options"]).toBeUndefined();
+    // v3.37: a production build sends each page's whole policy here; a preview still only says who may frame it.
+    for (const address of ["/", "/contact", "/this-page-does-not-exist"]) {
+      const headers = (await request.get(address)).headers();
+      expect(headers["content-security-policy"], address).toBe(`frame-ancestors ${editorOrigin}`);
+      expect(headers["x-frame-options"], address).toBeUndefined();
+    }
   });
 
   test("the panel in a tab (v3.26): its side edge makes it wider or narrower, keys too, a double click gives its width back, kept", async ({ page }) => {

@@ -27,8 +27,8 @@ const editorOrigin = process.env.PREVIEW_EDITOR_ORIGIN ? new URL(process.env.PRE
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  // CSP frame-ancestors is ignored in <meta> policies, so framing is blocked here — a preview
-  // build for the editor may be framed by the editor only.
+  // Nobody may frame the site (pages also say so in their policy, policyOf below); a preview build
+  // for the editor may be framed by the editor only.
   ...(editorOrigin ? { "Content-Security-Policy": `frame-ancestors ${editorOrigin}` } : { "X-Frame-Options": "DENY" }),
   "Cross-Origin-Opener-Policy": "same-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
@@ -36,6 +36,24 @@ const securityHeaders = {
 
 if (process.env.NODE_ENV === "production" && (process.env.SITE_URL ?? "").startsWith("https://")) {
   securityHeaders["Strict-Transport-Security"] = "max-age=31536000";
+}
+
+/**
+ * v3.37: the policy of a prerendered page stands in its <meta> (astro.config.mjs), where it starts only at that tag,
+ * cannot forbid framing and stays unseen by scanners. The same policy goes out as a header too, in force from the
+ * first byte, with frame-ancestors. Read from the built page, so the two never differ; read again once the file changes.
+ */
+const policies = new Map();
+function policyOf(file) {
+  const mtimeMs = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+  const known = policies.get(file);
+  if (known && known.mtimeMs === mtimeMs) return known.policy;
+
+  const html = mtimeMs === undefined ? "" : fs.readFileSync(file, "utf8");
+  const meta = /<meta http-equiv="content-security-policy" content="([^"]+)"/i.exec(html)?.[1].replace(/[;\s]+$/, "");
+  const policy = [...(meta ? [meta] : []), "frame-ancestors 'none'"].join("; ");
+  policies.set(file, { mtimeMs, policy });
+  return policy;
 }
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
@@ -111,9 +129,9 @@ function sendFile(req, res, file, status = 200) {
   else stream.pipe(res);
 }
 
-/** Static mode (no Astro server): file, then <path>/index.html, else 404.html. */
+/** Static mode (no Astro server): the file of the address (resolveFile), else 404.html. */
 function staticHandler(root) {
-  return (req, res, pathname) => {
+  return (req, res, pathname, file) => {
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
@@ -125,14 +143,13 @@ function staticHandler(root) {
       return;
     }
 
-    const file = resolveFile(root, pathname);
     sendFile(req, res, file ?? path.join(root, "404.html"), file ? 200 : 404);
   };
 }
 
 const astroHandler = fs.existsSync(entry) ? (await import(pathToFileURL(entry).href)).handler : undefined;
 const serveStatic = astroHandler ? undefined : staticHandler(outDir);
-const clientDir = path.join(outDir, "client");
+const publicDir = astroHandler ? path.join(outDir, "client") : outDir;
 
 /** The only request with a body is the contact form (text fields); the Astro adapter alone would take 1 GB. */
 const BODY_MAX = 64 * 1024;
@@ -164,6 +181,12 @@ const server = http.createServer((req, res) => {
     res.setHeader(name, value);
   }
 
+  const file = req.method === "GET" || req.method === "HEAD" ? resolveFile(publicDir, pathname) : undefined;
+  // An address without a file (a 404, the API) gets the 404 page's policy; a page Astro renders on demand brings its
+  // own header, which wins. A preview build keeps the editor's frame-ancestors alone (securityHeaders).
+  const page = file ?? path.join(publicDir, "404.html");
+  if (!editorOrigin && page.endsWith(".html")) res.setHeader("Content-Security-Policy", policyOf(page));
+
   const cacheControl = cacheControlFor(pathname);
 
   if (cacheControl) {
@@ -174,15 +197,15 @@ const server = http.createServer((req, res) => {
   }
 
   if (!astroHandler) {
-    serveStatic(req, res, pathname);
+    serveStatic(req, res, pathname, file);
     return;
   }
 
   // Astro server (contact mode "local"): built CSS/JS and other text assets are sent from the
   // client folder here, gzip-compressed like the Caddy sites (Astro's handler does not compress);
   // pages, the API and 404s stay with Astro.
-  const asset = (req.method === "GET" || req.method === "HEAD") && pathname !== "/" && !pathname.endsWith(".html") ? resolveFile(clientDir, pathname) : undefined;
-  if (asset && COMPRESSIBLE.has(path.extname(asset)) && path.extname(asset) !== ".html") sendFile(req, res, asset);
+  const extension = file ? path.extname(file) : "";
+  if (COMPRESSIBLE.has(extension) && extension !== ".html") sendFile(req, res, file);
   else astroHandler(req, res);
 });
 
