@@ -2,7 +2,7 @@
 # Builds the demo in contact.mode "remote" and checks that the result is a
 # purely static site: no Node server, no /api/contact, the form posts to the
 # form service with siteId, the CSP allows that origin, and server.mjs serves
-# the files with the security headers.
+# the files with the security headers (v3.37: the CSP among them).
 set -uo pipefail
 
 SITE=".generated/remote-demo"
@@ -41,6 +41,9 @@ for _ in $(seq 1 20); do curl -fs -o /dev/null "http://localhost:$PORT/" && brea
 
 headers=$(curl -fsI "http://localhost:$PORT/contact")
 grep -qi "^x-frame-options: DENY" <<<"$headers" || fail "security headers missing in static mode"
+# v3.37: the page's policy as a header too, and security.txt with the site's own address.
+grep -qi "^content-security-policy: .*form-action 'self' https://forms.example.com.*; frame-ancestors 'none'" <<<"$headers" || fail "the page's policy is not sent as a header"
+grep -q "^Contact: mailto:hello@example.com$" "$OUT/.well-known/security.txt" || fail "no security.txt with the site's address"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/api/contact")" = "404" ] || fail "/api/contact exists in remote mode"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/nope")" = "404" ] || fail "missing page is not 404"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/contact/")" = "301" ] || fail "trailing slash not redirected"

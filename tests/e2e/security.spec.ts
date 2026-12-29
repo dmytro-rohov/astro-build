@@ -1,4 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import { test, expect } from "./fixtures";
+
+/** Every page of the build (the demo runs on the Node server: its pages are in client/). */
+const builtPages = () =>
+  fs
+    .readdirSync(path.join(process.env.OUT_DIR || "dist", "client"), { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".html"))
+    .map((file) => `/${file.replace(/(^|\/)index\.html$|\.html$/, "")}`)
+    .sort();
 
 const EXPECTED_HEADERS = {
   "x-content-type-options": "nosniff",
@@ -30,6 +40,43 @@ test("pages carry a strict Content Security Policy", async ({ page }) => {
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("object-src 'none'");
   expect(csp).not.toContain("unsafe-inline");
+});
+
+test.describe("v3.37: the policy as a header", () => {
+  // The error pages' own status; the fixture fails the test on every CSP violation.
+  test.use({ allowedErrors: [/status of (404|500)/] });
+
+  test("every page sends the policy of its <meta>, with frame-ancestors, and nothing of the page is blocked", async ({ page }) => {
+    const pages = builtPages();
+    expect(pages).toEqual(expect.arrayContaining(["/", "/404", "/500", "/blog", "/contact", "/contact/sent", "/privacy"]));
+
+    for (const address of [...pages, "/this-page-does-not-exist"]) {
+      const response = await page.goto(address);
+      const meta = await page.locator('meta[http-equiv="content-security-policy"]').getAttribute("content");
+      expect(response!.headers()["content-security-policy"], address).toBe(`${meta!.replace(/;$/, "")}; frame-ancestors 'none'`);
+    }
+  });
+
+  test("the script that stands before the <meta> runs under the header's policy", async ({ page }) => {
+    await page.goto("/?preloader", { waitUntil: "commit" });
+    await expect(page.locator("html")).toHaveClass(/factory-preloading/);
+  });
+
+  test("the API cannot be framed either", async ({ request }) => {
+    expect((await request.get("/api/contact")).headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  });
+});
+
+test("v3.37: security.txt names the site's address and is valid for less than a year", async ({ request }) => {
+  const response = await request.get("/.well-known/security.txt");
+  const text = await response.text();
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+  expect(text).toContain("Contact: mailto:hello@example.com\n");
+
+  const days = (Date.parse(/^Expires: (.+)$/m.exec(text)![1]) - Date.now()) / 86_400_000;
+  expect(days).toBeGreaterThan(1);
+  expect(days).toBeLessThan(365);
 });
 
 test("hashed assets, fonts and the icon sprite are cached as immutable", async ({ page, request }) => {
