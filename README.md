@@ -54,7 +54,7 @@ src/
 ├─ site/              the engine: loader, schemas, registry, migrations, CSP, Vite plugin
 │  ├─ schema/         site.json schema (fields, site, assets)
 │  ├─ migrations/     schemaVersion migrations
-│  └─ routes/         contact API (injected in local contact mode)
+│  └─ routes/         routes only some sites have: contact API, rss.xml, the IndexNow key (astro.config.mjs)
 ├─ sections/<type>/   schema.ts + one .astro per variant (+ _shared)
 ├─ layout/            navbar and footer schemas
 ├─ design-system/
@@ -1789,8 +1789,13 @@ smoke test checks both kinds.
 
 ## Version
 
-Current version: **v3.36** (`3.36.2`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
+Current version: **v3.36** (`3.36.3`), `schemaVersion` 1 (v3.0 sites work unchanged). The v2
 starter is kept on the `v2` branch / tag `v2.0.0`.
+
+v3.36.3: an address of a file that does not exist (`/nope.txt`, `/security.txt`, `/nope.xml`) is a 404 on a site that
+runs `server.mjs`; it was a 500. `rss.xml` and the IndexNow key were routes for any `.txt` or `.xml` name, and Astro's
+server took every such address for one of them. They are routes of their own address now, on the sites that have them
+(`astro.config.mjs`). The built files are the same; sites served as files (Caddy) were never affected.
 
 v3.36.2: a broken address no longer stops the server. `GET //` is not a URL, and `server.mjs` let the exception end the
 whole Node process: every site it serves went down until a restart. It answers 400 now, and a request body over 64 KB
